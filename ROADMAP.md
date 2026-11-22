@@ -1,0 +1,22 @@
+# April — Roadmap
+- [x] M0 Inspect, docs, architecture, design system
+- [~] M1 Foundation: Next app, Supabase clients, invite-only auth, profiles, shell, migrations+RLS (done; needs a real Supabase project to exercise end to end)
+- [~] M2 Shared room: renderer, avatars, data-driven layout, interactions, day/night, progression meter (done; furniture editing and shared characters, cat Lucky, seats, emotes and presence done; furniture editing pending, see M9)
+- [~] **M3 Chat + interaction engine (NEXT)**: chat (messages, typing, Seen, unread badge) and the request engine (nudges now; game invites ready for UNO, no UI until a game exists) are built. Remaining: notification polish if needed
+- [x] M4a Room life: shared lamp switch, fern watering (blooms after 3 and 10 waterings), seasonal weather/ambience generated from the date (no API)
+- [ ] M5 Game platform + **UNO as the first and only test game**; further games only after the platform is proven and Taher sends the list
+- [ ] M6 Progression
+- [ ] M7 Studio (later)
+- [ ] M8 Memories (later)
+- [~] M9 Room expansion & pet: cat live; **Lucky look** (tortoiseshell), unlockable accessories, beds, toys, extra idle animations
+- [ ] M9b Jukebox corner (plays Taher's song; user-started playback)
+- [ ] M10 Polish & release
+
+
+
+## Room objects: build order
+1. Sofa (sit together) and Window (time of day + moon): done.
+2. Photo wall + Bookshelf: after Memories storage (M8): photos, collages, scrapbook.
+3. Computer + Arcade: with the first game (M5); Studio (M7) on the computer.
+4. Trophy shelf: with progression/achievements (M6).
+5. Calendar: important dates (needs a small table); Window weather needs an outside service (ask first).

@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/*
+ * April design tokens. Source of truth is DESIGN_SYSTEM.md — keep them in sync.
+ * The interface is modern and warm; pixel art lives inside the shared world only.
+ */
+@theme {
+  /* Surfaces */
+  --color-cream: #fff7ea;
+  --color-paper: #fcefdc;
+  --color-linen: #f0dfc6;
+  --color-linen-deep: #e2cba8;
+
+  /* Text */
+  --color-ink: #3b2c30;
+  --color-ink-soft: #6e5a5e;
+  --color-ink-faint: #9a878a;
+
+  /* Brand + accents */
+  --color-rose: #b84568; /* primary action, 5.2:1 with white */
+  --color-rose-deep: #9a3454;
+  --color-blossom: #f0a3b5;
+  --color-petal: #fadadf;
+  --color-leaf: #86b37a;
+  --color-leaf-deep: #4f7f47;
+  --color-sun: #f5c46b;
+  --color-sky: #a8d4e6;
+  --color-terracotta: #d98a62;
+  --color-dusk: #2b2340;
+  --color-wood: #8a553d;
+  --color-wood-dark: #6a3d2c;
+
+  /* Feedback */
+  --color-danger: #b3362f;
+  --color-danger-soft: #fbe3e0;
+
+  /* Type */
+  --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-sans: "Nunito Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-pixel: "Pixelify Sans", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 30px;
+
+  /* Shadows: soft, warm, never harsh */
+  --shadow-soft: 0 1px 2px rgb(59 44 48 / 0.06), 0 8px 24px -10px rgb(59 44 48 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(59 44 48 / 0.08), 0 18px 40px -14px rgb(59 44 48 / 0.28);
+  --shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -2px 0 rgb(59 44 48 / 0.06);
+
+  --animate-float: float 5s ease-in-out infinite;
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+}
+
+:root {
+  color-scheme: light;
+  --nav-width: 15rem;
+}
+
+html {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(250 218 223 / 0.55), transparent 60%),
+    var(--color-cream);
+}
+
+::selection {
+  background: var(--color-petal);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-rose);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Pixel art must never be smoothed. */
+.pixelated,
+.pixelated canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Respect both the OS preference and the in-app "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}

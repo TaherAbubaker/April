@@ -1,0 +1,237 @@
+"use client";
+
+import { Send } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "@/lib/cn";
+import { createClient } from "@/lib/supabase/client";
+import { chatErrorText, fromRow, MAX_MESSAGE_LENGTH, mergeMessages, type ChatMessage, type MessageRow } from "@/features/chat/types";
+
+interface Props {
+  roomId: string;
+  me: { id: string; name: string };
+  partner: { id: string; name: string } | null;
+  initialMessages: ChatMessage[];
+  initialPartnerReadAt: string | null;
+}
+
+const POLL_MS = 4000;
+const TYPING_TTL_MS = 3500;
+
+function timeLabel(iso: string) {
+  return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+export function ChatView({ roomId, me, partner, initialMessages, initialPartnerReadAt }: Props) {
+  const supabase = useMemo(() => createClient(), []);
+  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
+  const [partnerReadAt, setPartnerReadAt] = useState<string | null>(initialPartnerReadAt);
+  const [draft, setDraft] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingSent = useRef(0);
+  const stickToBottom = useRef(true);
+
+  const markRead = useCallback(() => {
+    if (document.visibilityState === "visible") void supabase.rpc("chat_mark_read");
+  }, [supabase]);
+
+  /** Pull anything newer than what we have (used by polling and after reconnects). */
+  const refresh = useCallback(async () => {
+    const [msgs, members] = await Promise.all([
+      supabase.from("messages").select("id, client_id, sender_id, body, created_at").eq("room_id", roomId).order("created_at", { ascending: false }).limit(50),
+      partner ? supabase.from("room_members").select("chat_read_at").eq("user_id", partner.id).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    if (msgs.data) setMessages((cur) => mergeMessages(cur, (msgs.data as MessageRow[]).map(fromRow)));
+    if (members.data?.chat_read_at) setPartnerReadAt(members.data.chat_read_at);
+  }, [supabase, roomId, partner]);
+
+  useEffect(() => {
+    markRead();
+    const channel = supabase
+      .channel(`april-chat:${roomId}`, { config: { broadcast: { self: false } } })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `room_id=eq.${roomId}` }, (payload) => {
+        const incoming = fromRow(payload.new as MessageRow);
+        setMessages((cur) => mergeMessages(cur, [incoming]));
+        if (incoming.senderId !== me.id) {
+          setTyping(false);
+          markRead();
+        }
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, (payload) => {
+        const row = payload.new as { user_id: string; chat_read_at: string };
+        if (partner && row.user_id === partner.id) setPartnerReadAt(row.chat_read_at);
+      })
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (!partner || payload?.userId !== partner.id) return;
+        setTyping(true);
+        if (typingTimer.current) clearTimeout(typingTimer.current);
+        typingTimer.current = setTimeout(() => setTyping(false), TYPING_TTL_MS);
+      })
+      .subscribe((status) => {
+        const isLive = status === "SUBSCRIBED";
+        setLive(isLive);
+        if (isLive) void refresh(); // catch anything missed while connecting
+      });
+    channelRef.current = channel;
+
+    const poll = setInterval(() => void refresh(), POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        void refresh();
+        markRead();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onVisible);
+
+    return () => {
+      clearInterval(poll);
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onVisible);
+      void supabase.removeChannel(channel);
+      channelRef.current = null;
+    };
+  }, [supabase, roomId, me.id, partner, refresh, markRead]);
+
+  // Keep the newest message in view, unless the reader scrolled up to look at history.
+  useEffect(() => {
+    const el = listRef.current;
+    if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
+  }, [messages, typing]);
+
+  const send = useCallback(
+    async (body: string, clientId: string) => {
+      setMessages((cur) =>
+        mergeMessages(
+          cur.filter((m) => m.clientId !== clientId),
+          [],
+        ).concat([{ id: `pending-${clientId}`, clientId, senderId: me.id, body, createdAt: new Date().toISOString(), state: "sending" }]),
+      );
+      const { error } = await supabase.rpc("chat_send", { p_body: body, p_client_id: clientId });
+      if (error) {
+        setNotice(chatErrorText(error.message));
+        setMessages((cur) => cur.map((m) => (m.clientId === clientId ? { ...m, state: "failed" } : m)));
+      } else {
+        setNotice(null);
+        void refresh();
+      }
+    },
+    [supabase, me.id, refresh],
+  );
+
+  function submit() {
+    const body = draft.trim();
+    if (!body) return;
+    setDraft("");
+    stickToBottom.current = true;
+    void send(body, crypto.randomUUID());
+  }
+
+  function onType(value: string) {
+    setDraft(value);
+    const now = Date.now();
+    if (value && now - lastTypingSent.current > 2000 && live) {
+      lastTypingSent.current = now;
+      void channelRef.current?.send({ type: "broadcast", event: "typing", payload: { userId: me.id } });
+    }
+  }
+
+  const lastMine = [...messages].reverse().find((m) => m.senderId === me.id && !m.state);
+  const seen = !!(lastMine && partnerReadAt && partnerReadAt >= lastMine.createdAt);
+
+  return (
+    <div className="flex h-[calc(100dvh-15rem)] min-h-[22rem] max-w-3xl flex-col overflow-hidden rounded-xl border border-linen-deep bg-paper shadow-soft">
+      <div
+        ref={listRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        }}
+        className="flex-1 space-y-1.5 overflow-y-auto px-4 py-4"
+        role="log"
+        aria-live="polite"
+        aria-label="Messages"
+      >
+        {messages.length === 0 ? (
+          <p className="grid h-full place-items-center text-center text-ink-soft">
+            {partner ? `Say hi to ${partner.name}.` : "Messages will appear here."}
+          </p>
+        ) : null}
+        {messages.map((m, i) => {
+          const mine = m.senderId === me.id;
+          const prev = messages[i - 1];
+          const newGroup = !prev || prev.senderId !== m.senderId || Date.parse(m.createdAt) - Date.parse(prev.createdAt) > 5 * 60_000;
+          return (
+            <div key={m.clientId} className={cn("flex flex-col", mine ? "items-end" : "items-start", newGroup && i > 0 && "mt-3")}>
+              <button
+                type="button"
+                disabled={m.state !== "failed"}
+                onClick={() => void send(m.body, m.clientId)}
+                title={m.state === "failed" ? "Tap to retry" : undefined}
+                className={cn(
+                  "max-w-[82%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-left leading-snug",
+                  mine ? "rounded-br-md bg-rose text-white" : "rounded-bl-md bg-cream text-ink shadow-inset",
+                  m.state === "sending" && "opacity-60",
+                  m.state === "failed" && "ring-2 ring-danger",
+                )}
+              >
+                {m.body}
+              </button>
+              {newGroup || m.state ? (
+                <span className="mt-0.5 px-1 text-xs text-ink-faint">
+                  {m.state === "failed" ? "Not sent. Tap to retry." : m.state === "sending" ? "Sending…" : timeLabel(m.createdAt)}
+                </span>
+              ) : null}
+            </div>
+          );
+        })}
+        {typing && partner ? <p className="px-1 text-sm italic text-ink-soft">{partner.name} is typing…</p> : null}
+        {seen ? <p className="text-right text-xs font-bold text-ink-faint">Seen</p> : null}
+      </div>
+
+      <form
+        className="flex items-end gap-2 border-t border-linen-deep bg-cream/60 p-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <label className="sr-only" htmlFor="chat-draft">
+          Message
+        </label>
+        <textarea
+          id="chat-draft"
+          value={draft}
+          rows={1}
+          maxLength={MAX_MESSAGE_LENGTH}
+          onChange={(e) => onType(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          placeholder={partner ? `Message ${partner.name}` : "Message"}
+          className="max-h-32 min-h-[2.75rem] flex-1 resize-none rounded-lg border border-linen-deep bg-paper px-3.5 py-2.5 outline-none focus:border-blossom"
+        />
+        <button
+          type="submit"
+          disabled={!draft.trim()}
+          aria-label="Send"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-rose text-white shadow-soft transition-opacity disabled:opacity-40"
+        >
+          <Send size={18} aria-hidden="true" />
+        </button>
+      </form>
+      <div className="flex items-center justify-between px-4 pb-2 text-xs text-ink-faint" aria-live="polite">
+        <span>{notice ?? (live ? "Live" : "Connecting…")}</span>
+        <span>Enter to send · Shift+Enter for a new line</span>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,93 @@
+import { z } from "zod";
+import type { Seat } from "./world/types";
+
+/** Logical pixel space of the shared room. Everything is stored in these units and scaled up for display. */
+export const ROOM_WIDTH = 320;
+export const ROOM_HEIGHT = 180;
+/** Y where the wall meets the floor. */
+export const FLOOR_LINE = 118;
+/** Walkable band (avatar feet) on the floor. */
+export const WALK_MIN_Y = 130;
+export const WALK_MAX_Y = 172;
+export const WALK_MIN_X = 12;
+export const WALK_MAX_X = 308;
+
+export const ROOM_INTERACTIONS = [
+  "games",
+  "arcade",
+  "scrapbook",
+  "photos",
+  "trophies",
+  "calendar",
+  "sit",
+  "window",
+  "lamp",
+  "plant",
+] as const;
+export type RoomInteraction = (typeof ROOM_INTERACTIONS)[number];
+
+export interface PlacedItem {
+  id: string;
+  key: string;
+  name: string;
+  placement: "floor" | "wall";
+  /** Anchor is bottom-centre, in room pixels. */
+  x: number;
+  y: number;
+  layer: number;
+  flipped: boolean;
+  width: number;
+  height: number;
+  interaction: RoomInteraction | null;
+  /** Places a person can sit on this item (empty for most furniture). */
+  seats: Seat[];
+}
+
+/** Shared, changeable state of the room's living objects. */
+export interface RoomLife {
+  lampOn: boolean;
+  fernWateredAt: string | null;
+  fernWaterings: number;
+}
+
+export interface RoomState {
+  id: string;
+  name: string;
+  wallKey: string;
+  floorKey: string;
+  xp: number;
+  life: RoomLife;
+  furniture: PlacedItem[];
+}
+
+export const avatarConfigSchema = z.object({
+  skin: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#F2C9A0"),
+  hairStyle: z.enum(["short", "long"]).default("short"),
+  hair: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3A2A22"),
+  shirt: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#7FB7D9"),
+});
+export type AvatarConfig = z.infer<typeof avatarConfigSchema>;
+
+/** Parses jsonb from the database; anything malformed falls back to safe defaults. */
+export function parseAvatarConfig(raw: unknown): AvatarConfig {
+  const parsed = avatarConfigSchema.safeParse(raw ?? {});
+  return parsed.success ? parsed.data : avatarConfigSchema.parse({});
+}
+
+export interface Person {
+  id: string;
+  displayName: string;
+  avatar: AvatarConfig;
+}
+
+export function isRoomInteraction(v: unknown): v is RoomInteraction {
+  return typeof v === "string" && (ROOM_INTERACTIONS as readonly string[]).includes(v);
+}
+
+const seatSchema = z.array(z.object({ dx: z.number(), dy: z.number(), face: z.enum(["left", "right"]) }));
+
+/** Parses the catalog's seats jsonb; malformed data means "no seats" rather than a crash. */
+export function parseSeats(raw: unknown): Seat[] {
+  const parsed = seatSchema.safeParse(raw ?? []);
+  return parsed.success ? parsed.data : [];
+}

@@ -1,0 +1,43 @@
+# April — Project status
+Last updated: 2026-11-21
+
+## Where we are
+- Foundation, invite-only auth, shared room, authoritative shared world (walk/sit/wave/dance), cat Lucky, honest room objects: **built and tested locally** (48 automated tests; two-browser check against a stand-in without Realtime).
+- Shared room verified by Taher on real Supabase and devices (2026-11-21).
+- Chat built and tested locally (migration 0004, 7 DB tests, two-browser check). Needs running 0004 and 0005 on real Supabase.
+- Migrations: 0001 identity/rooms, 0002 explicit grants, 0003 shared world, 0004 chat, 0005 cat renamed Lucky. 0006 requests (nudge, game invite). 0007 room life (lamp, fern). Next free number: 0008.
+
+## Decisions (from Taher, 2026-11-21)
+1. **Scope stays controlled.** Foundation first, then chat, then one test game. No big-bang.
+2. **First game: UNO**, used to prove the game platform (invites, turns, server validation, results, rematch, mobile). The rest of the game list is sent only after the platform and UNO work.
+3. **Chat + interaction engine is the next major milestone**, before any game work, so every game inherits real-time communication.
+4. **The cat is now named Lucky** (done, migration 0005). Look still to do: Dua's real cat is a tortoiseshell (black fur mottled with orange/caramel, pale pink-and-white front paw, pink nose). Keep existing behaviour; change the look, same pixel style.
+5. **Cat growth**: accessories (collars, bows, hats) unlock with room level; different beds and sleeping spots; toys and activities; more idle animations and reactions; everything visible to both players. No hunger, decay or punishment.
+6. **Room**: keep the current look. Add (a) lamp on/off, shared, so the moonlight shows; (b) a watering can for the fern.
+7. **Jukebox**: a dedicated corner that plays the song Taher sent (`song1.mp3`, 4.5 MB). Not added to the repo yet. Playback is a user action (browsers block autoplay), with volume and mute honouring `user_settings`.
+8. **Seasonal ambience, no weather API**: weather is generated from the season and date, deterministic so both devices see the same sky. Winter: rain and snow at times. Summer: sunny and bright. Spring and autumn get their own looks. It does not need to match real weather.
+9. **Memories and Studio are later.**
+10. **Quality, personality and integration beat feature count.** Games should feel as made-for-us as the room (see "Game identity").
+
+## Order of work
+0. ~~Verify on real Supabase~~ done for the shared room.
+1. **M3 Chat + interaction engine (built; chat verified by Taher, requests awaiting his test)** (messages, presence, typing/read state, notifications, invitations as a shared "request" primitive).
+2. **Room life**: lamp switch, fern watering, seasonal weather. Built; awaiting Taher's test (needs 0007).
+3. **M5 Game platform + UNO**: lobby/invite, shared match state with server-side rules, turn handling, results, rematch, mobile UX, XP.
+4. **Lucky pass**: new sprite, accessories tied to level, beds, toys.
+5. **Jukebox**.
+6. Then: remaining games from Taher's list, Progress/trophies, Memories, Studio, room customisation.
+
+Slices 2, 4 and 5 can be pulled forward if the home page still feels unfinished; they never block chat or UNO.
+
+## Game identity (how games get the room's personality)
+Each game gets its own look, sound and moments of play, not a generic board:
+- Your avatars and Lucky appear in the game scene and react (cheer, groan, nap while waiting).
+- Rooted in the room's palette and pixel style, with its own table/scene.
+- Win/lose/rematch moments written with personality, not just a score screen.
+- For each game Taher sends: the rules, the vibe/theme, any house rules, what should feel special.
+
+## Answered questions
+- Winter rain/snow: often. Decided.
+- Seasons: northern hemisphere. Decided.
+- UNO: Plato rules (stacking draw cards allowed). Decided.

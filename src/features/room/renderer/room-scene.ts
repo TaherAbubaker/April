@@ -1,0 +1,621 @@
+import Phaser from "phaser";
+import {
+  FLOOR_LINE,
+  ROOM_HEIGHT,
+  ROOM_WIDTH,
+  type Person,
+  type PlacedItem,
+  type RoomLife,
+  type RoomState,
+} from "../types";
+import { INTERACTIONS } from "../interactions";
+import { resolveAmbience, type Ambience } from "../ambience";
+import { moonPhase } from "../window";
+import { moonbeamStrength, rgbToInt, roomTint } from "./lighting";
+import { paintWeather } from "./weather";
+import { facingLeft, positionAt, visibleActivity } from "../world/motion";
+import type { Actor, VisibleActivity, WorldView } from "../world/types";
+import { AVATAR_FRAMES, AVATAR_SIZE, paintAvatar, type AvatarFrame } from "./avatar";
+import { paintBackdrop } from "./backdrop";
+import { CAT_FRAMES, CAT_SIZE, FX_SIZE, paintCat, paintHeart, paintYarn, paintZ, type CatFrame } from "./cat";
+import { C, ellipse, hexToInt } from "./palette";
+import { SPRITES, WINDOW_PANE, fallbackSprite } from "./sprites";
+import { normaliseHour, paintSky, skyForHour } from "./time-of-day";
+
+export const ROOM_SCENE_KEY = "april-room";
+
+export interface HoverInfo {
+  label: string;
+  hint: string;
+  /** Room-pixel position of the anchor point above the object. */
+  x: number;
+  y: number;
+}
+
+/** The scene reports what people click; it never decides what happens. The shared world does. */
+export interface RoomHooks {
+  onFloorClick(x: number, y: number): void;
+  onItemClick(item: PlacedItem): void;
+  onCatClick(cat: Actor): void;
+  onHover(info: HoverInfo | null): void;
+  /** The scene could not be built; the page shows an honest message instead of a black box. */
+  onError(error: unknown): void;
+}
+
+export interface RoomSceneInit {
+  room: RoomState;
+  /** Everyone who can appear in the room (for avatar colours). */
+  people: Person[];
+  world: WorldView;
+  /** Latest shared state of the lamp and fern (read every frame). */
+  life(): RoomLife;
+  reducedMotion: boolean;
+  /** Integer pixel multiplier for crisp rendering (canvas = 320*zoom x 180*zoom). */
+  zoom: number;
+  hooks: RoomHooks;
+  /** Dev/testing only: force the local hour (0..24). */
+  hourOverride?: number;
+  /** Dev/testing only: force the season and/or weather. */
+  ambienceOverride?: { season?: string | null; weather?: string | null };
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+type Frame = string;
+
+/** Draws one actor (a person or the cat) from its shared-world state. Holds no state of its own. */
+class ActorView {
+  readonly image: Phaser.GameObjects.Image;
+  private readonly shadow: Phaser.GameObjects.Image;
+  private yarn: Phaser.GameObjects.Image | null = null;
+  private fxClock = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    readonly actor: Actor,
+    private readonly textureKey: (frame: Frame) => string,
+  ) {
+    this.shadow = scene.add.image(0, 0, "shadow").setAlpha(0.28).setScale(actor.kind === "cat" ? 0.55 : 0.8, 1);
+    this.image = scene.add.image(0, 0, textureKey("idle0")).setOrigin(0.5, 1);
+  }
+
+  setTint(color: number) {
+    this.image.setTint(color);
+    this.shadow.setTint(color);
+    this.yarn?.setTint(color);
+  }
+
+  destroy() {
+    this.image.destroy();
+    this.shadow.destroy();
+    this.yarn?.destroy();
+  }
+
+  /** Pixel position at `now` (for tooltips and effects). */
+  update(actor: Actor, now: number, timeMs: number, deltaMs: number, ctx: { reduced: boolean; seatY: (seatId: string) => number | null }) {
+    // Reduced motion: no tweening. Show the destination and the settled activity.
+    const t = ctx.reduced ? Math.max(now, actor.walkStartedAt + actor.walkMs) : now;
+    const act = visibleActivity(actor, t);
+    const pos = ctx.reduced ? { x: actor.x, y: actor.y } : positionAt(actor, t);
+    const toggle = (period: number) => (ctx.reduced ? 0 : Math.floor(timeMs / period) % 2);
+
+    const frame = actor.kind === "cat" ? this.catFrame(act, toggle) : this.personFrame(act, toggle);
+    this.image.setTexture(this.textureKey(frame));
+    this.image.setPosition(Math.round(pos.x), Math.round(pos.y));
+    this.image.setFlipX(facingLeft(actor, t));
+
+    // Seated or perched actors draw just in front of the furniture they are on; everyone else sorts by y.
+    const seatY = actor.seatId ? ctx.seatY(actor.seatId) : null;
+    const atRest = act !== "walk";
+    this.image.setDepth(seatY !== null && atRest ? seatY + 1 : pos.y);
+    const hideShadow = seatY !== null && atRest;
+    this.shadow.setVisible(!hideShadow).setPosition(Math.round(pos.x), Math.round(pos.y)).setDepth(pos.y - 0.1);
+
+    if (!ctx.reduced) this.effects(act, actor, pos, timeMs, deltaMs);
+  }
+
+  private personFrame(act: VisibleActivity, toggle: (p: number) => number): AvatarFrame {
+    switch (act) {
+      case "walk": return toggle(170) ? "walk1" : "walk0";
+      case "sit": return "sit";
+      case "wave": return toggle(260) ? "wave1" : "wave0";
+      case "dance": return toggle(220) ? "dance1" : "dance0";
+      default: return toggle(800) ? "idle1" : "idle0";
+    }
+  }
+
+  private catFrame(act: VisibleActivity, toggle: (p: number) => number): CatFrame {
+    switch (act) {
+      case "walk": return toggle(150) ? "walk1" : "walk0";
+      case "purr": return "purr";
+      case "sleep": return toggle(1500) ? "sleep1" : "sleep0";
+      case "loaf": return "loaf";
+      case "stretch": return "stretch";
+      case "play": return toggle(280) ? "play1" : "play0";
+      default: return toggle(900) ? "sit1" : "sit0";
+    }
+  }
+
+  private effects(act: VisibleActivity, actor: Actor, pos: { x: number; y: number }, timeMs: number, deltaMs: number) {
+    if (actor.kind !== "cat") return;
+    this.fxClock += deltaMs;
+
+    if (act === "purr" && this.fxClock > 550) {
+      this.fxClock = 0;
+      this.float("heart", pos.x + (Math.random() * 8 - 2), pos.y - 14, 0, -12);
+    } else if (act === "sleep" && this.fxClock > 1500) {
+      this.fxClock = 0;
+      this.float("z", pos.x + 6, pos.y - 10, 4, -9);
+    }
+
+    if (act === "play") {
+      if (!this.yarn) this.yarn = this.scene.add.image(0, 0, "yarn").setOrigin(0.5, 1).setDepth(8500);
+      const side = facingLeft(actor, timeMs) ? -1 : 1;
+      const hop = Math.abs(Math.sin(timeMs / 260)) * 3;
+      this.yarn.setVisible(true).setPosition(Math.round(pos.x + side * 14 + Math.sin(timeMs / 700) * 3), Math.round(pos.y - hop));
+    } else {
+      this.yarn?.setVisible(false);
+    }
+  }
+
+  private float(key: string, x: number, y: number, dx: number, dy: number) {
+    const fx = this.scene.add.image(Math.round(x), Math.round(y), key).setDepth(9500);
+    this.scene.tweens.add({
+      targets: fx,
+      x: fx.x + dx,
+      y: fx.y + dy,
+      alpha: 0,
+      duration: 1400,
+      ease: "Sine.easeOut",
+      onComplete: () => fx.destroy(),
+    });
+  }
+}
+
+export class RoomScene extends Phaser.Scene {
+  private cfg!: RoomSceneInit;
+  private views = new Map<string, ActorView>();
+  private furnitureY = new Map<string, number>();
+  private tintables: Phaser.GameObjects.Image[] = [];
+  private skyImages: Phaser.GameObjects.Image[] = [];
+  private glows: Array<{ image: Phaser.GameObjects.Image; strength: number }> = [];
+  private highlight!: Phaser.GameObjects.Graphics;
+  private skyCtx: CanvasRenderingContext2D | null = null;
+  private skyTexture: Phaser.Textures.CanvasTexture | null = null;
+  private clock = 0;
+  private skyClock = 0;
+  private currentTint = 0xffffff;
+  private peopleById = new Map<string, Person>();
+  private hoveringCat = false;
+  private weatherCtx: CanvasRenderingContext2D | null = null;
+  private weatherTexture: Phaser.Textures.CanvasTexture | null = null;
+  private lampLevel = 1;
+  private lampGlows: Array<{ image: Phaser.GameObjects.Image; strength: number }> = [];
+  private moonbeam: Phaser.GameObjects.Image | null = null;
+  private windowSpot: { x: number; y: number } | null = null;
+  private fern: { item: PlacedItem; bloom: Phaser.GameObjects.Image | null } | null = null;
+  private lastWatered: string | null = null;
+  private sparkleClock = 0;
+  private weatherTick = -1;
+  private ambience: Ambience = { season: "summer", weather: "clear" };
+  private darkness = 0;
+  private moonLit = 0.5;
+
+  constructor() {
+    super(ROOM_SCENE_KEY);
+  }
+
+  init(data: RoomSceneInit) {
+    this.cfg = data;
+  }
+
+  create() {
+    try {
+      this.build();
+    } catch (error) {
+      console.error("The room scene failed to build", error);
+      this.cfg.hooks.onError(error);
+    }
+  }
+
+  private build() {
+    const { room, people, zoom } = this.cfg;
+
+    const cam = this.cameras.main;
+    cam.setZoom(zoom);
+    cam.centerOn(ROOM_WIDTH / 2, ROOM_HEIGHT / 2);
+    cam.setRoundPixels(true);
+
+    for (const p of people) this.peopleById.set(p.id, p);
+    for (const f of room.furniture) this.furnitureY.set(f.id, f.y);
+
+    this.lampLevel = this.cfg.life().lampOn ? 1 : 0;
+    this.lastWatered = this.cfg.life().fernWateredAt;
+    this.makeTextures(room, people);
+
+    const backdrop = this.add.image(0, 0, "backdrop").setOrigin(0, 0).setDepth(-10000);
+    this.tintables.push(backdrop);
+
+    // Clicking bare wall/floor asks the shared world to walk me there.
+    backdrop.setInteractive({ hitArea: new Phaser.Geom.Rectangle(0, 0, ROOM_WIDTH, ROOM_HEIGHT), hitAreaCallback: Phaser.Geom.Rectangle.Contains });
+    backdrop.on("pointerdown", (p: Phaser.Input.Pointer) => this.cfg.hooks.onFloorClick(p.worldX, p.worldY));
+
+    this.highlight = this.add.graphics().setDepth(9000);
+    for (const item of room.furniture) this.placeItem(item);
+
+    this.addMoonbeam();
+    this.applyTime(true);
+    this.input.setTopOnly(true);
+  }
+
+  // ---------------------------------------------------------------- textures
+
+  private makeTextures(room: RoomState, people: Person[]) {
+    const canvasTex = (key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) => {
+      const tex = this.textures.createCanvas(key, w, h);
+      if (!tex) throw new Error(`Could not create texture ${key}`);
+      draw(tex.getContext());
+      tex.refresh();
+      return tex;
+    };
+
+    canvasTex("backdrop", ROOM_WIDTH, ROOM_HEIGHT, (ctx) => paintBackdrop(ctx, room.wallKey, room.floorKey));
+
+    canvasTex("shadow", 24, 6, (ctx) => {
+      ellipse(ctx, "#2a1a20", 12, 3, 11, 2);
+      ellipse(ctx, "#2a1a20", 12, 3, 9, 3);
+    });
+
+    canvasTex("glow", 64, 64, (ctx) => {
+      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, "rgba(255,214,140,0.85)");
+      g.addColorStop(0.45, "rgba(255,196,110,0.32)");
+      g.addColorStop(1, "rgba(255,190,100,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+    });
+
+    canvasTex("heart", FX_SIZE.heart, FX_SIZE.heart, paintHeart);
+    canvasTex("z", FX_SIZE.z, FX_SIZE.z, paintZ);
+    canvasTex("yarn", FX_SIZE.yarn, FX_SIZE.yarn, paintYarn);
+
+    for (const item of room.furniture) {
+      const key = `item:${item.key}`;
+      if (this.textures.exists(key)) continue;
+      const def = SPRITES[item.key] ?? fallbackSprite(item.width, item.height);
+      canvasTex(key, def.width, def.height, (ctx) => def.paint(ctx));
+    }
+
+    for (const person of people) {
+      for (const frame of AVATAR_FRAMES) {
+        const { width, height } = AVATAR_SIZE[frame];
+        canvasTex(`avatar:${person.id}:${frame}`, width, height, (ctx) => paintAvatar(ctx, person.avatar, frame));
+      }
+    }
+    for (const frame of CAT_FRAMES) canvasTex(`cat:${frame}`, CAT_SIZE.width, CAT_SIZE.height, (ctx) => paintCat(ctx, frame));
+
+    this.skyTexture = canvasTex("sky", WINDOW_PANE.width, WINDOW_PANE.height, () => {});
+    this.skyCtx = this.skyTexture.getContext();
+    this.weatherTexture = canvasTex("weather", WINDOW_PANE.width, WINDOW_PANE.height, () => {});
+    this.weatherCtx = this.weatherTexture.getContext();
+
+    canvasTex("drop", 3, 4, (ctx) => {
+      ctx.fillStyle = "#8fc4ee";
+      ctx.fillRect(1, 0, 1, 1);
+      ctx.fillRect(0, 1, 3, 2);
+      ctx.fillRect(1, 3, 1, 1);
+    });
+    canvasTex("sparkle", 3, 3, (ctx) => {
+      ctx.fillStyle = "#fff3b0";
+      ctx.fillRect(1, 0, 1, 3);
+      ctx.fillRect(0, 1, 3, 1);
+    });
+    const bloom = (key: string, spots: Array<[number, number]>) =>
+      canvasTex(key, 16, 26, (ctx) => {
+        for (const [x, y] of spots) {
+          ctx.fillStyle = "#f0a3b5";
+          ctx.fillRect(x, y, 3, 3);
+          ctx.fillStyle = "#fff3dc";
+          ctx.fillRect(x + 1, y + 1, 1, 1);
+        }
+      });
+    bloom("fern-bloom-1", [[1, 7], [12, 10], [7, 1]]);
+    bloom("fern-bloom-2", [[1, 7], [12, 10], [7, 1], [3, 3], [11, 4], [0, 12]]);
+
+    // Moonlight through the four panes of the window, falling diagonally across the floor.
+    canvasTex("moonbeam", 84, 70, (ctx) => {
+      const g = ctx.createLinearGradient(0, 0, 0, 70);
+      g.addColorStop(0, "rgba(205,220,255,0.85)");
+      g.addColorStop(1, "rgba(205,220,255,0)");
+      ctx.fillStyle = g;
+      const quad = (x0: number, x1: number, y0: number, y1: number) => {
+        const slant = 26 / 70;
+        ctx.beginPath();
+        ctx.moveTo(x0 + y0 * slant, y0);
+        ctx.lineTo(x1 + y0 * slant, y0);
+        ctx.lineTo(x1 + y1 * slant, y1);
+        ctx.lineTo(x0 + y1 * slant, y1);
+        ctx.closePath();
+        ctx.fill();
+      };
+      for (const [x0, x1] of [[0, 17], [20, 37]] as const) for (const [y0, y1] of [[0, 28], [32, 70]] as const) quad(x0, x1, y0, y1);
+    });
+  }
+
+  // ------------------------------------------------------------------- items
+
+  private placeItem(item: PlacedItem) {
+    const isRug = item.layer < 0;
+    const depth = item.layer * 1000 + item.y;
+
+    if (item.placement === "floor" && !isRug) {
+      const shadow = this.add
+        .image(item.x, item.y - 1, "shadow")
+        .setAlpha(0.3)
+        .setScale((item.width * 0.95) / 24, 1.2)
+        .setDepth(depth - 0.2);
+      this.tintables.push(shadow);
+    }
+
+    if (item.key === "window_day") {
+      const sky = this.add
+        .image(item.x - item.width / 2 + WINDOW_PANE.x, item.y - item.height + WINDOW_PANE.y, "sky")
+        .setOrigin(0, 0)
+        .setDepth(depth - 0.5);
+      this.skyImages.push(sky);
+      this.add
+        .image(sky.x, sky.y, "weather")
+        .setOrigin(0, 0)
+        .setDepth(depth - 0.4);
+      this.windowSpot = { x: item.x, y: item.y - 3 };
+    }
+
+    const image = this.add.image(item.x, item.y, `item:${item.key}`).setOrigin(0.5, 1).setDepth(depth).setFlipX(item.flipped);
+    this.tintables.push(image);
+    if (item.key === "plant_fern") {
+      const bloom = this.add.image(item.x, item.y, "fern-bloom-1").setOrigin(0.5, 1).setDepth(depth + 0.1).setFlipX(item.flipped).setVisible(false);
+      this.tintables.push(bloom);
+      this.fern = { item, bloom };
+    }
+
+    if (item.key === "floor_lamp") this.addGlow(item.x, item.y - 34, 1.1, 1, true);
+    if (item.key === "desk_setup") this.addGlow(item.x - 2, item.y - 28, 0.55, 0.55);
+    if (item.key === "arcade") this.addGlow(item.x, item.y - 28, 0.5, 0.5);
+
+    if (!item.interaction) return;
+    const def = INTERACTIONS[item.interaction];
+    const bounds = new Phaser.Geom.Rectangle(Math.round(item.x - item.width / 2), item.y - item.height, item.width, item.height);
+
+    image.setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(0, 0, image.width, image.height),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      useHandCursor: true,
+    });
+    image.on("pointerover", () => {
+      this.drawHighlight(bounds);
+      this.cfg.hooks.onHover({ label: def.label, hint: def.ready ? def.hint : `${def.hint} (coming soon)`, x: item.x, y: bounds.y - 2 });
+    });
+    image.on("pointerout", () => {
+      this.highlight.clear();
+      this.cfg.hooks.onHover(null);
+    });
+    image.on("pointerdown", () => this.cfg.hooks.onItemClick(item));
+  }
+
+  private drawHighlight(b: Phaser.Geom.Rectangle) {
+    const g = this.highlight;
+    g.clear();
+    g.lineStyle(1, hexToInt(C.cream), 1);
+    g.strokeRect(b.x - 1.5, b.y - 1.5, b.width + 3, b.height + 3);
+    g.lineStyle(1, hexToInt(C.rose), 1);
+    g.strokeRect(b.x - 2.5, b.y - 2.5, b.width + 5, b.height + 5);
+  }
+
+  private addGlow(x: number, y: number, scale: number, strength: number, isLamp = false) {
+    const image = this.add.image(x, y, "glow").setScale(scale).setDepth(8000).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    (isLamp ? this.lampGlows : this.glows).push({ image, strength });
+  }
+
+  private addMoonbeam() {
+    if (!this.windowSpot) return;
+    this.moonbeam = this.add
+      .image(this.windowSpot.x - 19, this.windowSpot.y, "moonbeam")
+      .setOrigin(0, 0)
+      .setDepth(-500)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0);
+  }
+
+  // ------------------------------------------------------------- actors
+
+  private textureKeyFor(actor: Actor): ((frame: Frame) => string) | null {
+    if (actor.kind === "cat") return (f) => `cat:${f === "idle0" ? "sit0" : f}`;
+    if (!actor.userId || !this.peopleById.has(actor.userId)) return null;
+    const id = actor.userId;
+    return (f) => `avatar:${id}:${f}`;
+  }
+
+  private ensureView(actor: Actor): ActorView | null {
+    const existing = this.views.get(actor.id);
+    if (existing) return existing;
+    const key = this.textureKeyFor(actor);
+    if (!key) return null;
+    const view = new ActorView(this, actor, key);
+    view.setTint(this.currentTint);
+    if (actor.kind === "cat") {
+      view.image.setInteractive({
+        hitArea: new Phaser.Geom.Rectangle(-5, -7, CAT_SIZE.width + 10, CAT_SIZE.height + 12),
+        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+        useHandCursor: true,
+      });
+      view.image.on("pointerover", () => (this.hoveringCat = true));
+      view.image.on("pointerout", () => {
+        this.hoveringCat = false;
+        this.cfg.hooks.onHover(null);
+      });
+      view.image.on("pointerdown", () => {
+        const latest = this.cfg.world.actors().find((a) => a.id === actor.id);
+        if (latest) this.cfg.hooks.onCatClick(latest);
+      });
+    }
+    this.views.set(actor.id, view);
+    return view;
+  }
+
+  // -------------------------------------------------------------------- time
+
+  private currentHour() {
+    if (this.cfg.hourOverride !== undefined) return normaliseHour(this.cfg.hourOverride);
+    const now = new Date();
+    return now.getHours() + now.getMinutes() / 60;
+  }
+
+  private currentDate() {
+    return new Date();
+  }
+
+  /** Sky, weather and the numbers lighting depends on. Cheap enough to run once a second. */
+  private applyTime(force = false) {
+    const date = this.currentDate();
+    const sky = skyForHour(this.currentHour());
+    this.darkness = sky.darkness;
+    this.moonLit = moonPhase(date).lit;
+    this.ambience = resolveAmbience(date, this.cfg.ambienceOverride);
+
+    if (this.skyCtx && this.skyTexture && (force || !this.cfg.reducedMotion || this.skyClock === 0)) {
+      paintSky(this.skyCtx, WINDOW_PANE.width, WINDOW_PANE.height, sky, this.cfg.reducedMotion ? 0 : Math.floor(this.clock / 700));
+      this.skyTexture.refresh();
+    }
+    for (const image of this.skyImages) image.setVisible(true);
+    this.paintWeatherLayer(true);
+    this.applyLighting();
+  }
+
+  private paintWeatherLayer(force: boolean) {
+    if (!this.weatherCtx || !this.weatherTexture) return;
+    const tick = this.cfg.reducedMotion ? 0 : Math.floor(this.clock / 150);
+    if (!force && tick === this.weatherTick) return;
+    this.weatherTick = tick;
+    paintWeather(this.weatherCtx, WINDOW_PANE.width, WINDOW_PANE.height, this.ambience, tick, this.darkness > 0.3);
+    this.weatherTexture.refresh();
+  }
+
+  /** Tint, lamp glow and moonlight: depends on the time, the weather and whether the lamp is on. */
+  private applyLighting() {
+    const tint = rgbToInt(roomTint({ darkness: this.darkness, lamp: this.lampLevel, season: this.ambience.season, weather: this.ambience.weather }));
+    this.currentTint = tint;
+    for (const image of this.tintables) image.setTint(tint);
+    for (const view of this.views.values()) view.setTint(tint);
+
+    const glowBase = Math.min(1, this.darkness * 1.8);
+    for (const g of this.glows) g.image.setAlpha(glowBase * g.strength);
+    for (const g of this.lampGlows) g.image.setAlpha(glowBase * g.strength * this.lampLevel);
+
+    this.moonbeam?.setAlpha(
+      moonbeamStrength({ darkness: this.darkness, lamp: this.lampLevel, weather: this.ambience.weather, moonLit: this.moonLit }),
+    );
+  }
+
+  // ----------------------------------------------------------- living objects
+
+  private updateLife(delta: number, now: number) {
+    const life = this.cfg.life();
+
+    // The lamp fades rather than snapping (instantly, with reduced motion).
+    const target = life.lampOn ? 1 : 0;
+    if (this.lampLevel !== target) {
+      this.lampLevel = this.cfg.reducedMotion ? target : this.lampLevel + (target - this.lampLevel) * Math.min(1, delta / 160);
+      if (Math.abs(this.lampLevel - target) < 0.01) this.lampLevel = target;
+      this.applyLighting();
+    }
+
+    const fern = this.fern;
+    if (!fern) return;
+    const stage = life.fernWaterings >= 10 ? 2 : life.fernWaterings >= 3 ? 1 : 0;
+    if (fern.bloom) {
+      fern.bloom.setVisible(stage > 0);
+      if (stage > 0) fern.bloom.setTexture(`fern-bloom-${stage}`);
+    }
+
+    // Someone just watered it: droplets fall for everyone who has the room open.
+    if (life.fernWateredAt !== this.lastWatered) {
+      this.lastWatered = life.fernWateredAt;
+      if (life.fernWateredAt) this.rainOnFern(fern.item);
+    }
+
+    // For a little while after watering, the leaves glitter.
+    if (!this.cfg.reducedMotion && life.fernWateredAt) {
+      const sinceMs = now - Date.parse(life.fernWateredAt);
+      this.sparkleClock += delta;
+      if (sinceMs >= 0 && sinceMs < 20 * 60_000 && this.sparkleClock > 1100) {
+        this.sparkleClock = 0;
+        const sx = fern.item.x + Math.round(Math.random() * 12 - 6);
+        const sy = fern.item.y - 10 - Math.round(Math.random() * 12);
+        const sp = this.add.image(sx, sy, "sparkle").setDepth(9400).setAlpha(0);
+        this.tweens.add({ targets: sp, alpha: 1, duration: 260, yoyo: true, onComplete: () => sp.destroy() });
+      }
+    }
+  }
+
+  private rainOnFern(item: PlacedItem) {
+    const count = this.cfg.reducedMotion ? 0 : 9;
+    for (let i = 0; i < count; i++) {
+      const x = item.x - 6 + Math.round(Math.random() * 12);
+      const startY = item.y - item.height - 10 - Math.round(Math.random() * 8);
+      const drop = this.add.image(x, startY, "drop").setDepth(9400).setAlpha(0.95);
+      this.tweens.add({
+        targets: drop,
+        y: item.y - 14,
+        alpha: 0,
+        delay: i * 90,
+        duration: 650,
+        ease: "Quad.easeIn",
+        onComplete: () => drop.destroy(),
+      });
+    }
+  }
+
+  // ------------------------------------------------------------------ update
+
+  update(_time: number, delta: number) {
+    this.clock += delta;
+    this.skyClock += delta;
+
+    const world = this.cfg.world;
+    const now = world.now();
+    const actors = world.actors();
+    const seen = new Set<string>();
+    const ctx = {
+      reduced: this.cfg.reducedMotion,
+      seatY: (seatId: string) => this.furnitureY.get(seatId.split(":")[0]) ?? null,
+    };
+
+    for (const actor of actors) {
+      const view = this.ensureView(actor);
+      if (!view) continue;
+      seen.add(actor.id);
+      view.update(actor, now, this.clock, delta, ctx);
+
+      if (actor.kind === "cat" && this.hoveringCat) {
+        const p = positionAt(actor, now);
+        this.cfg.hooks.onHover({ label: actor.name || "Lucky", hint: "Click to pet", x: p.x, y: p.y - CAT_SIZE.height - 2 });
+      }
+    }
+    for (const [id, view] of this.views) {
+      if (!seen.has(id)) {
+        view.destroy();
+        this.views.delete(id);
+      }
+    }
+
+    this.updateLife(delta, now);
+    if (!this.cfg.reducedMotion) this.paintWeatherLayer(false);
+
+    if (this.skyClock > 1000) {
+      this.skyClock = 0;
+      this.applyTime();
+    }
+  }
+}
+
+export { FLOOR_LINE, clamp };
