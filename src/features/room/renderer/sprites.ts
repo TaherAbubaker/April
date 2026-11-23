@@ -300,10 +300,67 @@ const windowDay: SpriteDef = {
   },
 };
 
+const jukebox: SpriteDef = {
+  width: 22,
+  height: 36,
+  paint(ctx) {
+    // feet
+    rect(ctx, C.woodDark, 2, 33, 18, 3);
+    rect(ctx, C.wood, 2, 33, 18, 1);
+    // cabinet with a rounded top
+    rect(ctx, C.plumDeep, 5, 1, 12, 1);
+    rect(ctx, C.plumDeep, 3, 2, 16, 1);
+    rect(ctx, C.plumDeep, 2, 3, 18, 2);
+    rect(ctx, C.plumDeep, 1, 5, 20, 28);
+    rect(ctx, C.plum, 5, 2, 12, 1);
+    rect(ctx, C.plum, 3, 3, 16, 2);
+    rect(ctx, C.plum, 2, 5, 18, 27);
+    // lit trim around the arch
+    rect(ctx, C.gold, 6, 2, 10, 1);
+    rect(ctx, C.rose, 4, 3, 2, 1);
+    rect(ctx, C.rose, 16, 3, 2, 1);
+    rect(ctx, C.goldDark, 3, 5, 1, 4);
+    rect(ctx, C.goldDark, 18, 5, 1, 4);
+    // the window with a record in it
+    rect(ctx, C.plumDeep, 4, 5, 14, 12);
+    rect(ctx, C.plumLight, 5, 6, 12, 10);
+    ellipse(ctx, C.plumDeep, 11, 11, 5, 4);
+    ellipse(ctx, C.cream, 11, 11, 4, 3);
+    rect(ctx, C.rose, 10, 10, 2, 2);
+    rect(ctx, C.white, 8, 8, 2, 1);
+    // buttons and coin slot
+    rect(ctx, C.red, 4, 18, 3, 2);
+    rect(ctx, C.blue, 15, 18, 3, 2);
+    rect(ctx, C.goldDark, 9, 18, 4, 1);
+    rect(ctx, C.gold, 9, 19, 4, 1);
+    // speaker grille
+    rect(ctx, C.plumDeep, 4, 21, 14, 11);
+    for (const y of [22, 24, 26, 28, 30]) rect(ctx, C.plumLight, 5, y, 12, 1);
+    // soft highlight on the left edge
+    rect(ctx, "rgba(255,255,255,0.16)", 2, 6, 1, 26);
+  },
+};
+
+const catBed: SpriteDef = {
+  width: 24,
+  height: 9,
+  paint(ctx) {
+    ellipse(ctx, C.rose, 12, 5, 12, 4);
+    ellipse(ctx, C.blossom, 12, 4, 11, 3);
+    ellipse(ctx, C.petal, 12, 4, 8, 2);
+    rect(ctx, C.cream, 6, 4, 2, 1);
+    rect(ctx, C.rose, 11, 3, 1, 1);
+    rect(ctx, C.rose, 13, 3, 1, 1);
+    rect(ctx, C.rose, 12, 4, 1, 1);
+  },
+};
+
 export const SPRITES: Record<string, SpriteDef> = {
   rug_round: rugRound,
   bookshelf,
   plant_fern: plantFern,
+  jukebox,
+  cat_bed: catBed,
   window_day: windowDay,
   sofa,
   photo_wall: photoWall,

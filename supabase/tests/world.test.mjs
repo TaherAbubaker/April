@@ -142,7 +142,7 @@ describe("shared world (0003)", () => {
         const c = await theCat(owner);
         seen.add(c.activity);
         assert.ok(c.x >= 0 && c.x <= 320 && c.y >= 0 && c.y <= 180, `bounds ${c.x},${c.y}`);
-        assert.ok(["idle", "sit", "sleep", "loaf", "stretch", "play", "purr"].includes(c.activity));
+        assert.ok(["idle", "sit", "sleep", "loaf", "stretch", "play", "purr", "groom"].includes(c.activity));
         assert.ok(new Date(c.activity_until) > new Date(), "behaviour has a future end");
         assert.equal(c.seat_id, null, "cat never lounges on a sofa someone is sitting on");
       }

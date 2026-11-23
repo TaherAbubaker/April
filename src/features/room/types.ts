@@ -23,6 +23,7 @@ export const ROOM_INTERACTIONS = [
   "window",
   "lamp",
   "plant",
+  "jukebox",
 ] as const;
 export type RoomInteraction = (typeof ROOM_INTERACTIONS)[number];
 
@@ -43,11 +44,19 @@ export interface PlacedItem {
   seats: Seat[];
 }
 
+export interface CatAccessory {
+  key: string;
+  name: string;
+  minLevel: number;
+}
+
 /** Shared, changeable state of the room's living objects. */
 export interface RoomLife {
   lampOn: boolean;
   fernWateredAt: string | null;
   fernWaterings: number;
+  /** Key of the accessory Lucky is wearing, if any. */
+  catAccessory: string | null;
 }
 
 export interface RoomState {
@@ -57,6 +66,8 @@ export interface RoomState {
   floorKey: string;
   xp: number;
   life: RoomLife;
+  /** Everything Lucky can wear, with the room level that unlocks it. */
+  catAccessories: CatAccessory[];
   furniture: PlacedItem[];
 }
 

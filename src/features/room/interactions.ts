@@ -10,7 +10,7 @@ import type { RoomInteraction } from "./types";
  */
 export type InteractionAction =
   | { kind: "sit" }
-  | { kind: "panel"; panel: "window" }
+  | { kind: "panel"; panel: "window" | "jukebox" | "lucky" }
   | { kind: "lamp" }
   | { kind: "water" }
   | { kind: "route"; href: string }
@@ -29,6 +29,7 @@ export const INTERACTIONS: Record<RoomInteraction, InteractionDef> = {
   sit: { label: "Sofa", hint: "Sit down together", action: { kind: "sit" }, ready: true },
   window: { label: "Window", hint: "See what it's like outside", action: { kind: "panel", panel: "window" }, ready: true },
   lamp: { label: "Floor lamp", hint: "Switch it on or off", action: { kind: "lamp" }, ready: true },
+  jukebox: { label: "Jukebox", hint: "Play our song", action: { kind: "panel", panel: "jukebox" }, ready: true },
   plant: { label: "Fern", hint: "Give it some water", action: { kind: "water" }, ready: true },
   scrapbook: {
     label: "Bookshelf",

@@ -8,8 +8,8 @@
 - [ ] M6 Progression
 - [ ] M7 Studio (later)
 - [ ] M8 Memories (later)
-- [~] M9 Room expansion & pet: cat live; **Lucky look** (tortoiseshell), unlockable accessories, beds, toys, extra idle animations
-- [ ] M9b Jukebox corner (plays Taher's song; user-started playback)
+- [x] M9 Room expansion & pet: Lucky (tortoiseshell look, grooming/bed/play, 6 accessories unlocked by room level) built, awaiting two-device sign-off (needs 0008)
+- [x] M9b Jukebox corner (our song, play/pause/seek/volume/repeat, keeps playing across the app, shows when you listen together) built, awaiting two-device sign-off
 - [ ] M10 Polish & release
 
 

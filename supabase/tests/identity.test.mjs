@@ -17,7 +17,7 @@ describe("identity, invitations and RLS (0001 + 0002)", () => {
     assert.equal((await h.anon(() => db.query(`select public.needs_owner_setup() v`))).rows[0].v, true);
     owner = await h.signup("o@t.dev", "Taher");
     assert.equal((await db.query(`select is_owner from public.profiles where id=$1`, [owner])).rows[0].is_owner, true);
-    assert.equal((await db.query(`select count(*)::int c from public.room_furniture`)).rows[0].c, 11);
+    assert.equal((await db.query(`select count(*)::int c from public.room_furniture`)).rows[0].c, 13);
     assert.equal((await db.query(`select level from public.room_progression`)).rows[0].level, 1);
     roomId = (await db.query(`select id from public.shared_rooms`)).rows[0].id;
   });

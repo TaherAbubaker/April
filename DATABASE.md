@@ -24,5 +24,8 @@ Renames the cat to Lucky (existing rooms and new ones).
 ## 0007_room_life
 `shared_rooms.lamp_on`, `fern_watered_at`, `fern_waterings` (changed only via `room_set_lamp(on)` and `room_water_fern()`, which allows one watering per 20 minutes). Catalog interactions `lamp` (floor_lamp) and `plant` (plant_fern). `shared_rooms` is in the Realtime publication.
 
+## 0008_lucky_and_jukebox
+Catalog: `jukebox` interaction and `cat_bed` item (seeded into every room). `cat_accessories` (key, name, `min_room_level`; read-only for members): red collar 1, pink bow 2, blue bandana 3, party hat 4, flower crown 5, little crown 6. `shared_rooms.cat_accessory` changed only via `room_set_cat_accessory(key)` (checks the room level; empty string removes it). `world_cat_play()` needs you next to Lucky. Cat activity `groom` added; `world_cat_step` now also picks the bed for sleeping.
+
 ## Planned
 Chat, games/match results, progression/achievements/rivalry, interactions, studio, memories — added per milestone.

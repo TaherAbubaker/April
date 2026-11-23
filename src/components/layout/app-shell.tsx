@@ -5,6 +5,7 @@ import { signOutAction } from "@/features/auth/actions";
 import type { AppContext } from "@/features/identity/server";
 import { BottomNavLinks, SidebarLinks } from "@/components/navigation/nav-links";
 import { MotionPreference } from "@/components/navigation/motion-preference";
+import { MusicProvider } from "@/components/music/music-provider";
 import { RequestsProvider } from "@/components/requests/requests-provider";
 import { Logo } from "@/components/ui/logo";
 
@@ -49,7 +50,9 @@ export function AppShell({ context, reduceMotion, children }: { context: AppCont
       </header>
 
       <RequestsProvider roomId={viewer.roomId} meId={viewer.id} partnerName={partner?.displayName ?? null}>
-        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-12 md:pt-10">{children}</main>
+        <MusicProvider roomId={viewer.roomId} meId={viewer.id} partnerId={partner?.id ?? null}>
+          <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-12 md:pt-10">{children}</main>
+        </MusicProvider>
       </RequestsProvider>
 
       {/* Mobile bottom nav */}

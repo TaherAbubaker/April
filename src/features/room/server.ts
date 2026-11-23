@@ -7,17 +7,20 @@ import { isRoomInteraction, parseSeats, type PlacedItem, type RoomState } from "
 export const getRoomState = cache(async (roomId: string): Promise<RoomState> => {
   const supabase = await createClient();
 
-  const [roomRes, progressRes, furnitureRes, catalogRes] = await Promise.all([
-    supabase.from("shared_rooms").select("id, name, wall_key, floor_key, lamp_on, fern_watered_at, fern_waterings").eq("id", roomId).single(),
+  const [roomRes, progressRes, furnitureRes, catalogRes, accessoryRes] = await Promise.all([
+    supabase.from("shared_rooms").select("id, name, wall_key, floor_key, lamp_on, fern_watered_at, fern_waterings, cat_accessory").eq("id", roomId).single(),
     supabase.from("room_progression").select("xp").eq("room_id", roomId).single(),
     supabase.from("room_furniture").select("id, item_key, x, y, layer, flipped").eq("room_id", roomId),
     supabase.from("furniture_catalog").select("key, name, placement, width, height, interaction, seats"),
+    supabase.from("cat_accessories").select("key, name, min_room_level").order("min_room_level", { ascending: true }),
   ]);
 
   if (roomRes.error) throw new Error(`Could not load room: ${roomRes.error.message}`);
   if (progressRes.error) throw new Error(`Could not load room progress: ${progressRes.error.message}`);
   if (furnitureRes.error) throw new Error(`Could not load furniture: ${furnitureRes.error.message}`);
   if (catalogRes.error) throw new Error(`Could not load furniture catalog: ${catalogRes.error.message}`);
+
+  if (accessoryRes.error) throw new Error(`Could not load cat accessories: ${accessoryRes.error.message}`);
 
   const catalog = new Map(catalogRes.data.map((c) => [c.key, c]));
 
@@ -51,7 +54,9 @@ export const getRoomState = cache(async (roomId: string): Promise<RoomState> => 
       lampOn: roomRes.data.lamp_on,
       fernWateredAt: roomRes.data.fern_watered_at,
       fernWaterings: roomRes.data.fern_waterings,
+      catAccessory: roomRes.data.cat_accessory,
     },
+    catAccessories: accessoryRes.data.map((a) => ({ key: a.key, name: a.name, minLevel: a.min_room_level })),
     furniture,
   };
 });

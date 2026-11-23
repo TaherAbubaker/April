@@ -7,7 +7,7 @@
 export type ActorKind = "person" | "cat";
 
 export type PersonActivity = "idle" | "sit" | "wave" | "dance";
-export type CatActivity = "idle" | "sit" | "sleep" | "loaf" | "stretch" | "play" | "purr";
+export type CatActivity = "idle" | "sit" | "sleep" | "loaf" | "stretch" | "play" | "purr" | "groom";
 /** What an actor is visibly doing right now. "walk" is derived from motion, never stored. */
 export type VisibleActivity = PersonActivity | CatActivity | "walk";
 
@@ -92,6 +92,7 @@ export type WorldRpc =
   | "world_stand"
   | "world_emote"
   | "world_pet_cat"
+  | "world_cat_play"
   | "world_cat_step"
   | "world_now";
 

@@ -17,7 +17,7 @@ import { facingLeft, positionAt, visibleActivity } from "../world/motion";
 import type { Actor, VisibleActivity, WorldView } from "../world/types";
 import { AVATAR_FRAMES, AVATAR_SIZE, paintAvatar, type AvatarFrame } from "./avatar";
 import { paintBackdrop } from "./backdrop";
-import { CAT_FRAMES, CAT_SIZE, FX_SIZE, paintCat, paintHeart, paintYarn, paintZ, type CatFrame } from "./cat";
+import { CAT_SIZE, FX_SIZE, isCatAccessory, paintCat, paintHeart, paintYarn, paintZ, type CatFrame } from "./cat";
 import { C, ellipse, hexToInt } from "./palette";
 import { SPRITES, WINDOW_PANE, fallbackSprite } from "./sprites";
 import { normaliseHour, paintSky, skyForHour } from "./time-of-day";
@@ -49,6 +49,8 @@ export interface RoomSceneInit {
   world: WorldView;
   /** Latest shared state of the lamp and fern (read every frame). */
   life(): RoomLife;
+  /** Whether the jukebox is playing for you, and whether your person is listening too (optional). */
+  music?(): { playing: boolean; together: boolean };
   reducedMotion: boolean;
   /** Integer pixel multiplier for crisp rendering (canvas = 320*zoom x 180*zoom). */
   zoom: number;
@@ -132,6 +134,7 @@ class ActorView {
       case "loaf": return "loaf";
       case "stretch": return "stretch";
       case "play": return toggle(280) ? "play1" : "play0";
+      case "groom": return toggle(420) ? "groom1" : "groom0";
       default: return toggle(900) ? "sit1" : "sit0";
     }
   }
@@ -187,6 +190,7 @@ export class RoomScene extends Phaser.Scene {
   private currentTint = 0xffffff;
   private peopleById = new Map<string, Person>();
   private hoveringCat = false;
+  private catAccessory = "none";
   private weatherCtx: CanvasRenderingContext2D | null = null;
   private weatherTexture: Phaser.Textures.CanvasTexture | null = null;
   private lampLevel = 1;
@@ -196,6 +200,9 @@ export class RoomScene extends Phaser.Scene {
   private fern: { item: PlacedItem; bloom: Phaser.GameObjects.Image | null } | null = null;
   private lastWatered: string | null = null;
   private sparkleClock = 0;
+  private jukebox: { item: PlacedItem; glow: Phaser.GameObjects.Image } | null = null;
+  private musicLevel = 0;
+  private noteClock = 0;
   private weatherTick = -1;
   private ambience: Ambience = { season: "summer", weather: "clear" };
   private darkness = 0;
@@ -292,7 +299,6 @@ export class RoomScene extends Phaser.Scene {
         canvasTex(`avatar:${person.id}:${frame}`, width, height, (ctx) => paintAvatar(ctx, person.avatar, frame));
       }
     }
-    for (const frame of CAT_FRAMES) canvasTex(`cat:${frame}`, CAT_SIZE.width, CAT_SIZE.height, (ctx) => paintCat(ctx, frame));
 
     this.skyTexture = canvasTex("sky", WINDOW_PANE.width, WINDOW_PANE.height, () => {});
     this.skyCtx = this.skyTexture.getContext();
@@ -304,6 +310,13 @@ export class RoomScene extends Phaser.Scene {
       ctx.fillRect(1, 0, 1, 1);
       ctx.fillRect(0, 1, 3, 2);
       ctx.fillRect(1, 3, 1, 1);
+    });
+    canvasTex("note", 5, 7, (ctx) => {
+      ctx.fillStyle = "#f0a3b5";
+      ctx.fillRect(0, 5, 3, 2);
+      ctx.fillRect(2, 0, 1, 6);
+      ctx.fillRect(3, 0, 2, 1);
+      ctx.fillRect(4, 1, 1, 2);
     });
     canvasTex("sparkle", 3, 3, (ctx) => {
       ctx.fillStyle = "#fff3b0";
@@ -380,6 +393,11 @@ export class RoomScene extends Phaser.Scene {
 
     if (item.key === "floor_lamp") this.addGlow(item.x, item.y - 34, 1.1, 1, true);
     if (item.key === "desk_setup") this.addGlow(item.x - 2, item.y - 28, 0.55, 0.55);
+    if (item.key === "jukebox") {
+      const glow = this.add.image(item.x, item.y - 16, "glow").setScale(0.6).setDepth(8000).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      glow.setTint(0xf0a3b5);
+      this.jukebox = { item, glow };
+    }
     if (item.key === "arcade") this.addGlow(item.x, item.y - 28, 0.5, 0.5);
 
     if (!item.interaction) return;
@@ -429,10 +447,23 @@ export class RoomScene extends Phaser.Scene {
   // ------------------------------------------------------------- actors
 
   private textureKeyFor(actor: Actor): ((frame: Frame) => string) | null {
-    if (actor.kind === "cat") return (f) => `cat:${f === "idle0" ? "sit0" : f}`;
+    if (actor.kind === "cat") return (f) => this.catTexture(f === "idle0" ? "sit0" : (f as CatFrame));
     if (!actor.userId || !this.peopleById.has(actor.userId)) return null;
     const id = actor.userId;
     return (f) => `avatar:${id}:${f}`;
+  }
+
+  /** Lucky's frames are painted on first use, per accessory, and cached as textures. */
+  private catTexture(frame: CatFrame): string {
+    const key = `cat:${this.catAccessory}:${frame}`;
+    if (!this.textures.exists(key)) {
+      const tex = this.textures.createCanvas(key, CAT_SIZE.width, CAT_SIZE.height);
+      if (tex) {
+        paintCat(tex.getContext(), frame, this.catAccessory === "none" ? null : this.catAccessory);
+        tex.refresh();
+      }
+    }
+    return key;
   }
 
   private ensureView(actor: Actor): ActorView | null {
@@ -520,6 +551,7 @@ export class RoomScene extends Phaser.Scene {
 
   private updateLife(delta: number, now: number) {
     const life = this.cfg.life();
+    this.catAccessory = isCatAccessory(life.catAccessory) ? life.catAccessory : "none";
 
     // The lamp fades rather than snapping (instantly, with reduced motion).
     const target = life.lampOn ? 1 : 0;
@@ -554,6 +586,34 @@ export class RoomScene extends Phaser.Scene {
         const sp = this.add.image(sx, sy, "sparkle").setDepth(9400).setAlpha(0);
         this.tweens.add({ targets: sp, alpha: 1, duration: 260, yoyo: true, onComplete: () => sp.destroy() });
       }
+    }
+  }
+
+  /** The jukebox glows pink and lets little notes drift up while music plays; hearts when you listen together. */
+  private updateMusic(delta: number) {
+    const box = this.jukebox;
+    if (!box) return;
+    const music = this.cfg.music?.() ?? { playing: false, together: false };
+    const target = music.playing ? 1 : 0;
+    this.musicLevel += (target - this.musicLevel) * Math.min(1, delta / 300);
+    if (Math.abs(this.musicLevel - target) < 0.01) this.musicLevel = target;
+    const pulse = this.cfg.reducedMotion ? 1 : 0.8 + 0.2 * Math.sin(this.clock / 260);
+    box.glow.setAlpha(this.musicLevel * 0.55 * pulse * (0.4 + 0.6 * Math.max(0.35, this.darkness)));
+    if (!music.playing || this.cfg.reducedMotion) return;
+    this.noteClock += delta;
+    if (this.noteClock > (music.together ? 650 : 1100)) {
+      this.noteClock = 0;
+      const key = music.together && Math.random() < 0.4 ? "heart" : "note";
+      const fx = this.add.image(box.item.x + Math.round(Math.random() * 10 - 5), box.item.y - box.item.height + 2, key).setDepth(9500);
+      this.tweens.add({
+        targets: fx,
+        x: fx.x + Math.round(Math.random() * 14 - 7),
+        y: fx.y - 22,
+        alpha: 0,
+        duration: 1800,
+        ease: "Sine.easeOut",
+        onComplete: () => fx.destroy(),
+      });
     }
   }
 
@@ -609,6 +669,7 @@ export class RoomScene extends Phaser.Scene {
     }
 
     this.updateLife(delta, now);
+    this.updateMusic(delta);
     if (!this.cfg.reducedMotion) this.paintWeatherLayer(false);
 
     if (this.skyClock > 1000) {

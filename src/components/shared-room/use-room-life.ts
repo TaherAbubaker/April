@@ -8,12 +8,14 @@ interface RoomLifeRow {
   lamp_on: boolean;
   fern_watered_at: string | null;
   fern_waterings: number;
+  cat_accessory: string | null;
 }
 
 const fromRow = (row: RoomLifeRow): RoomLife => ({
   lampOn: row.lamp_on,
   fernWateredAt: row.fern_watered_at,
   fernWaterings: row.fern_waterings,
+  catAccessory: row.cat_accessory,
 });
 
 const POLL_MS = 5000;
@@ -30,7 +32,7 @@ export function useRoomLife(roomId: string, initial: RoomLife) {
   const refresh = useCallback(async () => {
     const { data } = await supabase
       .from("shared_rooms")
-      .select("lamp_on, fern_watered_at, fern_waterings")
+      .select("lamp_on, fern_watered_at, fern_waterings, cat_accessory")
       .eq("id", roomId)
       .single();
     if (data) setLife(fromRow(data as RoomLifeRow));
@@ -75,5 +77,18 @@ export function useRoomLife(roomId: string, initial: RoomLife) {
     return error ? error.message : null;
   }, [supabase, refresh]);
 
-  return { life, lifeRef, setLamp, waterFern };
+  const setCatAccessory = useCallback(
+    async (key: string | null): Promise<string | null> => {
+      setLife((cur) => ({ ...cur, catAccessory: key }));
+      const { error } = await supabase.rpc("room_set_cat_accessory", { p_key: key ?? "" });
+      if (error) {
+        void refresh();
+        return error.message;
+      }
+      return null;
+    },
+    [supabase, refresh],
+  );
+
+  return { life, lifeRef, setLamp, waterFern, setCatAccessory };
 }

@@ -5,7 +5,7 @@ Last updated: 2026-11-21
 - Foundation, invite-only auth, shared room, authoritative shared world (walk/sit/wave/dance), cat Lucky, honest room objects: **built and tested locally** (48 automated tests; two-browser check against a stand-in without Realtime).
 - Shared room verified by Taher on real Supabase and devices (2026-11-21).
 - Chat built and tested locally (migration 0004, 7 DB tests, two-browser check). Needs running 0004 and 0005 on real Supabase.
-- Migrations: 0001 identity/rooms, 0002 explicit grants, 0003 shared world, 0004 chat, 0005 cat renamed Lucky. 0006 requests (nudge, game invite). 0007 room life (lamp, fern). Next free number: 0008.
+- Migrations: 0001 identity/rooms, 0002 explicit grants, 0003 shared world, 0004 chat, 0005 cat renamed Lucky. 0006 requests (nudge, game invite). 0007 room life (lamp, fern). 0008 Lucky + jukebox (groom, cat bed, accessories, play, jukebox object). Next free number: 0009.
 
 ## Decisions (from Taher, 2026-11-21)
 1. **Scope stays controlled.** Foundation first, then chat, then one test game. No big-bang.
@@ -24,8 +24,10 @@ Last updated: 2026-11-21
 1. **M3 Chat + interaction engine (built; chat verified by Taher, requests awaiting his test)** (messages, presence, typing/read state, notifications, invitations as a shared "request" primitive).
 2. **Room life**: lamp switch, fern watering, seasonal weather. Built; awaiting Taher's test (needs 0007).
 3. **M5 Game platform + UNO**: lobby/invite, shared match state with server-side rules, turn handling, results, rematch, mobile UX, XP.
-4. **Lucky pass**: new sprite, accessories tied to level, beds, toys.
-5. **Jukebox**.
+4. **Lucky pass**: built (tortoiseshell sprite, accessories by room level, bed, grooming, play). Awaiting Taher's test (needs 0008).
+5. **Jukebox**: built (`public/audio/our-song.mp3`, global player, panel, mini-player). Awaiting Taher's test.
+
+**Home v1 is complete once Taher confirms 0008 works on both devices.** Then UNO.
 6. Then: remaining games from Taher's list, Progress/trophies, Memories, Studio, room customisation.
 
 Slices 2, 4 and 5 can be pulled forward if the home page still feels unfinished; they never block chat or UNO.

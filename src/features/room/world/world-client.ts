@@ -317,6 +317,10 @@ export class WorldClient implements WorldView {
     return this.call("world_pet_cat");
   }
 
+  playWithCat(): Promise<void> {
+    return this.call("world_cat_play");
+  }
+
   /** Walk somewhere, then run `then` the moment I arrive (unless something else interrupts me). */
   async moveThen(x: number, y: number, then: () => void): Promise<void> {
     await this.move(x, y);
