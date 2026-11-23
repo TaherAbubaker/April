@@ -18,8 +18,11 @@ import type { Actor, VisibleActivity, WorldView } from "../world/types";
 import { AVATAR_FRAMES, AVATAR_SIZE, paintAvatar, type AvatarFrame } from "./avatar";
 import { paintBackdrop } from "./backdrop";
 import { CAT_SIZE, FX_SIZE, isCatAccessory, paintCat, paintHeart, paintYarn, paintZ, type CatFrame } from "./cat";
-import { C, ellipse, hexToInt } from "./palette";
+import { C, ellipse, hexToInt, rect } from "./palette";
+import { levelForXp } from "@/features/progression/room-level";
+import { fernStage, sofaTier } from "../growth";
 import { SPRITES, WINDOW_PANE, fallbackSprite } from "./sprites";
+import { FERN_STAGES, SOFA_TIERS } from "./sprites-growth";
 import { normaliseHour, paintSky, skyForHour } from "./time-of-day";
 
 export const ROOM_SCENE_KEY = "april-room";
@@ -197,7 +200,11 @@ export class RoomScene extends Phaser.Scene {
   private lampGlows: Array<{ image: Phaser.GameObjects.Image; strength: number }> = [];
   private moonbeam: Phaser.GameObjects.Image | null = null;
   private windowSpot: { x: number; y: number } | null = null;
-  private fern: { item: PlacedItem; bloom: Phaser.GameObjects.Image | null } | null = null;
+  private fern: { item: PlacedItem; image: Phaser.GameObjects.Image; bloom: Phaser.GameObjects.Image | null } | null = null;
+  private sofa: Phaser.GameObjects.Image | null = null;
+  private lampShade: Phaser.GameObjects.Image | null = null;
+  private shownFernStage = -1;
+  private shownSofaTier = -1;
   private lastWatered: string | null = null;
   private sparkleClock = 0;
   private jukebox: { item: PlacedItem; glow: Phaser.GameObjects.Image } | null = null;
@@ -287,10 +294,27 @@ export class RoomScene extends Phaser.Scene {
     canvasTex("yarn", FX_SIZE.yarn, FX_SIZE.yarn, paintYarn);
 
     for (const item of room.furniture) {
+      if (item.key === "sofa" || item.key === "plant_fern") continue; // these grow: painted per look below
       const key = `item:${item.key}`;
       if (this.textures.exists(key)) continue;
       const def = SPRITES[item.key] ?? fallbackSprite(item.width, item.height);
       canvasTex(key, def.width, def.height, (ctx) => def.paint(ctx));
+    }
+    if (room.furniture.some((i) => i.key === "sofa")) {
+      SOFA_TIERS.forEach((def, i) => canvasTex(`item:sofa:${i}`, def.width, def.height, (ctx) => def.paint(ctx)));
+    }
+    if (room.furniture.some((i) => i.key === "plant_fern")) {
+      FERN_STAGES.forEach((def, i) => {
+        canvasTex(`item:plant_fern:${i}`, def.width, def.height, (ctx) => def.paint(ctx));
+        for (const [name, spots] of [["a", def.bloomSpots.a], ["b", def.bloomSpots.b]] as const) {
+          canvasTex(`fern-bloom-${i}-${name}`, def.width, def.height, (ctx) => {
+            for (const [x, y] of spots) {
+              rect(ctx, "#f0a3b5", x, y, 3, 3);
+              rect(ctx, "#fff3dc", x + 1, y + 1, 1, 1);
+            }
+          });
+        }
+      });
     }
 
     for (const person of people) {
@@ -318,23 +342,16 @@ export class RoomScene extends Phaser.Scene {
       ctx.fillRect(3, 0, 2, 1);
       ctx.fillRect(4, 1, 1, 2);
     });
+    canvasTex("lamp-lit", 8, 8, (ctx) => {
+      rect(ctx, "#ffe9a0", 2, 0, 4, 2);
+      rect(ctx, "#ffe9a0", 1, 2, 6, 3);
+      rect(ctx, "#fff7cf", 0, 5, 8, 3);
+    });
     canvasTex("sparkle", 3, 3, (ctx) => {
       ctx.fillStyle = "#fff3b0";
       ctx.fillRect(1, 0, 1, 3);
       ctx.fillRect(0, 1, 3, 1);
     });
-    const bloom = (key: string, spots: Array<[number, number]>) =>
-      canvasTex(key, 16, 26, (ctx) => {
-        for (const [x, y] of spots) {
-          ctx.fillStyle = "#f0a3b5";
-          ctx.fillRect(x, y, 3, 3);
-          ctx.fillStyle = "#fff3dc";
-          ctx.fillRect(x + 1, y + 1, 1, 1);
-        }
-      });
-    bloom("fern-bloom-1", [[1, 7], [12, 10], [7, 1]]);
-    bloom("fern-bloom-2", [[1, 7], [12, 10], [7, 1], [3, 3], [11, 4], [0, 12]]);
-
     // Moonlight through the four panes of the window, falling diagonally across the floor.
     canvasTex("moonbeam", 84, 70, (ctx) => {
       const g = ctx.createLinearGradient(0, 0, 0, 70);
@@ -383,15 +400,31 @@ export class RoomScene extends Phaser.Scene {
       this.windowSpot = { x: item.x, y: item.y - 3 };
     }
 
-    const image = this.add.image(item.x, item.y, `item:${item.key}`).setOrigin(0.5, 1).setDepth(depth).setFlipX(item.flipped);
+    const level = levelForXp(this.cfg.life().xp);
+    const textureKey =
+      item.key === "sofa" ? `item:sofa:${sofaTier(level)}` : item.key === "plant_fern" ? `item:plant_fern:${fernStage(level)}` : `item:${item.key}`;
+    const image = this.add.image(item.x, item.y, textureKey).setOrigin(0.5, 1).setDepth(depth).setFlipX(item.flipped);
     this.tintables.push(image);
+    if (item.key === "sofa") {
+      this.sofa = image;
+      this.shownSofaTier = sofaTier(level);
+    }
     if (item.key === "plant_fern") {
-      const bloom = this.add.image(item.x, item.y, "fern-bloom-1").setOrigin(0.5, 1).setDepth(depth + 0.1).setFlipX(item.flipped).setVisible(false);
+      const bloom = this.add.image(item.x, item.y, `fern-bloom-${fernStage(level)}-a`).setOrigin(0.5, 1).setDepth(depth + 0.1).setFlipX(item.flipped).setVisible(false);
       this.tintables.push(bloom);
-      this.fern = { item, bloom };
+      this.fern = { item, image, bloom };
+      this.shownFernStage = fernStage(level);
     }
 
-    if (item.key === "floor_lamp") this.addGlow(item.x, item.y - 34, 1.1, 1, true);
+    if (item.key === "floor_lamp") {
+      this.addGlow(item.x, item.y - 34, 1.1, 1, true);
+      this.lampShade = this.add
+        .image(item.x - 4, item.y - item.height + 2, "lamp-lit")
+        .setOrigin(0, 0)
+        .setDepth(depth + 0.2)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setAlpha(0);
+    }
     if (item.key === "desk_setup") this.addGlow(item.x - 2, item.y - 28, 0.55, 0.55);
     if (item.key === "jukebox") {
       const glow = this.add.image(item.x, item.y - 16, "glow").setScale(0.6).setDepth(8000).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
@@ -402,7 +435,8 @@ export class RoomScene extends Phaser.Scene {
 
     if (!item.interaction) return;
     const def = INTERACTIONS[item.interaction];
-    const bounds = new Phaser.Geom.Rectangle(Math.round(item.x - item.width / 2), item.y - item.height, item.width, item.height);
+    // Read from the image each time: the fern and sofa change size/look as the room levels up.
+    const bounds = () => new Phaser.Geom.Rectangle(Math.round(item.x - image.width / 2), item.y - image.height, image.width, image.height);
 
     image.setInteractive({
       hitArea: new Phaser.Geom.Rectangle(0, 0, image.width, image.height),
@@ -410,8 +444,9 @@ export class RoomScene extends Phaser.Scene {
       useHandCursor: true,
     });
     image.on("pointerover", () => {
-      this.drawHighlight(bounds);
-      this.cfg.hooks.onHover({ label: def.label, hint: def.ready ? def.hint : `${def.hint} (coming soon)`, x: item.x, y: bounds.y - 2 });
+      const b = bounds();
+      this.drawHighlight(b);
+      this.cfg.hooks.onHover({ label: def.label, hint: def.ready ? def.hint : `${def.hint} (coming soon)`, x: item.x, y: b.y - 2 });
     });
     image.on("pointerout", () => {
       this.highlight.clear();
@@ -540,7 +575,9 @@ export class RoomScene extends Phaser.Scene {
 
     const glowBase = Math.min(1, this.darkness * 1.8);
     for (const g of this.glows) g.image.setAlpha(glowBase * g.strength);
-    for (const g of this.lampGlows) g.image.setAlpha(glowBase * g.strength * this.lampLevel);
+    // Even in daylight a lit lamp shows: a soft halo and a bright shade (the room just looks warmest at night).
+    for (const g of this.lampGlows) g.image.setAlpha((0.3 + 0.7 * glowBase) * g.strength * this.lampLevel);
+    this.lampShade?.setAlpha(this.lampLevel * (0.5 + 0.3 * glowBase));
 
     this.moonbeam?.setAlpha(
       moonbeamStrength({ darkness: this.darkness, lamp: this.lampLevel, weather: this.ambience.weather, moonLit: this.moonLit }),
@@ -561,12 +598,33 @@ export class RoomScene extends Phaser.Scene {
       this.applyLighting();
     }
 
+    // The sofa and the fern grow with the room's level.
+    const level = levelForXp(life.xp);
+    if (this.sofa && sofaTier(level) !== this.shownSofaTier) {
+      this.shownSofaTier = sofaTier(level);
+      this.sofa.setTexture(`item:sofa:${this.shownSofaTier}`);
+    }
     const fern = this.fern;
     if (!fern) return;
+    if (fernStage(level) !== this.shownFernStage) {
+      this.shownFernStage = fernStage(level);
+      fern.image.setTexture(`item:plant_fern:${this.shownFernStage}`);
+      const input = fern.image.input;
+      if (input?.hitArea instanceof Phaser.Geom.Rectangle) input.hitArea.setSize(fern.image.width, fern.image.height);
+      if (!this.cfg.reducedMotion) {
+        for (let i = 0; i < 12; i++) {
+          const sp = this.add
+            .image(fern.item.x + Math.round(Math.random() * fern.image.width - fern.image.width / 2), fern.item.y - Math.round(Math.random() * fern.image.height), "sparkle")
+            .setDepth(9400)
+            .setAlpha(0);
+          this.tweens.add({ targets: sp, alpha: 1, delay: i * 70, duration: 300, yoyo: true, onComplete: () => sp.destroy() });
+        }
+      }
+    }
     const stage = life.fernWaterings >= 10 ? 2 : life.fernWaterings >= 3 ? 1 : 0;
     if (fern.bloom) {
       fern.bloom.setVisible(stage > 0);
-      if (stage > 0) fern.bloom.setTexture(`fern-bloom-${stage}`);
+      if (stage > 0) fern.bloom.setTexture(`fern-bloom-${this.shownFernStage}-${stage === 2 ? "b" : "a"}`);
     }
 
     // Someone just watered it: droplets fall for everyone who has the room open.

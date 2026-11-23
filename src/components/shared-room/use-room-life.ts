@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { devXpOverride } from "@/features/room/dev";
 import type { RoomLife } from "@/features/room/types";
 
 interface RoomLifeRow {
@@ -11,7 +12,8 @@ interface RoomLifeRow {
   cat_accessory: string | null;
 }
 
-const fromRow = (row: RoomLifeRow): RoomLife => ({
+const fromRow = (row: RoomLifeRow, xp: number): RoomLife => ({
+  xp,
   lampOn: row.lamp_on,
   fernWateredAt: row.fern_watered_at,
   fernWaterings: row.fern_waterings,
@@ -23,26 +25,25 @@ const POLL_MS = 5000;
 /** The room's shared lamp and fern: live over Realtime, polled as a fallback, changed only through RPCs. */
 export function useRoomLife(roomId: string, initial: RoomLife) {
   const supabase = useMemo(() => createClient(), []);
-  const [life, setLife] = useState<RoomLife>(initial);
+  const [life, setLife] = useState<RoomLife>(() => ({ ...initial, xp: devXpOverride() ?? initial.xp }));
   const lifeRef = useRef<RoomLife>(initial);
   useEffect(() => {
     lifeRef.current = life;
   }, [life]);
 
   const refresh = useCallback(async () => {
-    const { data } = await supabase
-      .from("shared_rooms")
-      .select("lamp_on, fern_watered_at, fern_waterings, cat_accessory")
-      .eq("id", roomId)
-      .single();
-    if (data) setLife(fromRow(data as RoomLifeRow));
+    const [room, progress] = await Promise.all([
+      supabase.from("shared_rooms").select("lamp_on, fern_watered_at, fern_waterings, cat_accessory").eq("id", roomId).single(),
+      supabase.from("room_progression").select("xp").eq("room_id", roomId).single(),
+    ]);
+    if (room.data) setLife((cur) => fromRow(room.data as RoomLifeRow, devXpOverride() ?? progress.data?.xp ?? cur.xp));
   }, [supabase, roomId]);
 
   useEffect(() => {
     const channel = supabase
       .channel(`april-life:${roomId}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "shared_rooms", filter: `id=eq.${roomId}` }, (payload) =>
-        setLife(fromRow(payload.new as RoomLifeRow)),
+        setLife((cur) => fromRow(payload.new as RoomLifeRow, cur.xp)),
       )
       .subscribe((status) => {
         if (status === "SUBSCRIBED") void refresh();

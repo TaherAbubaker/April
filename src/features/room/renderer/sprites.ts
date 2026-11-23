@@ -49,7 +49,7 @@ const bookshelf: SpriteDef = {
   },
 };
 
-const plantFern: SpriteDef = {
+export const plantFern: SpriteDef = {
   width: 16,
   height: 26,
   paint(ctx) {
@@ -67,7 +67,7 @@ const plantFern: SpriteDef = {
   },
 };
 
-const sofa: SpriteDef = {
+export const sofa: SpriteDef = {
   width: 60,
   height: 28,
   paint(ctx) {

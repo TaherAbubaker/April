@@ -9,7 +9,8 @@
 - [ ] M7 Studio (later)
 - [ ] M8 Memories (later)
 - [x] M9 Room expansion & pet: Lucky (tortoiseshell look, grooming/bed/play, 6 accessories unlocked by room level) built, awaiting two-device sign-off (needs 0008)
-- [x] M9b Jukebox corner (our song, play/pause/seek/volume/repeat, keeps playing across the app, shows when you listen together) built, awaiting two-device sign-off
+- [x] M9b Jukebox corner (synced playback for both of you, 7-song playlist unlocked by room level, keeps playing across the app) built, awaiting two-device sign-off
+- [x] M9c Home growth: Home XP, couch and fern grow with level, more Lucky accessories (needs 0009)
 - [ ] M10 Polish & release
 
 

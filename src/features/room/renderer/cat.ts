@@ -150,7 +150,7 @@ const HEAD: Record<CatFrame, [number, number]> = {
   stretch: [10, 7],
 };
 
-export const CAT_ACCESSORY_KEYS = ["collar_red", "bow_pink", "bandana_blue", "party_hat", "flower_crown", "crown_gold"] as const;
+export const CAT_ACCESSORY_KEYS = ["collar_red", "bow_pink", "bandana_blue", "party_hat", "flower_crown", "crown_gold", "scarf_knit", "headphones", "halo"] as const;
 export type CatAccessoryKey = (typeof CAT_ACCESSORY_KEYS)[number];
 
 export function isCatAccessory(key: string | null | undefined): key is CatAccessoryKey {
@@ -190,6 +190,25 @@ function accessory(ctx: Ctx, key: CatAccessoryKey, hx: number, hy: number, sleep
       rect(ctx, C.white, hx + 3, hy - 2, 1, 1);
       rect(ctx, C.yellow, hx + 5, hy - 2, 1, 1);
       rect(ctx, C.leafLight, hx + 2, hy - 1, 1, 1);
+      break;
+    case "scarf_knit":
+      rect(ctx, C.red, hx - 1, neck, 6, 1);
+      rect(ctx, C.cream, hx - 1, neck + 1, 6, 1);
+      rect(ctx, C.red, hx - 1, neck + 2, 2, 2); // the end hanging down
+      rect(ctx, C.cream, hx - 1, neck + 3, 2, 1);
+      break;
+    case "headphones":
+      rect(ctx, C.rose, hx, hy - 2, 6, 1); // band over the head (bright, so it shows on dark fur)
+      rect(ctx, C.rose, hx - 1, hy - 1, 1, 3); // ear cups
+      rect(ctx, C.rose, hx + 6, hy - 1, 1, 3);
+      rect(ctx, C.blossom, hx - 1, hy, 1, 1);
+      rect(ctx, C.blossom, hx + 6, hy, 1, 1);
+      break;
+    case "halo":
+      rect(ctx, C.yellow, hx + 1, hy - 4, 4, 1);
+      rect(ctx, C.gold, hx, hy - 3, 1, 1);
+      rect(ctx, C.gold, hx + 5, hy - 3, 1, 1);
+      rect(ctx, C.yellow, hx + 1, hy - 2, 4, 1);
       break;
     case "crown_gold":
       rect(ctx, C.gold, hx + 1, hy - 2, 4, 2);

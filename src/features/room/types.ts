@@ -57,6 +57,8 @@ export interface RoomLife {
   fernWaterings: number;
   /** Key of the accessory Lucky is wearing, if any. */
   catAccessory: string | null;
+  /** The room's XP, so the level (and what it unlocks) can update while the room is open. */
+  xp: number;
 }
 
 export interface RoomState {

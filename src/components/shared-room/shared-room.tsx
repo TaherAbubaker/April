@@ -64,14 +64,14 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
   const music = useMusic();
   const musicRef = useRef({
     playing: music.playing,
-    together: music.partnerListening,
+    together: music.partnerListening && music.hearing,
   });
   useEffect(() => {
     musicRef.current = {
       playing: music.playing,
-      together: music.partnerListening,
+      together: music.partnerListening && music.hearing,
     };
-  }, [music.playing, music.partnerListening]);
+  }, [music.playing, music.partnerListening, music.hearing]);
   const hostRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<WorldClient | null>(null);
   const [world, setWorld] = useState<WorldClient | null>(null);
@@ -137,12 +137,16 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
           const nearY = Math.min(172, Math.max(130, item.y));
           void run(() =>
             w.moveThen(nearX, nearY, () => {
+              const turnedOn = !lifeRef.current.lampOn;
               const act =
                 action.kind === "lamp"
                   ? setLamp(!lifeRef.current.lampOn)
                   : waterFern();
               void act.then((error) => {
-                if (!error) return;
+                if (!error) {
+                  if (action.kind === "lamp") showToast(turnedOn ? "Lamp on. It glows warmest after dark." : "Lamp off.");
+                  return;
+                }
                 showToast(
                   ERROR_TEXT[
                     error.match(/already_watered/)?.[0] ?? "network"
@@ -385,7 +389,7 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
           <LuckyPanel
             onClose={() => setPanel(null)}
             accessories={room.catAccessories}
-            roomLevel={levelForXp(room.xp)}
+            roomLevel={levelForXp(life.xp)}
             wearing={life.catAccessory}
             disabled={!world}
             onPet={() => {

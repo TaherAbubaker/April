@@ -57,7 +57,7 @@ describe("Lucky and the jukebox (0008)", () => {
     await rejects(h.as(owner, () => db.query(`update public.shared_rooms set cat_accessory = 'party_hat'`)), /permission denied/);
     await rejects(h.as(owner, () => db.query(`insert into public.cat_accessories values ('x','x',1)`)), /permission denied/);
     const list = await h.as(owner, async () => (await db.query(`select key from public.cat_accessories order by min_room_level`)).rows);
-    assert.equal(list.length, 6);
+    assert.equal(list.length, 9); // 6 from 0008 + 3 from 0009
   });
 
   it("over many steps Lucky grooms, and naps in her bed", async () => {

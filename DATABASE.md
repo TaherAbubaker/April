@@ -27,5 +27,11 @@ Renames the cat to Lucky (existing rooms and new ones).
 ## 0008_lucky_and_jukebox
 Catalog: `jukebox` interaction and `cat_bed` item (seeded into every room). `cat_accessories` (key, name, `min_room_level`; read-only for members): red collar 1, pink bow 2, blue bandana 3, party hat 4, flower crown 5, little crown 6. `shared_rooms.cat_accessory` changed only via `room_set_cat_accessory(key)` (checks the room level; empty string removes it). `world_cat_play()` needs you next to Lucky. Cat activity `groom` added; `world_cat_step` now also picks the bed for sleeping.
 
+## 0009_home_growth
+**Home XP**: `xp_daily` (internal ledger, no client access) + `grant_home_xp(room, source, amount, daily_cap)` (not callable by clients). Sources: chat +2/message (cap 30/day, trigger on `messages`), fern +15 (cap 30, trigger on `shared_rooms`), Lucky +5 per pet/play (cap 30, inside `world_pet_cat` / `world_cat_play`). At most ~90 XP a day from Home; the daily cap is the anti-farming rule and the numbers are meant to be tuned.
+**Jukebox**: `jukebox_tracks` (key, title, file, `min_room_level`, sort; read-only) and `shared_rooms.jukebox_track/_playing/_pos/_at/_by`, changed only via `room_jukebox_set(track, playing, pos, if_track)`; locked tracks are refused (`track_locked`). `if_track` makes simultaneous "song ended" calls advance only once. Rename songs with `update public.jukebox_tracks set title = '...' where key = 'song_2'`.
+**Lucky**: three more `cat_accessories` (scarf 7, headphones 8, halo 9).
+The couch and fern growth are not in the database: they are derived from the room level (`src/features/room/growth.ts`).
+
 ## Planned
 Chat, games/match results, progression/achievements/rivalry, interactions, studio, memories — added per milestone.

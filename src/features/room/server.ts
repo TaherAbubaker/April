@@ -55,6 +55,7 @@ export const getRoomState = cache(async (roomId: string): Promise<RoomState> => 
       fernWateredAt: roomRes.data.fern_watered_at,
       fernWaterings: roomRes.data.fern_waterings,
       catAccessory: roomRes.data.cat_accessory,
+      xp: progressRes.data.xp,
     },
     catAccessories: accessoryRes.data.map((a) => ({ key: a.key, name: a.name, minLevel: a.min_room_level })),
     furniture,
