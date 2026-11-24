@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Play" };
 
 async function PlayContent() {
   const [{ viewer, partner }, settings] = await Promise.all([getAppContext(), getUserSettings()]);
-  const [room, scoreboard] = await Promise.all([getRoomState(viewer.roomId), getScoreboard()]);
+  const [room, scoreboard] = await Promise.all([getRoomState(viewer.roomId, "arcade"), getScoreboard()]);
   return (
     <>
       <header className="mb-4">
@@ -20,9 +20,7 @@ async function PlayContent() {
       <ArcadeLounge
         me={viewer}
         partner={partner}
-        roomId={viewer.roomId}
-        xp={room.xp}
-        catAccessory={room.life.catAccessory}
+        room={room}
         initialScoreboard={scoreboard}
         reduceMotion={settings.reduceMotion}
       />

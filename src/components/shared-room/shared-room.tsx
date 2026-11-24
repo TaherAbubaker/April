@@ -10,9 +10,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ArmchairIcon, Cat, Hand, Heart, Music2, WifiOff } from "lucide-react";
+import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useMusic } from "@/components/music/music-provider";
 import { useRequests } from "@/components/requests/requests-provider";
+import { PanelFrame } from "./panels/panel-frame";
 import { INTERACTIONS } from "@/features/room/interactions";
 import type { HoverInfo } from "@/features/room/renderer/room-scene";
 import {
@@ -37,6 +39,14 @@ interface Props {
   partner: Person | null;
   /** The user's saved "reduce motion" setting (the OS preference is also respected). */
   reduceMotion: boolean;
+  /** Which room this is. The Arcade is a second room in the same world. */
+  area?: "home" | "arcade";
+  /** The UNO cabinet: deal the other player in. */
+  onUno?: () => void;
+  /** What the Arcade scoreboard panel shows. */
+  scores?: ReactNode;
+  /** Chalk on the Arcade board: who is winning. */
+  board?: { heading: string; rows: Array<{ name: string; wins: number }>; note: string };
 }
 
 const ERROR_TEXT: Record<string, string> = {
@@ -49,12 +59,13 @@ const ERROR_TEXT: Record<string, string> = {
   too_soon: "Lucky needs a breather. Try again in a moment.",
 };
 
-type PanelId = "window" | "jukebox" | "lucky";
+type PanelId = "window" | "jukebox" | "lucky" | "scores";
 
 const BUTTON =
   "inline-flex items-center gap-1.5 rounded-full border border-linen-deep bg-paper px-3.5 py-1.5 text-sm font-bold text-ink-soft shadow-soft transition-colors hover:border-blossom hover:bg-petal hover:text-rose-deep disabled:opacity-50";
 
-export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
+export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onUno, scores, board }: Props) {
+  const arcade = area === "arcade";
   const router = useRouter();
   const requests = useRequests();
   const { life, lifeRef, setLamp, waterFern, setCatAccessory } = useRoomLife(
@@ -158,7 +169,12 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
         } else if (action.kind === "panel") {
           setPanel(action.panel);
         } else if (action.kind === "route") {
-          router.push(action.href);
+          // Walk over to it first (so you see yourself go), then step through.
+          const nearX = Math.min(308, Math.max(12, item.x + (item.x > 160 ? -16 : 16)));
+          const nearY = Math.min(172, Math.max(138, item.y));
+          void run(() => w.moveThen(nearX, nearY, () => router.push(action.href)));
+        } else if (action.kind === "uno") {
+          onUno?.();
         } else {
           showToast(`${def.label}: ${action.arrives}`);
         }
@@ -177,23 +193,27 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
         });
       },
     };
-  }, [router, run, showToast, setLamp, waterFern, lifeRef]);
+  }, [router, run, showToast, setLamp, waterFern, lifeRef, onUno]);
 
   // The shared world: one WorldClient per open room, fed by Supabase Realtime.
   useEffect(() => {
     const supabase = createClient();
     const client = new WorldClient(
       createSupabaseTransport(supabase, room.id, me.id),
-      { selfUserId: me.id },
+      { selfUserId: me.id, area },
     );
     worldRef.current = client;
-    void client.start().then(() => setWorld(client));
+    // Arrive through the door before drawing anything, so you never flash up in the wrong room.
+    void client
+      .start()
+      .then(() => client.enter(area).catch(() => undefined))
+      .then(() => setWorld(client));
     return () => {
       client.stop();
       worldRef.current = null;
       setWorld(null);
     };
-  }, [room.id, me.id]);
+  }, [room.id, me.id, area]);
 
   // The Phaser game renders whatever the world says.
   useEffect(() => {
@@ -296,7 +316,11 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
   );
   const mine = world?.me();
   const seated = mine?.activity === "sit";
-  const partnerHere = partner ? snapshot.online.has(partner.id) : false;
+  const partnerOnline = partner ? snapshot.online.has(partner.id) : false;
+  // Only counts as "here" when they are standing in this same room.
+  const partnerHere = partner && world ? partnerOnline && world.actors().some((a) => a.userId === partner.id) : false;
+
+  const boardItem = useMemo(() => room.furniture.find((i) => i.key === "arc_board"), [room.furniture]);
 
   const shortcuts = useMemo(() => {
     const seen = new Set<string>();
@@ -318,12 +342,12 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
     <div>
       <div className="relative">
         <div className="rounded-xl bg-wood p-2.5 shadow-lift ring-1 ring-wood-dark/40 sm:p-3">
-          <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-petal">
+          <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-petal" style={{ containerType: "inline-size" }}>
             <div
               ref={hostRef}
               className="pixelated absolute inset-0 touch-manipulation"
               role="img"
-              aria-label={`${room.name}: a cozy side-view room with ${me.displayName}${partner ? `, ${partner.displayName}` : ""} and Lucky the cat. Click the floor to walk, or use the buttons below.`}
+              aria-label={`${room.name}: a cozy side-view room with ${me.displayName}${partner ? `, ${partner.displayName}` : ""}${arcade ? "" : " and Lucky the cat"}. Click the floor to walk, or use the buttons below.`}
             />
 
             {status === "loading" ? (
@@ -346,6 +370,29 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
                 className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full bg-ink/90 px-3 py-1 text-xs font-bold text-cream"
               >
                 <WifiOff size={14} aria-hidden="true" /> Reconnecting…
+              </div>
+            ) : null}
+
+            {board && boardItem ? (
+              <div
+                className="pointer-events-none absolute z-[5] flex flex-col items-center justify-center text-center font-pixel leading-tight text-[#efe9d6]"
+                style={{
+                  left: `${((boardItem.x - boardItem.width / 2 + 4) / ROOM_WIDTH) * 100}%`,
+                  top: `${((boardItem.y - boardItem.height + 4) / ROOM_HEIGHT) * 100}%`,
+                  width: `${((boardItem.width - 8) / ROOM_WIDTH) * 100}%`,
+                  height: `${((boardItem.height - 12) / ROOM_HEIGHT) * 100}%`,
+                }}
+                role="group"
+                aria-label={`${board.rows.map((r) => `${r.name} ${r.wins}`).join(", ")}. ${board.note}`}
+              >
+                <span style={{ fontSize: "2.3cqw", letterSpacing: "0.12em", opacity: 0.75 }}>{board.heading}</span>
+                {board.rows.map((r) => (
+                  <span key={r.name} className="flex w-full justify-between px-[1.6cqw]" style={{ fontSize: "3cqw", marginTop: "0.5cqw" }}>
+                    <span className="truncate">{r.name.slice(0, 8)}</span>
+                    <span>{r.wins}</span>
+                  </span>
+                ))}
+                <span style={{ fontSize: "2.1cqw", marginTop: "0.6cqw", opacity: 0.8 }}>{board.note}</span>
               </div>
             ) : null}
 
@@ -378,6 +425,11 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
         </div>
         {panel === "window" ? (
           <WindowPanel onClose={() => setPanel(null)} />
+        ) : null}
+        {panel === "scores" && scores ? (
+          <PanelFrame title="Scoreboard" onClose={() => setPanel(null)}>
+            {scores}
+          </PanelFrame>
         ) : null}
         {panel === "jukebox" ? (
           <JukeboxPanel
@@ -466,13 +518,15 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
         >
           <Heart size={16} aria-hidden="true" /> Nudge
         </button>
-        <button
-          type="button"
-          className={BUTTON}
-          onClick={() => setPanel((p) => (p === "lucky" ? null : "lucky"))}
-        >
-          <Cat size={16} aria-hidden="true" /> Lucky
-        </button>
+        {arcade ? null : (
+          <button
+            type="button"
+            className={BUTTON}
+            onClick={() => setPanel((p) => (p === "lucky" ? null : "lucky"))}
+          >
+            <Cat size={16} aria-hidden="true" /> Lucky
+          </button>
+        )}
         {seated ? (
           <button
             type="button"
@@ -486,7 +540,9 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
           {partner
             ? partnerHere
               ? `${partner.displayName} is here`
-              : `${partner.displayName} isn't here right now`
+              : partnerOnline
+                ? `${partner.displayName} is in ${arcade ? "your room" : "the Arcade"}`
+                : `${partner.displayName} isn't here right now`
             : "Waiting for your person"}
         </p>
       </div>
@@ -502,7 +558,7 @@ export function SharedRoom({ room, me, partner, reduceMotion }: Props) {
               className={BUTTON}
               title={def.hint}
             >
-              {def.label}
+              {def.action.kind === "sit" ? item.name : def.label}
             </button>
           );
         })}

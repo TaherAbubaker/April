@@ -2,19 +2,15 @@
 
 import { Crown, Play } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { gamePath, useArcade } from "@/components/arcade/arcade-provider";
-import { ArcadeScene } from "@/components/arcade/arcade-scene";
-import { useMusic } from "@/components/music/music-provider";
+import { SharedRoom } from "@/components/shared-room/shared-room";
 import { useRequests } from "@/components/requests/requests-provider";
 import { Card, CardTitle } from "@/components/ui/card";
 import { timeAgo } from "@/features/arcade/format";
-import type { ArcadeView } from "@/features/arcade/scene";
 import { type Scoreboard } from "@/features/arcade/uno";
-import { levelForXp } from "@/features/progression/room-level";
-import { fernStage } from "@/features/room/growth";
-import { ambienceAt } from "@/features/room/ambience";
-import type { Person } from "@/features/room/types";
+import type { Person, RoomState } from "@/features/room/types";
 import { createClient } from "@/lib/supabase/client";
 
 const WHERE_LABEL = { home: "Home", play: "the Arcade", chat: "Chat", elsewhere: "April" } as const;
@@ -22,9 +18,7 @@ const WHERE_LABEL = { home: "Home", play: "the Arcade", chat: "Chat", elsewhere:
 interface Props {
   me: Person;
   partner: Person | null;
-  roomId: string;
-  xp: number;
-  catAccessory: string | null;
+  room: RoomState;
   initialScoreboard: Scoreboard;
   reduceMotion: boolean;
 }
@@ -47,12 +41,11 @@ function useScoreboard(initial: Scoreboard, watch: string | null) {
   return board;
 }
 
-export function ArcadeLounge({ me, partner, roomId, xp, catAccessory, initialScoreboard, reduceMotion }: Props) {
-  void roomId;
+export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotion }: Props) {
   const { partnerOnline, partnerWhere, activeMatchId } = useArcade();
   const { outgoing, send, cancel } = useRequests();
-  const music = useMusic();
   const board = useScoreboard(initialScoreboard, activeMatchId);
+  const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
 
   const partnerName = partner?.displayName ?? "Your person";
@@ -68,30 +61,7 @@ export function ArcadeLounge({ me, partner, roomId, xp, catAccessory, initialSco
     if (error) setMessage(error);
   }, [send]);
 
-  const view = useMemo<ArcadeView>(
-    () => ({
-      me: me.avatar,
-      partner: partner?.avatar ?? null,
-      partnerSeated: seated,
-      catAccessory,
-      fernStage: fernStage(levelForXp(xp)),
-      jukeboxPlaying: music.playing,
-      matchActive: activeMatchId !== null,
-      weather: ambienceAt(new Date()).weather,
-      reducedMotion: reduceMotion,
-    }),
-    [me.avatar, partner?.avatar, seated, catAccessory, xp, music.playing, activeMatchId, reduceMotion],
-  );
-
-  const total = myWins + theirWins;
-  const leader = myWins === theirWins ? null : myWins > theirWins ? me.displayName : partnerName;
   const streak = board.streak && board.streak.n >= 2 ? `${names[board.streak.who] ?? "Someone"}: ${board.streak.n} in a row` : "";
-  const boardText = {
-    heading: "RIVALRY",
-    line: partner ? `${me.displayName.slice(0, 7)} ${myWins}-${theirWins} ${partnerName.slice(0, 7)}` : "No rival yet",
-    note: total === 0 ? "First game's free" : (streak || (leader ? `${leader} leads` : "All square")),
-  };
-
   // What the strip under the scene says, and the one thing you can do about it.
   let status: string;
   let action: { label: string; onClick?: () => void; href?: string; busy?: boolean } | null = null;
@@ -114,38 +84,89 @@ export function ArcadeLounge({ me, partner, roomId, xp, catAccessory, initialSco
 
   const dot = !partner ? "bg-ink-faint" : seated ? "bg-leaf" : partnerOnline ? "bg-sun" : "bg-ink-faint";
 
+  const scoreBlock = partner ? (
+    <div className="flex items-center justify-around text-center">
+      <Score name={me.displayName} wins={myWins} lead={myWins > theirWins} />
+      <span className="font-pixel text-2xl text-ink-faint" aria-hidden="true">
+        vs
+      </span>
+      <Score name={partnerName} wins={theirWins} lead={theirWins > myWins} />
+    </div>
+  ) : (
+    <p className="text-sm text-ink-soft">The score starts when your person joins.</p>
+  );
+
   return (
     <div className="space-y-6">
-      <section aria-label="The Arcade" className="overflow-hidden rounded-xl bg-[#241b36] shadow-lift ring-1 ring-dusk">
-        <ArcadeScene
-          view={view}
-          board={boardText}
-          onChair={partner && !activeMatchId && !invite ? () => void deal() : undefined}
-          chairLabel={`Invite ${partnerName} to play UNO`}
-        />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-dusk px-4 py-3 text-cream">
-          <span className={`size-2.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-          <p className="min-w-0 flex-1 text-sm font-bold" aria-live="polite">
-            {status}
-          </p>
-          {action ? (
-            action.href ? (
-              <Link href={action.href} className="rounded-full bg-rose px-4 py-1.5 text-sm font-bold text-white hover:bg-rose-deep">
-                {action.label}
-              </Link>
-            ) : (
-              <button type="button" onClick={action.onClick} className="rounded-full bg-rose px-4 py-1.5 text-sm font-bold text-white hover:bg-rose-deep">
-                {action.label}
-              </button>
-            )
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)]">
+        <section aria-label="The Arcade" className="min-w-0">
+          <SharedRoom
+            room={room}
+            me={me}
+            partner={partner}
+            reduceMotion={reduceMotion}
+            area="arcade"
+            board={{
+              heading: "RIVALRY",
+              rows: partner ? [{ name: me.displayName, wins: myWins }, { name: partnerName, wins: theirWins }] : [{ name: "No rival yet", wins: 0 }],
+              note: myWins + theirWins === 0 ? "First game's free" : streak || (myWins === theirWins ? "All square" : `${myWins > theirWins ? me.displayName : partnerName} leads`),
+            }}
+            onUno={partner ? () => (activeMatchId ? router.push(gamePath(activeMatchId)) : invite ? setMessage("Your invite is already waiting.") : void deal()) : undefined}
+            scores={
+              <div>
+                {scoreBlock}
+                {streak ? <p className="mt-2 text-center text-sm font-bold text-rose-deep">{streak}</p> : null}
+              </div>
+            }
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-dusk px-4 py-3 text-cream shadow-lift">
+            <span className={`size-2.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+            <p className="min-w-0 flex-1 text-sm font-bold" aria-live="polite">
+              {status}
+            </p>
+            {action ? (
+              action.href ? (
+                <Link href={action.href} className="rounded-full bg-rose px-4 py-1.5 text-sm font-bold text-white hover:bg-rose-deep">
+                  {action.label}
+                </Link>
+              ) : (
+                <button type="button" onClick={action.onClick} className="rounded-full bg-rose px-4 py-1.5 text-sm font-bold text-white hover:bg-rose-deep">
+                  {action.label}
+                </button>
+              )
+            ) : null}
+          </div>
+          {message ? (
+            <p role="alert" className="mt-2 text-sm font-bold text-danger">
+              {message}
+            </p>
           ) : null}
+        </section>
+
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+          <Card>
+            <CardTitle>The score</CardTitle>
+            <div className="mt-3">{scoreBlock}</div>
+            {streak ? <p className="mt-3 text-center text-sm font-bold text-rose-deep">{streak}</p> : null}
+          </Card>
+
+          <Card>
+            <CardTitle>Recent games</CardTitle>
+            {board.recent.length === 0 ? (
+              <p className="mt-2 text-sm text-ink-soft">Nothing yet. Every finished game is a point on the board.</p>
+            ) : (
+              <ul className="mt-3 space-y-1.5">
+                {board.recent.slice(0, 6).map((g) => (
+                  <li key={g.id} className="flex items-center justify-between rounded-md bg-cream px-3 py-1.5 text-sm shadow-inset">
+                    <span className="font-bold">{names[g.winner] ?? "Someone"} won</span>
+                    <span className="text-ink-soft">UNO · {timeAgo(g.finishedAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
         </div>
-        {message ? (
-          <p role="alert" className="bg-dusk px-4 pb-3 text-sm font-bold text-blossom">
-            {message}
-          </p>
-        ) : null}
-      </section>
+      </div>
 
       <section aria-labelledby="games-heading">
         <h2 id="games-heading" className="font-display text-2xl font-semibold">
@@ -164,39 +185,6 @@ export function ArcadeLounge({ me, partner, roomId, xp, catAccessory, initialSco
         </ul>
       </section>
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <Card>
-          <CardTitle>The score</CardTitle>
-          {partner ? (
-            <div className="mt-3 flex items-center justify-around text-center">
-              <Score name={me.displayName} wins={myWins} lead={myWins > theirWins} />
-              <span className="font-pixel text-2xl text-ink-faint" aria-hidden="true">
-                vs
-              </span>
-              <Score name={partnerName} wins={theirWins} lead={theirWins > myWins} />
-            </div>
-          ) : (
-            <p className="mt-2 text-sm text-ink-soft">The score starts when your person joins.</p>
-          )}
-          {streak ? <p className="mt-3 text-center text-sm font-bold text-rose-deep">{streak}</p> : null}
-        </Card>
-
-        <Card>
-          <CardTitle>Recent games</CardTitle>
-          {board.recent.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-soft">Nothing yet. Every finished game is a point on the board.</p>
-          ) : (
-            <ul className="mt-3 space-y-1.5">
-              {board.recent.slice(0, 6).map((g) => (
-                <li key={g.id} className="flex items-center justify-between rounded-md bg-cream px-3 py-1.5 text-sm shadow-inset">
-                  <span className="font-bold">{names[g.winner] ?? "Someone"} won</span>
-                  <span className="text-ink-soft">UNO · {timeAgo(g.finishedAt)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
     </div>
   );
 }

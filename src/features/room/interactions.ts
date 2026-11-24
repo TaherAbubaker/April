@@ -10,7 +10,8 @@ import type { RoomInteraction } from "./types";
  */
 export type InteractionAction =
   | { kind: "sit" }
-  | { kind: "panel"; panel: "window" | "jukebox" | "lucky" }
+  | { kind: "panel"; panel: "window" | "jukebox" | "lucky" | "scores" }
+  | { kind: "uno" }
   | { kind: "lamp" }
   | { kind: "water" }
   | { kind: "route"; href: string }
@@ -55,12 +56,10 @@ export const INTERACTIONS: Record<RoomInteraction, InteractionDef> = {
     action: { kind: "soon", arrives: "Important dates and challenges are on the way." },
     ready: false,
   },
-  arcade: {
-    label: "Arcade machine",
-    hint: "Games for two",
-    action: { kind: "soon", arrives: "The arcade opens with our first game." },
-    ready: false,
-  },
+  arcade: { label: "Arcade machine", hint: "Step into the Arcade", action: { kind: "route", href: "/play" }, ready: true },
+  door: { label: "Door", hint: "Back to your room", action: { kind: "route", href: "/home" }, ready: true },
+  uno: { label: "UNO cabinet", hint: "Deal them in", action: { kind: "uno" }, ready: true },
+  scores: { label: "Scoreboard", hint: "Who's winning?", action: { kind: "panel", panel: "scores" }, ready: true },
   games: {
     label: "Computer",
     hint: "Games and Studio",

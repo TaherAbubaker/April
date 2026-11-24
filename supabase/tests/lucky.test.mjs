@@ -17,7 +17,7 @@ describe("Lucky and the jukebox (0008)", () => {
   });
 
   it("new rooms have a jukebox and a cat bed, both unlocked", async () => {
-    const f = (await db.query(`select item_key, x, y, layer from public.room_furniture where item_key in ('jukebox','cat_bed') order by item_key`)).rows;
+    const f = (await db.query(`select item_key, x, y, layer from public.room_furniture where item_key in ('jukebox','cat_bed') and area = 'home' order by item_key`)).rows;
     assert.deepEqual(f.map((r) => r.item_key), ["cat_bed", "jukebox"]);
     assert.equal(f.find((r) => r.item_key === "cat_bed").layer, -1);
     const u = (await db.query(`select item_key from public.room_unlocks where item_key in ('jukebox','cat_bed')`)).rows;

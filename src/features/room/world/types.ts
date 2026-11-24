@@ -28,6 +28,7 @@ export interface ActorRow {
   activity: string;
   activity_until: string | null;
   seat_id: string | null;
+  area?: string;
   seq: number | string;
   updated_at: string;
 }
@@ -49,6 +50,7 @@ export interface Actor {
   activity: string;
   activityUntil: number | null;
   seatId: string | null;
+  area: "home" | "arcade";
   seq: number;
   updatedAt: number;
 }
@@ -75,6 +77,7 @@ export function parseActor(row: ActorRow): Actor {
     activity: row.activity,
     activityUntil: row.activity_until ? toMs(row.activity_until) : null,
     seatId: row.seat_id,
+    area: row.area === "arcade" ? "arcade" : "home",
     seq: Number(row.seq),
     updatedAt: toMs(row.updated_at),
   };
@@ -94,12 +97,13 @@ export type WorldRpc =
   | "world_pet_cat"
   | "world_cat_play"
   | "world_cat_step"
-  | "world_now";
+  | "world_now"
+  | "world_enter";
 
 export type ConnectionStatus = "connecting" | "live" | "reconnecting";
 
 /** Failures the UI can explain to a person. The code comes from the database function. */
-export const ACTION_ERRORS = ["seat_taken", "stand_first", "too_far", "no_such_seat", "unknown_emote", "bad_coordinates", "no_actor"] as const;
+export const ACTION_ERRORS = ["seat_taken", "stand_first", "too_far", "no_such_seat", "unknown_emote", "bad_coordinates", "no_actor", "unknown_area"] as const;
 export type ActionErrorCode = (typeof ACTION_ERRORS)[number] | "network";
 
 export class WorldActionError extends Error {

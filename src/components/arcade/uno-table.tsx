@@ -409,6 +409,9 @@ export function UnoTable({ me, partner, initialMatch, initialHand, initialScoreb
               {match.status === "abandoned" || !match.winner ? "Game closed" : iWon ? "You won!" : `${partner.displayName} won`}
             </p>
             {match.winner ? <p className="mt-1 text-sm text-cream/80">+1 point to {names[match.winner]}</p> : null}
+            {match.winner && st.xp !== undefined ? (
+              <p className="mt-1 text-sm font-bold text-sun">{st.xp > 0 ? `+${st.xp} room XP for your Home` : "Today's game XP is maxed out. Back tomorrow!"}</p>
+            ) : null}
             <p className="mt-3 text-lg font-bold">
               {me.displayName} {myWins} – {theirWins} {partner.displayName}
             </p>

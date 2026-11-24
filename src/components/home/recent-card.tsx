@@ -1,0 +1,86 @@
+"use client";
+
+import { Gamepad2, Leaf, MessageCircle, Trophy } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Card, CardTitle } from "@/components/ui/card";
+import { timeAgo } from "@/features/arcade/format";
+import { createClient } from "@/lib/supabase/client";
+
+interface Props {
+  roomId: string;
+  meId: string;
+  names: Record<string, string>;
+}
+
+interface Item {
+  key: string;
+  at: string;
+  kind: "game" | "fern" | "chat";
+  text: string;
+}
+
+const ICON = { game: Trophy, fern: Leaf, chat: MessageCircle } as const;
+
+/** "Recently" on Home: games, the fern and chat, newest first. It keeps itself fresh. */
+export function RecentCard({ roomId, meId, names }: Props) {
+  const supabase = useMemo(() => createClient(), []);
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  const load = useCallback(async () => {
+    const [games, room, msgs] = await Promise.all([
+      supabase.from("game_matches").select("id, winner, finished_at, status, state").eq("room_id", roomId).eq("status", "finished").order("finished_at", { ascending: false }).limit(4),
+      supabase.from("shared_rooms").select("fern_watered_at").eq("id", roomId).maybeSingle(),
+      supabase.from("messages").select("id, sender_id, created_at").eq("room_id", roomId).order("created_at", { ascending: false }).limit(1),
+    ]);
+    const next: Item[] = [];
+    for (const g of games.data ?? []) {
+      if (!g.finished_at) continue;
+      const xp = (g.state as { xp?: number } | null)?.xp;
+      const who = g.winner === meId ? "You" : (names[g.winner ?? ""] ?? "Someone");
+      next.push({ key: `g-${g.id}`, at: g.finished_at, kind: "game", text: `${who} won at UNO${xp ? ` · +${xp} XP` : ""}` });
+    }
+    if (room.data?.fern_watered_at) next.push({ key: "fern", at: room.data.fern_watered_at, kind: "fern", text: "The fern got a drink" });
+    const m = msgs.data?.[0];
+    if (m) next.push({ key: `m-${m.id}`, at: m.created_at, kind: "chat", text: m.sender_id === meId ? "You sent a message" : `${names[m.sender_id] ?? "Someone"} sent a message` });
+    next.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    setItems(next.slice(0, 6));
+    setNow(Date.now());
+  }, [supabase, roomId, meId, names]);
+
+  useEffect(() => {
+    const first = setTimeout(() => void load(), 0);
+    const poll = setInterval(() => void load(), 10000);
+    const wake = () => document.visibilityState === "visible" && void load();
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      clearTimeout(first);
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [load]);
+
+  return (
+    <Card>
+      <CardTitle>Recently</CardTitle>
+      {items === null ? (
+        <p className="mt-2 text-sm text-ink-soft">One moment…</p>
+      ) : items.length === 0 ? (
+        <p className="mt-2 text-sm text-ink-soft">Nothing yet. Your first game, message or watering will show up here.</p>
+      ) : (
+        <ul className="mt-3 space-y-1.5">
+          {items.map((i) => {
+            const Icon = ICON[i.kind] ?? Gamepad2;
+            return (
+              <li key={i.key} className="flex items-center gap-2.5 rounded-md bg-cream px-3 py-1.5 text-sm shadow-inset">
+                <Icon size={15} className="shrink-0 text-rose" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate font-bold">{i.text}</span>
+                <span className="shrink-0 text-xs text-ink-soft">{timeAgo(i.at, now)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}

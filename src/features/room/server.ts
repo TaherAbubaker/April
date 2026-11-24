@@ -1,16 +1,16 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { isRoomInteraction, parseSeats, type PlacedItem, type RoomState } from "./types";
+import { isRoomInteraction, parseSeats, type PlacedItem, type RoomArea, type RoomState } from "./types";
 
 /** Loads a room, its progression, and its placed furniture (joined with the catalog). */
-export const getRoomState = cache(async (roomId: string): Promise<RoomState> => {
+export const getRoomState = cache(async (roomId: string, area: RoomArea = "home"): Promise<RoomState> => {
   const supabase = await createClient();
 
   const [roomRes, progressRes, furnitureRes, catalogRes, accessoryRes] = await Promise.all([
     supabase.from("shared_rooms").select("id, name, wall_key, floor_key, lamp_on, fern_watered_at, fern_waterings, cat_accessory").eq("id", roomId).single(),
     supabase.from("room_progression").select("xp").eq("room_id", roomId).single(),
-    supabase.from("room_furniture").select("id, item_key, x, y, layer, flipped").eq("room_id", roomId),
+    supabase.from("room_furniture").select("id, item_key, x, y, layer, flipped").eq("room_id", roomId).eq("area", area),
     supabase.from("furniture_catalog").select("key, name, placement, width, height, interaction, seats"),
     supabase.from("cat_accessories").select("key, name, min_room_level").order("min_room_level", { ascending: true }),
   ]);
@@ -46,9 +46,10 @@ export const getRoomState = cache(async (roomId: string): Promise<RoomState> => 
 
   return {
     id: roomRes.data.id,
-    name: roomRes.data.name,
-    wallKey: roomRes.data.wall_key,
-    floorKey: roomRes.data.floor_key,
+    area,
+    name: area === "arcade" ? "The Arcade" : roomRes.data.name,
+    wallKey: area === "arcade" ? "arcade_wall" : roomRes.data.wall_key,
+    floorKey: area === "arcade" ? "arcade_floor" : roomRes.data.floor_key,
     xp: progressRes.data.xp,
     life: {
       lampOn: roomRes.data.lamp_on,

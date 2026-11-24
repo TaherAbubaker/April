@@ -5,7 +5,7 @@ import type { Actor } from "./types.ts";
 
 const base: Actor = {
   id: "a", roomId: "r", kind: "person", userId: "u", name: "", x: 200, y: 150, fromX: 100, fromY: 130,
-  walkStartedAt: 1000, walkMs: 2000, faceLeft: false, activity: "idle", activityUntil: null, seatId: null, seq: 1, updatedAt: 1000,
+  walkStartedAt: 1000, walkMs: 2000, faceLeft: false, activity: "idle", activityUntil: null, seatId: null, area: "home", seq: 1, updatedAt: 1000,
 };
 
 test("position interpolates linearly and clamps at both ends", () => {

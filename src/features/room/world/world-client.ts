@@ -39,6 +39,8 @@ export interface WorldTransport {
 
 export interface WorldClientOptions {
   selfUserId: string;
+  /** Which room this view shows. People in the other room are hidden, and Lucky only lives at home. */
+  area?: "home" | "arcade";
   /** Local clock; injectable for tests. */
   clock?: () => number;
   /** Poll interval while Realtime is not live. */
@@ -62,6 +64,8 @@ const CAT_MIN_GAP_MS = 4000;
 export class WorldClient implements WorldView {
   private readonly byId = new Map<string, Actor>();
   private list: Actor[] = [];
+  private all: Actor[] = [];
+  private area: "home" | "arcade";
   private offset = 0;
   private status: ConnectionStatus = "connecting";
   private online: ReadonlySet<string> = new Set();
@@ -74,13 +78,14 @@ export class WorldClient implements WorldView {
   private arrivalTimer: ReturnType<typeof setTimeout> | null = null;
   private stopped = true;
   private readonly clock: () => number;
-  private readonly opts: Required<Omit<WorldClientOptions, "clock">>;
+  private readonly opts: Required<Omit<WorldClientOptions, "clock" | "area">>;
 
   private readonly transport: WorldTransport;
 
   constructor(transport: WorldTransport, options: WorldClientOptions) {
     this.transport = transport;
     this.clock = options.clock ?? Date.now;
+    this.area = options.area ?? "home";
     this.opts = {
       selfUserId: options.selfUserId,
       pollMs: options.pollMs ?? 1500,
@@ -244,13 +249,14 @@ export class WorldClient implements WorldView {
   }
 
   private rebuild(): void {
-    this.list = [...this.byId.values()].sort((a, b) => a.id.localeCompare(b.id));
+    this.all = [...this.byId.values()].sort((a, b) => a.id.localeCompare(b.id));
+    this.list = this.all.filter((a) => (a.kind === "cat" ? this.area === "home" : a.area === this.area));
   }
 
   // ------------------------------------------------------------------ queries
 
   me(): Actor | undefined {
-    return this.list.find((a) => a.userId === this.opts.selfUserId);
+    return this.all.find((a) => a.userId === this.opts.selfUserId);
   }
 
   cat(): Actor | undefined {
@@ -260,7 +266,7 @@ export class WorldClient implements WorldView {
   /** Seat ids that are currently occupied by a person. */
   occupiedSeats(): Set<string> {
     const taken = new Set<string>();
-    for (const a of this.list) if (a.kind === "person" && a.seatId) taken.add(a.seatId);
+    for (const a of this.all) if (a.kind === "person" && a.seatId) taken.add(a.seatId);
     return taken;
   }
 
@@ -292,6 +298,16 @@ export class WorldClient implements WorldView {
     }
     // Don't wait for Realtime to show the result of my own action.
     await this.resync();
+  }
+
+  /** Walk through a door: the database puts me in that room (and leaves me alone if I'm already there). */
+  async enter(area: "home" | "arcade"): Promise<void> {
+    await this.call("world_enter", { p_area: area });
+  }
+
+  /** True once I'm standing in the room this view shows. */
+  inThisRoom(): boolean {
+    return this.me()?.area === this.area;
   }
 
   move(x: number, y: number): Promise<void> {
@@ -351,7 +367,7 @@ export class WorldClient implements WorldView {
     if (this.catTimer) clearTimeout(this.catTimer);
     this.catTimer = null;
     const cat = this.cat();
-    if (!cat) return;
+    if (!cat || this.area !== "home") return;
     const now = this.now();
     const due = Math.max(cat.activityUntil ?? 0, cat.updatedAt + CAT_MIN_GAP_MS);
     const delay = Math.max(0, due - now) + Math.random() * this.opts.catJitterMs;

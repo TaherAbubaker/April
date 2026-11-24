@@ -6,6 +6,7 @@
  * hand-drawn assets can replace any entry later without touching the scene (see DESIGN_SYSTEM.md).
  */
 import { C, ellipse, rect, type Ctx } from "./palette";
+import { ARCADE_SPRITES } from "./sprites-arcade";
 
 export interface SpriteDef {
   width: number;
@@ -369,6 +370,7 @@ export const SPRITES: Record<string, SpriteDef> = {
   trophy_shelf: trophyShelf,
   desk_setup: deskSetup,
   calendar,
+  ...ARCADE_SPRITES,
 };
 
 /** Visible stand-in for an item whose artwork doesn't exist yet. Loud on purpose. */

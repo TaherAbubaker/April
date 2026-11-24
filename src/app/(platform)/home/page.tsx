@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import Link from "next/link";
 import { Gamepad2, MessageCircle, Palette } from "lucide-react";
+import { RecentCard } from "@/components/home/recent-card";
 import { SharedRoom } from "@/components/shared-room/shared-room";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -23,6 +24,7 @@ async function HomeContent() {
   const [{ viewer, partner }, settings] = await Promise.all([getAppContext(), getUserSettings()]);
   const room = await getRoomState(viewer.roomId);
   const progress = roomProgress(room.xp);
+  const names: Record<string, string> = { [viewer.id]: viewer.displayName, ...(partner ? { [partner.id]: partner.displayName } : {}) };
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
@@ -77,12 +79,7 @@ async function HomeContent() {
           </ul>
         </Card>
 
-        <Card>
-          <CardTitle>Recently</CardTitle>
-          <p className="mt-2 text-sm text-ink-soft">
-            Nothing yet. Your first game, creation or saved memory will show up here.
-          </p>
-        </Card>
+        <RecentCard roomId={viewer.roomId} meId={viewer.id} names={names} />
       </aside>
     </div>
   );

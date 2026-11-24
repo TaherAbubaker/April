@@ -36,5 +36,8 @@ The couch and fern growth are not in the database: they are derived from the roo
 ## 0010_arcade_uno
 `game_matches` (public state, readable by room members), `game_hands` (RLS: you see only your own cards), `game_secrets` (deck/discard, no client access). Clients only call RPCs: `game_accept_invite(request)` creates the match, `uno_play(match, card, colour, uno)`, `uno_draw`, `uno_pass`, `uno_catch`, `uno_call`, `uno_resign`, `game_scoreboard()`. House rules: any draw card stacks on any draw card, +4 is played freely and picks the colour, draw one card when you can't play (play it or pass), two-player reverse = skip, UNO call/catch. Every finished game = 1 point to the winner. XP: win +30 (cap 90/day), played +10 (cap 40/day) via `grant_home_xp`. Tests: `supabase/tests/uno.test.mjs`.
 
+## 0011_arcade_world
+The Arcade is a second room in the same shared world. `room_actors.area` and `room_furniture.area` are 'home' or 'arcade'; Lucky only lives at Home. `world_enter(area)` is the door (it only moves you if you are not already there, so a reload keeps your spot); `world_sit` only seats you on furniture in your own area. Seven new catalog items (card table, lounge couch, UNO cabinet, door, scoreboard, neon sign, rug) are seeded per room by `seed_arcade_room`. New interactions: `door`, `uno`, `scores`. `uno_finish` now records the XP a game paid in `state.xp` (win +30 up to 150/day, played +10 up to 50/day). Tests: `supabase/tests/arcade-world.test.mjs`.
+
 ## Planned
 Chat, games/match results, progression/achievements/rivalry, interactions, studio, memories — added per milestone.

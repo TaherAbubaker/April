@@ -446,7 +446,7 @@ export class RoomScene extends Phaser.Scene {
     image.on("pointerover", () => {
       const b = bounds();
       this.drawHighlight(b);
-      this.cfg.hooks.onHover({ label: def.label, hint: def.ready ? def.hint : `${def.hint} (coming soon)`, x: item.x, y: b.y - 2 });
+      this.cfg.hooks.onHover({ label: item.interaction === "sit" ? item.name : def.label, hint: def.ready ? def.hint : `${def.hint} (coming soon)`, x: item.x, y: b.y - 2 });
     });
     image.on("pointerout", () => {
       this.highlight.clear();

@@ -82,6 +82,8 @@ export interface UnoState {
   /** Someone is down to one card and hasn't said UNO: the other player can still catch them. */
   catchable: string | null;
   counts: Record<string, number>;
+  /** Room XP this game earned (set when it finishes). */
+  xp?: number;
   last: { kind: string; by?: string; card?: string; color?: string; n?: number; kept?: boolean; uno?: boolean; victim?: string };
 }
 

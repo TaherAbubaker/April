@@ -134,12 +134,13 @@ export function MusicProvider({ roomId, meId, partnerId, children }: { roomId: s
       if (audio.src) setError("The song couldn't be played on this device.");
     };
     const onEnded = () => {
-      // Both devices notice at once; the database only lets the first "this one ended" through.
+      // A finished song plays again, for both of you. Both devices notice at once and write the same
+      // "start over" to the shared jukebox, so it doesn't matter who gets there first.
       const cur = sharedRef.current;
-      const next = cur ? stepTrack(tracksRef.current, levelRef.current, cur.track, 1) : null;
-      if (cur && next) {
-        void supabase.rpc("room_jukebox_set", { p_track: next.key, p_playing: true, p_pos: 0, p_if_track: cur.track });
-      }
+      if (!cur) return;
+      audio.currentTime = 0;
+      void audio.play().catch(() => undefined);
+      void supabase.rpc("room_jukebox_set", { p_track: cur.track, p_playing: true, p_pos: 0, p_if_track: cur.track });
     };
     audio.addEventListener("playing", onPlaying);
     audio.addEventListener("pause", onPause);

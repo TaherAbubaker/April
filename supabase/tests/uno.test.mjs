@@ -201,6 +201,7 @@ describe("Arcade: UNO (0010)", () => {
     assert.equal(m.status, "finished");
     assert.equal(m.winner, a);
     assert.ok(m.finished_at);
+    assert.equal(m.state.xp, 40);
     assert.equal((await db.query(`select xp from public.room_progression`)).rows[0].xp, xpBefore + 40);
     await rejects(h.rpc(b, "uno_draw", id), /game_over/);
     const board = await h.rpc(b, "game_scoreboard");
