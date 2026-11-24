@@ -4,6 +4,7 @@ import { Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { isGamePath } from "@/components/arcade/arcade-provider";
 import { createClient } from "@/lib/supabase/client";
 import { levelForXp } from "@/features/progression/room-level";
 import { devXpOverride } from "@/features/room/dev";
@@ -372,7 +373,7 @@ export function MusicProvider({ roomId, meId, partnerId, children }: { roomId: s
 function MiniPlayer() {
   const { playing, track, toggle, join, needsTap, partnerListening } = useMusic();
   const pathname = usePathname();
-  if (!playing || pathname === "/home") return null;
+  if (!playing || pathname === "/home" || isGamePath(pathname)) return null;
   return (
     <div className="fixed bottom-24 left-4 z-40 md:bottom-6 md:left-6">
       <div className="flex items-center gap-2 rounded-full border border-blossom bg-paper py-1.5 pl-2 pr-4 shadow-lift">

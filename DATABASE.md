@@ -33,5 +33,8 @@ Catalog: `jukebox` interaction and `cat_bed` item (seeded into every room). `cat
 **Lucky**: three more `cat_accessories` (scarf 7, headphones 8, halo 9).
 The couch and fern growth are not in the database: they are derived from the room level (`src/features/room/growth.ts`).
 
+## 0010_arcade_uno
+`game_matches` (public state, readable by room members), `game_hands` (RLS: you see only your own cards), `game_secrets` (deck/discard, no client access). Clients only call RPCs: `game_accept_invite(request)` creates the match, `uno_play(match, card, colour, uno)`, `uno_draw`, `uno_pass`, `uno_catch`, `uno_call`, `uno_resign`, `game_scoreboard()`. House rules: any draw card stacks on any draw card, +4 is played freely and picks the colour, draw one card when you can't play (play it or pass), two-player reverse = skip, UNO call/catch. Every finished game = 1 point to the winner. XP: win +30 (cap 90/day), played +10 (cap 40/day) via `grant_home_xp`. Tests: `supabase/tests/uno.test.mjs`.
+
 ## Planned
 Chat, games/match results, progression/achievements/rivalry, interactions, studio, memories — added per milestone.

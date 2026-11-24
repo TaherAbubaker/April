@@ -1,8 +1,10 @@
 "use client";
 
 import { Heart, Gamepad2, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { gamePath } from "@/components/arcade/arcade-provider";
 import {
   fromRow,
   isOpen,
@@ -47,6 +49,7 @@ export function RequestsProvider({
   children: ReactNode;
 }) {
   const supabase = useMemo(() => createClient(), []);
+  const router = useRouter();
   const [requests, setRequests] = useState<AppRequest[]>([]);
   const [now, setNow] = useState(() => Date.now());
 
@@ -99,13 +102,22 @@ export function RequestsProvider({
       incoming: open.filter((r) => r.fromUser !== meId),
       outgoing: open.filter((r) => r.fromUser === meId),
       send: (kind, payload = {}) => run(supabase.rpc("request_send", { p_kind: kind, p_payload: payload })),
-      respond: (id, accept) => {
+      respond: async (id, accept) => {
+        const isGame = requests.find((r) => r.id === id)?.kind === "game_invite";
         setRequests((cur) => cur.map((r) => (r.id === id ? { ...r, status: accept ? "accepted" : "declined" } : r)));
+        if (isGame && accept) {
+          // Accepting a game invite starts the match, and takes you to the table.
+          const { data, error } = await supabase.rpc("game_accept_invite", { p_request: id });
+          void load();
+          if (error) return requestErrorText(error.message);
+          if (typeof data === "string") router.push(gamePath(data));
+          return null;
+        }
         return run(supabase.rpc("request_respond", { p_id: id, p_accept: accept }));
       },
       cancel: (id) => run(supabase.rpc("request_cancel", { p_id: id })),
     };
-  }, [requests, now, meId, supabase, run]);
+  }, [requests, now, meId, supabase, run, load, router]);
 
   return (
     <RequestsContext.Provider value={api}>

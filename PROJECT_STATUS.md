@@ -23,7 +23,7 @@ Last updated: 2026-11-21
 0. ~~Verify on real Supabase~~ done for the shared room.
 1. **M3 Chat + interaction engine (built; chat verified by Taher, requests awaiting his test)** (messages, presence, typing/read state, notifications, invitations as a shared "request" primitive).
 2. **Room life**: lamp switch, fern watering, seasonal weather. Built; awaiting Taher's test (needs 0007).
-3. **M5 Game platform + UNO**: lobby/invite, shared match state with server-side rules, turn handling, results, rematch, mobile UX, XP.
+3. **M5 Game platform + UNO (built, awaiting two-device test; run migration 0010)**: lobby/invite, shared match state with server-side rules, turn handling, results, rematch, mobile UX, XP.
 4. **Lucky pass**: built (tortoiseshell sprite, accessories by room level, bed, grooming, play). Awaiting Taher's test (needs 0008).
 5. **Jukebox**: built and now synced (both hear the same song at the same moment), 7 songs unlocked by level. Awaiting Taher's test (needs 0009).
 6. **Home growth**: Home XP from living in the room, couch and fern grow with the level, more Lucky accessories (needs 0009). Song titles 2-7 are placeholders until Taher names them.

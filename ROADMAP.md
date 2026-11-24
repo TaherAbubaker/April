@@ -4,7 +4,7 @@
 - [~] M2 Shared room: renderer, avatars, data-driven layout, interactions, day/night, progression meter (done; furniture editing and shared characters, cat Lucky, seats, emotes and presence done; furniture editing pending, see M9)
 - [~] **M3 Chat + interaction engine (NEXT)**: chat (messages, typing, Seen, unread badge) and the request engine (nudges now; game invites ready for UNO, no UI until a game exists) are built. Remaining: notification polish if needed
 - [x] M4a Room life: shared lamp switch, fern watering (blooms after 3 and 10 waterings), seasonal weather/ambience generated from the date (no API)
-- [ ] M5 Game platform + **UNO as the first and only test game**; further games only after the platform is proven and Taher sends the list
+- [~] M5 Game platform + UNO BUILT (Arcade lounge, server-authoritative UNO, scoreboard, rematch); awaiting two-device sign-off. UNO stays the only game; further games only after the platform is proven and Taher sends the list
 - [ ] M6 Progression
 - [ ] M7 Studio (later)
 - [ ] M8 Memories (later)
