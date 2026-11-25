@@ -1,5 +1,6 @@
 "use client";
 
+import { LampCard } from "@/components/arcade/lamp-card";
 import { Crown, Play } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -181,6 +182,9 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
               canPlay={Boolean(partner)}
               onPlay={() => void deal()}
             />
+          </li>
+          <li>
+            <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
         </ul>
       </section>

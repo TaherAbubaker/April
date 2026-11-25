@@ -4,7 +4,7 @@
 - [~] M2 Shared room: renderer, avatars, data-driven layout, interactions, day/night, progression meter (done; furniture editing and shared characters, cat Lucky, seats, emotes and presence done; furniture editing pending, see M9)
 - [~] **M3 Chat + interaction engine (NEXT)**: chat (messages, typing, Seen, unread badge) and the request engine (nudges now; game invites ready for UNO, no UI until a game exists) are built. Remaining: notification polish if needed
 - [x] M4a Room life: shared lamp switch, fern watering (blooms after 3 and 10 waterings), seasonal weather/ambience generated from the date (no API)
-- [~] M5 Game platform + UNO BUILT (Arcade lounge, server-authoritative UNO, scoreboard, rematch); Arcade is now a walkable room (0011); awaiting two-device sign-off. UNO stays the only game; further games only after the platform is proven and Taher sends the list
+- [~] M5 Game platform + UNO BUILT (Arcade lounge, server-authoritative UNO, scoreboard, rematch); Arcade is now a walkable room (0011); awaiting two-device sign-off. UNO stays the only game; Games roadmap approved 2026-11-25 (see the Claude Docs proposal, 24 entries by priority): 1 Lamplight (BUILT v1: 3 decks, sealed round, stamps, jar; migration 0013) and nightly per-player XP (0012); next Meet in the Middle, Real or Rumor, then XO, RPS, 4 in a Row, Dots and Boxes, Sea Battle, Dominoes, Guess the Person, Block Blast Battle, Light Fingers, Draw Together, Folded Friends, Lantern and Map, Ludo, Snakes and Ladders, Bingo, Runner, Under the Cushion, Duet, Forecast/Four Seasons, Pool, Dungeon Tales
 - [ ] M6 Progression
 - [ ] M7 Studio (later)
 - [ ] M8 Memories (later)

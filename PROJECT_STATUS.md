@@ -1,5 +1,5 @@
 # April — Project status
-Last updated: 2026-11-21
+Last updated: 2026-11-25
 
 ## Where we are
 - Foundation, invite-only auth, shared room, authoritative shared world (walk/sit/wave/dance), cat Lucky, honest room objects: **built and tested locally** (48 automated tests; two-browser check against a stand-in without Realtime).
@@ -18,6 +18,9 @@ Last updated: 2026-11-21
 8. **Seasonal ambience, no weather API**: weather is generated from the season and date, deterministic so both devices see the same sky. Winter: rain and snow at times. Summer: sunny and bright. Spring and autumn get their own looks. It does not need to match real weather.
 9. **Memories and Studio are later.**
 10. **Quality, personality and integration beat feature count.** Games should feel as made-for-us as the room (see "Game identity").
+
+## Games roadmap (approved by Taher, 2026-11-25)
+Per-player nightly game XP (100 per player per night, 04:00 to 04:00 in the room's zone; UNO winner 28, loser 8; Lamplight night +30 each) is built (migration 0012). **Lamplight v1 is built (migration 0013, awaiting his two-device test; run 0012 then 0013):** 3 decks (Small Stuff, After Midnight, Either/Or), sealed rounds, stamps, shared jar, goodnight card; entry from the Arcade's game list. Not yet done from its plan: Home sofa/lamp entry, decks Guess Me / Remember When / Weird Hours, slip-a-card, "is writing" signal untested locally (no Realtime). Next in priority order: Meet in the Middle, Real or Rumor, XO, Rock Paper Scissors, 4 in a Row, Dots and Boxes, Sea Battle (hide fleet, ready, take turns), Dominoes, Guess the Person, Block Blast Battle, Light Fingers (reflex duel for a diamond under a lid, first to 3), Draw Together, Folded Friends, Lantern and Map, Ludo, Snakes and Ladders, Bingo, Runner, Under the Cushion, Duet, Forecast/Four Seasons, Pool, Dungeon Tales (two-hero campaign, last). Next free migration: 0014.
 
 ## Order of work
 0. ~~Verify on real Supabase~~ done for the shared room.

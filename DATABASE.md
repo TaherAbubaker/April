@@ -41,3 +41,9 @@ The Arcade is a second room in the same shared world. `room_actors.area` and `ro
 
 ## Planned
 Chat, games/match results, progression/achievements/rivalry, interactions, studio, memories — added per milestone.
+
+## 0012_nightly_xp
+Game XP is per player per night, not per game. `shared_rooms.tz` (default Asia/Hebron) sets the room's clock; a night runs 04:00 to 04:00 (`room_night(room)`). `game_night_xp(room, user, night, amount)` holds each player's total; `grant_game_xp(room, user, amount)` clamps to the 100 XP allowance and adds the XP to `room_progression`, returning `{got, night, cap}`. `game_night_status()` returns tonight's totals for both players (the Recent panel). `uno_finish` now gives the winner 28 (+8 played, +20 win) and the loser 8, stored per user in `game_matches.state.xp`. Home sources (chat, fern, Lucky) still use `grant_home_xp` and their own daily caps.
+
+## 0013_lamplight
+A quiet question night. Tables `lamp_decks` (size per deck: small, midnight, either = 30 each), `lamp_nights` (one active per room), `lamp_rounds` (deck + card index; the wording lives in `src/features/lamplight/cards.ts`), `lamp_answers`, `lamp_stamps` (same/more/laugh/heart), `lamp_seen` (a card is dealt once per couple until the deck runs out). No client grants: everything goes through `lamp_start`, `lamp_deal`, `lamp_seal`, `lamp_skip`, `lamp_stamp`, `lamp_keep`, `lamp_end`, `lamp_state`, `lamp_overview`, `lamp_jar`. A partner's answer is only included by `lamp_state` once both have sealed. `lamp_end` gives each player +30 once if at least 3 cards were read together (inside their nightly allowance). New cards go at the end of a deck, plus a migration bumping `lamp_decks.size`.

@@ -192,17 +192,45 @@ describe("Arcade: UNO (0010)", () => {
     assert.equal((await match(id)).state.catchable, null);
   });
 
+  it("each player has their own nightly XP allowance of 100", async () => {
+    const room = (await db.query(`select room_id from public.room_members limit 1`)).rows[0].room_id;
+    const g = async (u, n) => (await db.query(`select public.grant_game_xp($1,$2,$3) as r`, [room, u, n])).rows[0].r;
+    const before = (await db.query(`select xp from public.room_progression`)).rows[0].xp;
+    const t0 = (await g(a, 0)).night;
+    assert.deepEqual(await g(a, 90), { got: Math.min(90, 100 - t0), night: Math.min(100, t0 + 90), cap: 100 });
+    const r = await g(a, 50);
+    assert.equal(r.night, 100);
+    assert.equal((await g(a, 10)).got, 0);
+    const other = await g(b, 8);
+    assert.equal(other.got, Math.min(8, 100 - (other.night - other.got)));
+    assert.ok((await db.query(`select xp from public.room_progression`)).rows[0].xp > before);
+  });
+
+  it("a night runs 04:00 to 04:00 in the room's time zone", async () => {
+    const room = (await db.query(`select room_id from public.room_members limit 1`)).rows[0].room_id;
+    const tz = (await db.query(`select tz from public.shared_rooms where id=$1`, [room])).rows[0].tz;
+    assert.equal(tz, "Asia/Hebron");
+    const n = (await db.query(`select public.room_night($1) as n, ((now() at time zone $2) - interval '4 hours')::date as e`, [room, tz])).rows[0];
+    assert.equal(String(n.n), String(n.e));
+  });
+
   it("emptying your hand wins, scores one point and earns XP; the game then closes", async () => {
     const id = await newMatch();
     await setup(id, { turn: a, top: "r5", handA: ["r2"], handB: ["y1", "y2"] });
+    await db.query(`delete from public.game_night_xp`);
     const xpBefore = (await db.query(`select xp from public.room_progression`)).rows[0].xp;
     await h.rpc(a, "uno_play", id, "r2", null, true);
     const m = await match(id);
     assert.equal(m.status, "finished");
     assert.equal(m.winner, a);
     assert.ok(m.finished_at);
-    assert.equal(m.state.xp, 40);
-    assert.equal((await db.query(`select xp from public.room_progression`)).rows[0].xp, xpBefore + 40);
+    assert.equal(m.state.xp[a].got, 28);
+    assert.equal(m.state.xp[b].got, 8);
+    assert.equal((await db.query(`select xp from public.room_progression`)).rows[0].xp, xpBefore + 36);
+    const st = await h.rpc(a, "game_night_status");
+    assert.equal(st.totals[a], 28);
+    assert.equal(st.totals[b], 8);
+    assert.equal(st.cap, 100);
     await rejects(h.rpc(b, "uno_draw", id), /game_over/);
     const board = await h.rpc(b, "game_scoreboard");
     assert.equal(board.wins[a], 1);

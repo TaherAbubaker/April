@@ -26,6 +26,7 @@ export function RecentCard({ roomId, meId, names }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [items, setItems] = useState<Item[] | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [night, setNight] = useState<{ cap: number; totals: Record<string, number> } | null>(null);
 
   const load = useCallback(async () => {
     const [games, room, msgs] = await Promise.all([
@@ -33,12 +34,21 @@ export function RecentCard({ roomId, meId, names }: Props) {
       supabase.from("shared_rooms").select("fern_watered_at").eq("id", roomId).maybeSingle(),
       supabase.from("messages").select("id, sender_id, created_at").eq("room_id", roomId).order("created_at", { ascending: false }).limit(1),
     ]);
+    const lamp = await supabase.rpc("lamp_overview");
+    const status = await supabase.rpc("game_night_status");
+    if (status.data && typeof status.data === "object" && "totals" in status.data) setNight(status.data as { cap: number; totals: Record<string, number> });
     const next: Item[] = [];
     for (const g of games.data ?? []) {
       if (!g.finished_at) continue;
-      const xp = (g.state as { xp?: number } | null)?.xp;
+      const xpMap = (g.state as { xp?: Record<string, { got: number; night: number; cap: number }> } | null)?.xp;
+      const x = g.winner ? xpMap?.[g.winner] : undefined;
       const who = g.winner === meId ? "You" : (names[g.winner ?? ""] ?? "Someone");
-      next.push({ key: `g-${g.id}`, at: g.finished_at, kind: "game", text: `${who} won at UNO${xp ? ` · +${xp} XP` : ""}` });
+      next.push({ key: `g-${g.id}`, at: g.finished_at, kind: "game", text: `${who} won at UNO${x && x.got > 0 ? ` · +${x.got} XP (${x.night}/${x.cap})` : ""}` });
+    }
+    const last = (lamp.data as { last?: { closedAt: string; cards: number; xp: Record<string, { got: number }> } | null } | null)?.last;
+    if (last) {
+      const got = last.xp?.[meId]?.got;
+      next.push({ key: "lamp", at: last.closedAt, kind: "game", text: `Lamplight: ${last.cards} ${last.cards === 1 ? "card" : "cards"} together${got ? ` · +${got} XP` : ""}` });
     }
     if (room.data?.fern_watered_at) next.push({ key: "fern", at: room.data.fern_watered_at, kind: "fern", text: "The fern got a drink" });
     const m = msgs.data?.[0];
@@ -63,6 +73,15 @@ export function RecentCard({ roomId, meId, names }: Props) {
   return (
     <Card>
       <CardTitle>Recently</CardTitle>
+      {night ? (
+        <p className="mt-1 text-xs font-bold text-ink-soft">
+          Game XP tonight:{" "}
+          {Object.entries(night.totals)
+            .sort(([a]) => (a === meId ? -1 : 1))
+            .map(([id, n]) => `${id === meId ? "You" : (names[id] ?? "Partner")} ${n}/${night.cap}`)
+            .join(" · ")}
+        </p>
+      ) : null}
       {items === null ? (
         <p className="mt-2 text-sm text-ink-soft">One moment…</p>
       ) : items.length === 0 ? (
