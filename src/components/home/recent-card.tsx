@@ -35,6 +35,7 @@ export function RecentCard({ roomId, meId, names }: Props) {
       supabase.from("messages").select("id, sender_id, created_at").eq("room_id", roomId).order("created_at", { ascending: false }).limit(1),
     ]);
     const lamp = await supabase.rpc("lamp_overview");
+    const mini = await supabase.rpc("mini_overview");
     const status = await supabase.rpc("game_night_status");
     if (status.data && typeof status.data === "object" && "totals" in status.data) setNight(status.data as { cap: number; totals: Record<string, number> });
     const next: Item[] = [];
@@ -49,6 +50,15 @@ export function RecentCard({ roomId, meId, names }: Props) {
     if (last) {
       const got = last.xp?.[meId]?.got;
       next.push({ key: "lamp", at: last.closedAt, kind: "game", text: `Lamplight: ${last.cards} ${last.cards === 1 ? "card" : "cards"} together${got ? ` · +${got} XP` : ""}` });
+    }
+    const mo = mini.data as import("@/features/minigames/types").MiniOverview | null;
+    if (mo?.mim.last) {
+      const got = mo.mim.last.xp?.[meId]?.got;
+      next.push({ key: "mim", at: mo.mim.last.at, kind: "game", text: mo.mim.last.status === "matched" ? `Met in the middle at “${mo.mim.last.word}”${got ? ` · +${got} XP` : ""}` : "Meet in the Middle: no match" });
+    }
+    if (mo?.ror.last) {
+      const got = mo.ror.last.xp?.[meId]?.got;
+      next.push({ key: "ror", at: mo.ror.last.at, kind: "game", text: `Real or Rumor: ${mo.ror.last.rounds} stories${got ? ` · +${got} XP` : ""}` });
     }
     if (room.data?.fern_watered_at) next.push({ key: "fern", at: room.data.fern_watered_at, kind: "fern", text: "The fern got a drink" });
     const m = msgs.data?.[0];

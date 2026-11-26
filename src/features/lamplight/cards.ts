@@ -146,7 +146,7 @@ export function cardPrompt(deck: DeckKey, idx: number): Prompt {
 export const STAMPS = [
   { key: "same", label: "Same!", glyph: "=" },
   { key: "more", label: "Tell me more", glyph: "?" },
-  { key: "laugh", label: "oh", glyph: ":D" },
+  { key: "laugh", label: "Ha", glyph: ":D" },
   { key: "heart", label: "Aww", glyph: "<3" },
 ] as const;
 

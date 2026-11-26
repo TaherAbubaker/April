@@ -1,6 +1,7 @@
 "use client";
 
 import { LampCard } from "@/components/arcade/lamp-card";
+import { MiniCards } from "@/components/arcade/mini-cards";
 import { Crown, Play } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -173,7 +174,7 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
         <h2 id="games-heading" className="font-display text-2xl font-semibold">
           Games
         </h2>
-        <ul className="mt-3 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-3 grid gap-4 md:grid-cols-2">
           <li>
             <UnoCard
               record={partner ? `${me.displayName} ${myWins} · ${theirWins} ${partnerName}` : null}
@@ -186,6 +187,7 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
           <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
+          {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
         </ul>
       </section>
 

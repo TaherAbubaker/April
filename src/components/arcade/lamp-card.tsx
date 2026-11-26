@@ -52,7 +52,7 @@ export function LampCard({ meId, partnerName, canPlay }: { meId: string; partner
         ) : null}
         <div className="mt-auto pt-3">
           {canPlay ? (
-            <Link href="/play/lamplight" className="inline-flex items-center gap-1.5 rounded-full bg-rose px-4 py-2 text-sm font-bold text-white hover:bg-rose-deep">
+            <Link href="/play/lamplight" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-rose px-4 py-2 text-sm font-bold text-white hover:bg-rose-deep">
               <Moon size={15} aria-hidden="true" /> {label}
             </Link>
           ) : null}

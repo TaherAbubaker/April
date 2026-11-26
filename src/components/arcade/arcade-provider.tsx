@@ -24,7 +24,7 @@ export function useArcade(): ArcadeApi {
 }
 
 export const gamePath = (id: string) => `/play/uno/${id}`;
-export const isGamePath = (path: string) => path.startsWith("/play/uno/") || path.startsWith("/play/lamplight");
+export const isGamePath = (path: string) => path.startsWith("/play/uno/") || path.startsWith("/play/lamplight") || path.startsWith("/play/middle") || path.startsWith("/play/rumor");
 
 function whereFor(path: string): Where {
   if (path.startsWith("/home")) return "home";
