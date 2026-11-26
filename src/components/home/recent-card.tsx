@@ -30,7 +30,7 @@ export function RecentCard({ roomId, meId, names }: Props) {
 
   const load = useCallback(async () => {
     const [games, room, msgs] = await Promise.all([
-      supabase.from("game_matches").select("id, winner, finished_at, status, state").eq("room_id", roomId).eq("status", "finished").order("finished_at", { ascending: false }).limit(4),
+      supabase.from("game_matches").select("id, game, winner, finished_at, status, state").eq("room_id", roomId).eq("status", "finished").order("finished_at", { ascending: false }).limit(4),
       supabase.from("shared_rooms").select("fern_watered_at").eq("id", roomId).maybeSingle(),
       supabase.from("messages").select("id, sender_id, created_at").eq("room_id", roomId).order("created_at", { ascending: false }).limit(1),
     ]);
@@ -44,7 +44,7 @@ export function RecentCard({ roomId, meId, names }: Props) {
       const xpMap = (g.state as { xp?: Record<string, { got: number; night: number; cap: number }> } | null)?.xp;
       const x = g.winner ? xpMap?.[g.winner] : undefined;
       const who = g.winner === meId ? "You" : (names[g.winner ?? ""] ?? "Someone");
-      next.push({ key: `g-${g.id}`, at: g.finished_at, kind: "game", text: `${who} won at UNO${x && x.got > 0 ? ` · +${x.got} XP (${x.night}/${x.cap})` : ""}` });
+      next.push({ key: `g-${g.id}`, at: g.finished_at, kind: "game", text: `${g.winner ? `${who} won at ${g.game === "xo" ? "XO" : "UNO"}` : "XO ended in a draw"}${x && x.got > 0 ? ` · +${x.got} XP (${x.night}/${x.cap})` : ""}` });
     }
     const last = (lamp.data as { last?: { closedAt: string; cards: number; xp: Record<string, { got: number }> } | null } | null)?.last;
     if (last) {

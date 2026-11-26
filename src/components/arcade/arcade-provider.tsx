@@ -13,6 +13,8 @@ interface ArcadeApi {
   partnerWhere: Where | null;
   /** A game is open in your room right now (you can rejoin it). */
   activeMatchId: string | null;
+  /** Which game that open match is. */
+  activeGame: GameKey | null;
 }
 
 const ArcadeContext = createContext<ArcadeApi | null>(null);
@@ -23,8 +25,11 @@ export function useArcade(): ArcadeApi {
   return ctx;
 }
 
-export const gamePath = (id: string) => `/play/uno/${id}`;
-export const isGamePath = (path: string) => path.startsWith("/play/uno/") || path.startsWith("/play/lamplight") || path.startsWith("/play/middle") || path.startsWith("/play/rumor");
+export type GameKey = "uno" | "xo";
+export const GAME_NAMES: Record<GameKey, string> = { uno: "UNO", xo: "XO" };
+export const asGameKey = (g: unknown): GameKey => (g === "xo" ? "xo" : "uno");
+export const gamePath = (id: string, game: GameKey = "uno") => `/play/${game}/${id}`;
+export const isGamePath = (path: string) => path.startsWith("/play/uno/") || path.startsWith("/play/xo/") || path.startsWith("/play/lamplight") || path.startsWith("/play/middle") || path.startsWith("/play/rumor");
 
 function whereFor(path: string): Where {
   if (path.startsWith("/home")) return "home";
@@ -46,6 +51,7 @@ export function ArcadeProvider({ roomId, meId, partnerId, children }: { roomId: 
   const pathRef = useRef(pathname);
   const [partnerWhere, setPartnerWhere] = useState<Where | null>(null);
   const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
+  const [activeGame, setActiveGame] = useState<GameKey | null>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const subscribed = useRef(false);
   const seen = useRef<Set<string> | null>(null); // matches that were already open when the app loaded
@@ -80,17 +86,19 @@ export function ArcadeProvider({ roomId, meId, partnerId, children }: { roomId: 
   useEffect(() => {
     let cancelled = false;
     const look = async () => {
-      const { data } = await supabase.from("game_matches").select("id").eq("room_id", roomId).eq("status", "active").order("created_at", { ascending: false });
+      const { data } = await supabase.from("game_matches").select("id, game").eq("room_id", roomId).eq("status", "active").order("created_at", { ascending: false });
       if (cancelled || !data) return;
       const ids = data.map((r) => r.id as string);
+      const gameOf = new Map(data.map((r) => [r.id as string, asGameKey(r.game)]));
       if (seen.current === null) {
         seen.current = new Set(ids); // games that were already open: offered as "rejoin", never forced
       } else {
         const fresh = ids.find((id) => !seen.current!.has(id));
         for (const id of ids) seen.current.add(id);
-        if (fresh && pathRef.current !== gamePath(fresh)) router.push(gamePath(fresh));
+        if (fresh && pathRef.current !== gamePath(fresh, gameOf.get(fresh))) router.push(gamePath(fresh, gameOf.get(fresh)));
       }
       setActiveMatchId(ids[0] ?? null);
+      setActiveGame(ids[0] ? (gameOf.get(ids[0]) ?? "uno") : null);
     };
     void look();
     const channel = supabase
@@ -105,6 +113,6 @@ export function ArcadeProvider({ roomId, meId, partnerId, children }: { roomId: 
     };
   }, [supabase, roomId, router]);
 
-  const api = useMemo<ArcadeApi>(() => ({ partnerOnline: partnerWhere !== null, partnerWhere, activeMatchId }), [partnerWhere, activeMatchId]);
+  const api = useMemo<ArcadeApi>(() => ({ partnerOnline: partnerWhere !== null, partnerWhere, activeMatchId, activeGame }), [partnerWhere, activeMatchId, activeGame]);
   return <ArcadeContext.Provider value={api}>{children}</ArcadeContext.Provider>;
 }

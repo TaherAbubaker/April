@@ -6,7 +6,7 @@ import { Crown, Play } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { gamePath, useArcade } from "@/components/arcade/arcade-provider";
+import { asGameKey, gamePath, GAME_NAMES, useArcade, type GameKey } from "@/components/arcade/arcade-provider";
 import { SharedRoom } from "@/components/shared-room/shared-room";
 import { useRequests } from "@/components/requests/requests-provider";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -44,7 +44,7 @@ function useScoreboard(initial: Scoreboard, watch: string | null) {
 }
 
 export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotion }: Props) {
-  const { partnerOnline, partnerWhere, activeMatchId } = useArcade();
+  const { partnerOnline, partnerWhere, activeMatchId, activeGame } = useArcade();
   const { outgoing, send, cancel } = useRequests();
   const board = useScoreboard(initialScoreboard, activeMatchId);
   const router = useRouter();
@@ -57,11 +57,15 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
   const seated = partnerWhere === "play";
   const names: Record<string, string> = { [me.id]: me.displayName, ...(partner ? { [partner.id]: partner.displayName } : {}) };
 
-  const deal = useCallback(async () => {
-    setMessage(null);
-    const error = await send("game_invite", { game: "uno" });
-    if (error) setMessage(error);
-  }, [send]);
+  const deal = useCallback(
+    async (game: GameKey = "uno") => {
+      setMessage(null);
+      const error = await send("game_invite", { game });
+      if (error) setMessage(error);
+    },
+    [send],
+  );
+  const inviteGame = asGameKey(invite?.payload.game);
 
   const streak = board.streak && board.streak.n >= 2 ? `${names[board.streak.who] ?? "Someone"}: ${board.streak.n} in a row` : "";
   // What the strip under the scene says, and the one thing you can do about it.
@@ -70,10 +74,10 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
   if (!partner) {
     status = "Your person hasn't joined yet. The arcade is more fun with two.";
   } else if (activeMatchId) {
-    status = `A game of UNO is on the table.`;
-    action = { label: "Rejoin", href: gamePath(activeMatchId) };
+    status = `A game of ${GAME_NAMES[activeGame ?? "uno"]} is on the table.`;
+    action = { label: "Rejoin", href: gamePath(activeMatchId, activeGame ?? "uno") };
   } else if (invite) {
-    status = `Invite sent. Waiting for ${partnerName} to sit down…`;
+    status = `${GAME_NAMES[inviteGame]} invite sent. Waiting for ${partnerName} to sit down…`;
     action = { label: "Cancel", onClick: () => void cancel(invite.id) };
   } else {
     status = seated
@@ -161,7 +165,7 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
                 {board.recent.slice(0, 6).map((g) => (
                   <li key={g.id} className="flex items-center justify-between rounded-md bg-cream px-3 py-1.5 text-sm shadow-inset">
                     <span className="font-bold">{names[g.winner] ?? "Someone"} won</span>
-                    <span className="text-ink-soft">UNO · {timeAgo(g.finishedAt)}</span>
+                    <span className="text-ink-soft">{GAME_NAMES[asGameKey(g.game)]} · {timeAgo(g.finishedAt)}</span>
                   </li>
                 ))}
               </ul>
@@ -178,10 +182,19 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
           <li>
             <UnoCard
               record={partner ? `${me.displayName} ${myWins} · ${theirWins} ${partnerName}` : null}
-              activeHref={activeMatchId ? gamePath(activeMatchId) : null}
-              invited={Boolean(invite)}
-              canPlay={Boolean(partner)}
-              onPlay={() => void deal()}
+              activeHref={activeMatchId && activeGame === "uno" ? gamePath(activeMatchId) : null}
+              invited={Boolean(invite) && inviteGame === "uno"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "uno")}
+              onPlay={() => void deal("uno")}
+            />
+          </li>
+          <li>
+            <XoCard
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "xo" ? gamePath(activeMatchId, "xo") : null}
+              invited={Boolean(invite) && inviteGame === "xo"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "xo")}
+              onPlay={() => void deal("xo")}
             />
           </li>
           <li>
@@ -208,6 +221,51 @@ function Score({ name, wins, lead }: { name: string; wins: number; lead: boolean
 }
 
 /** A little cabinet poster for UNO: a fan of cards on a plum panel. */
+function XoCard({ record, activeHref, invited, canPlay, onPlay }: { record: string | null; activeHref: string | null; invited: boolean; canPlay: boolean; onPlay(): void }) {
+  return (
+    <article className="flex h-full gap-4 rounded-xl border border-linen bg-paper/80 p-3.5 shadow-soft">
+      <div className="grid w-28 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#3a2646] sm:w-32" aria-hidden="true">
+        <svg viewBox="0 0 48 40" className="h-full w-full" shapeRendering="crispEdges">
+          <rect width="48" height="40" fill="#3a2646" />
+          <rect x="17" y="6" width="2" height="28" fill="#fff7ea" />
+          <rect x="29" y="6" width="2" height="28" fill="#fff7ea" />
+          <rect x="7" y="15" width="34" height="2" fill="#fff7ea" />
+          <rect x="7" y="25" width="34" height="2" fill="#fff7ea" />
+          {[[8, 7], [32, 17], [20, 27]].map(([x, y]) => (
+            <g key={`${x}-${y}`} fill="#f0a3b5">
+              <rect x={x} y={y} width="2" height="2" />
+              <rect x={x + 6} y={y} width="2" height="2" />
+              <rect x={x + 3} y={y + 3} width="2" height="2" />
+              <rect x={x} y={y + 6} width="2" height="2" />
+              <rect x={x + 6} y={y + 6} width="2" height="2" />
+            </g>
+          ))}
+          <rect x="20" y="7" width="6" height="2" fill="#f2c36b" />
+          <rect x="20" y="13" width="6" height="2" fill="#f2c36b" />
+          <rect x="20" y="7" width="2" height="8" fill="#f2c36b" />
+          <rect x="24" y="7" width="2" height="8" fill="#f2c36b" />
+        </svg>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <h3 className="font-display text-xl font-semibold">XO</h3>
+        <p className="text-sm text-ink-soft">Three in a row. A two-minute game for the sofa.</p>
+        {record ? <p className="mt-1.5 font-pixel text-sm text-rose-deep">{record}</p> : null}
+        <div className="mt-auto pt-3">
+          {activeHref ? (
+            <Link href={activeHref} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-rose px-4 py-2 text-sm font-bold text-white hover:bg-rose-deep">
+              <Play size={15} aria-hidden="true" /> Rejoin game
+            </Link>
+          ) : (
+            <button type="button" disabled={!canPlay || invited} onClick={onPlay} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-rose px-4 py-2 text-sm font-bold text-white hover:bg-rose-deep disabled:cursor-not-allowed disabled:opacity-60">
+              <Play size={15} aria-hidden="true" /> {invited ? "Invite sent" : "Play"}
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 function UnoCard({
   record,
   activeHref,

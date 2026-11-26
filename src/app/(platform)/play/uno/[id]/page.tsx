@@ -16,7 +16,7 @@ async function TableContent({ params }: { params: Promise<{ id: string }> }) {
   const [{ viewer, partner }, settings] = await Promise.all([getAppContext(), getUserSettings()]);
   const supabase = await createClient();
   const [{ data: match }, { data: hand }, scoreboard] = await Promise.all([
-    supabase.from("game_matches").select(MATCH_COLUMNS).eq("id", id).maybeSingle(),
+    supabase.from("game_matches").select(MATCH_COLUMNS).eq("id", id).eq("game", "uno").maybeSingle(),
     supabase.from("game_hands").select("cards").eq("match_id", id).eq("user_id", viewer.id).maybeSingle(),
     getScoreboard(),
   ]);
