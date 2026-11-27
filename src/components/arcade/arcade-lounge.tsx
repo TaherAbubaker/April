@@ -5,7 +5,7 @@ import { MiniCards } from "@/components/arcade/mini-cards";
 import { Crown, Play } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { asGameKey, gamePath, GAME_NAMES, useArcade, type GameKey } from "@/components/arcade/arcade-provider";
 import { SharedRoom } from "@/components/shared-room/shared-room";
 import { useRequests } from "@/components/requests/requests-provider";
@@ -189,12 +189,81 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
-            <XoCard
+            <GameCard
+              title="XO"
+              blurb="Three in a row. A two-minute game for the sofa."
+              bg="#3a2646"
+              art={XO_ART}
               record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
               activeHref={activeMatchId && activeGame === "xo" ? gamePath(activeMatchId, "xo") : null}
               invited={Boolean(invite) && inviteGame === "xo"}
               canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "xo")}
               onPlay={() => void deal("xo")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Rock Paper Scissors"
+              blurb="Best of three. Pick in secret, then show."
+              bg="#2b2142"
+              art={RPS_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "rps" ? gamePath(activeMatchId, "rps") : null}
+              invited={Boolean(invite) && inviteGame === "rps"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "rps")}
+              onPlay={() => void deal("rps")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="4 in a Row"
+              blurb="Drop discs, connect four. Sideways, up or diagonal."
+              bg="#241b36"
+              art={C4_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "c4" ? gamePath(activeMatchId, "c4") : null}
+              invited={Boolean(invite) && inviteGame === "c4"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "c4")}
+              onPlay={() => void deal("c4")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Dots and Boxes"
+              blurb="Close a box, go again. Big 6×6 board."
+              bg="#3a2646"
+              art={DAB_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "dab" ? gamePath(activeMatchId, "dab") : null}
+              invited={Boolean(invite) && inviteGame === "dab"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "dab")}
+              onPlay={() => void deal("dab")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Sea Battle"
+              blurb="Hide your fleet, then take turns firing."
+              bg="#14283d"
+              art={SB_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "sb" ? gamePath(activeMatchId, "sb") : null}
+              invited={Boolean(invite) && inviteGame === "sb"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "sb")}
+              onPlay={() => void deal("sb")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Guess the Person"
+              blurb="Pick someone in secret. Ask questions. Name them."
+              bg="#241b36"
+              art={GP_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "gp" ? gamePath(activeMatchId, "gp") : null}
+              invited={Boolean(invite) && inviteGame === "gp"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "gp")}
+              onPlay={() => void deal("gp")}
             />
           </li>
           <li>
@@ -220,35 +289,21 @@ function Score({ name, wins, lead }: { name: string; wins: number; lead: boolean
   );
 }
 
-/** A little cabinet poster for UNO: a fan of cards on a plum panel. */
-function XoCard({ record, activeHref, invited, canPlay, onPlay }: { record: string | null; activeHref: string | null; invited: boolean; canPlay: boolean; onPlay(): void }) {
+type CardProps = { record: string | null; activeHref: string | null; invited: boolean; canPlay: boolean; onPlay(): void };
+
+/** A cabinet card: pixel poster on the left, name, blurb and a Play button on the right. */
+function GameCard({ title, blurb, bg, art, record, activeHref, invited, canPlay, onPlay }: CardProps & { title: string; blurb: string; bg: string; art: ReactNode }) {
   return (
     <article className="flex h-full gap-4 rounded-xl border border-linen bg-paper/80 p-3.5 shadow-soft">
-      <div className="grid w-28 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#3a2646] sm:w-32" aria-hidden="true">
+      <div className="grid w-28 shrink-0 place-items-center overflow-hidden rounded-lg sm:w-32" style={{ background: bg }} aria-hidden="true">
         <svg viewBox="0 0 48 40" className="h-full w-full" shapeRendering="crispEdges">
-          <rect width="48" height="40" fill="#3a2646" />
-          <rect x="17" y="6" width="2" height="28" fill="#fff7ea" />
-          <rect x="29" y="6" width="2" height="28" fill="#fff7ea" />
-          <rect x="7" y="15" width="34" height="2" fill="#fff7ea" />
-          <rect x="7" y="25" width="34" height="2" fill="#fff7ea" />
-          {[[8, 7], [32, 17], [20, 27]].map(([x, y]) => (
-            <g key={`${x}-${y}`} fill="#f0a3b5">
-              <rect x={x} y={y} width="2" height="2" />
-              <rect x={x + 6} y={y} width="2" height="2" />
-              <rect x={x + 3} y={y + 3} width="2" height="2" />
-              <rect x={x} y={y + 6} width="2" height="2" />
-              <rect x={x + 6} y={y + 6} width="2" height="2" />
-            </g>
-          ))}
-          <rect x="20" y="7" width="6" height="2" fill="#f2c36b" />
-          <rect x="20" y="13" width="6" height="2" fill="#f2c36b" />
-          <rect x="20" y="7" width="2" height="8" fill="#f2c36b" />
-          <rect x="24" y="7" width="2" height="8" fill="#f2c36b" />
+          <rect width="48" height="40" fill={bg} />
+          {art}
         </svg>
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <h3 className="font-display text-xl font-semibold">XO</h3>
-        <p className="text-sm text-ink-soft">Three in a row. A two-minute game for the sofa.</p>
+        <h3 className="font-display text-xl font-semibold">{title}</h3>
+        <p className="text-sm text-ink-soft">{blurb}</p>
         {record ? <p className="mt-1.5 font-pixel text-sm text-rose-deep">{record}</p> : null}
         <div className="mt-auto pt-3">
           {activeHref ? (
@@ -265,6 +320,113 @@ function XoCard({ record, activeHref, invited, canPlay, onPlay }: { record: stri
     </article>
   );
 }
+
+const XO_ART = (
+  <>
+    <rect x="17" y="6" width="2" height="28" fill="#fff7ea" />
+    <rect x="29" y="6" width="2" height="28" fill="#fff7ea" />
+    <rect x="7" y="15" width="34" height="2" fill="#fff7ea" />
+    <rect x="7" y="25" width="34" height="2" fill="#fff7ea" />
+    {[[8, 7], [32, 17], [20, 27]].map(([x, y]) => (
+      <g key={`${x}-${y}`} fill="#f0a3b5">
+        <rect x={x} y={y} width="2" height="2" />
+        <rect x={x + 6} y={y} width="2" height="2" />
+        <rect x={x + 3} y={y + 3} width="2" height="2" />
+        <rect x={x} y={y + 6} width="2" height="2" />
+        <rect x={x + 6} y={y + 6} width="2" height="2" />
+      </g>
+    ))}
+    <rect x="20" y="7" width="6" height="2" fill="#f2c36b" />
+    <rect x="20" y="13" width="6" height="2" fill="#f2c36b" />
+    <rect x="20" y="7" width="2" height="8" fill="#f2c36b" />
+    <rect x="24" y="7" width="2" height="8" fill="#f2c36b" />
+  </>
+);
+
+const RPS_ART = (
+  <>
+    {/* rock, paper, scissors in three little tiles */}
+    <rect x="4" y="12" width="12" height="16" fill="#4a3a66" />
+    <rect x="7" y="16" width="6" height="8" fill="#9a8fb0" />
+    <rect x="8" y="15" width="4" height="1" fill="#b9afcc" />
+    <rect x="18" y="8" width="12" height="16" fill="#4a3a66" />
+    <rect x="20" y="10" width="8" height="12" fill="#fff7ea" />
+    <rect x="21" y="13" width="6" height="1" fill="#d8c9b0" />
+    <rect x="21" y="16" width="6" height="1" fill="#d8c9b0" />
+    <rect x="32" y="14" width="12" height="16" fill="#4a3a66" />
+    <rect x="35" y="16" width="2" height="8" fill="#f0a3b5" />
+    <rect x="39" y="16" width="2" height="8" fill="#f0a3b5" />
+    <rect x="36" y="24" width="4" height="3" fill="#f2c36b" />
+    <rect x="10" y="33" width="28" height="2" fill="#f2c36b" opacity="0.6" />
+  </>
+);
+
+const C4_ART = (
+  <>
+    <rect x="6" y="5" width="36" height="30" fill="#3d63a8" />
+    {Array.from({ length: 5 }, (_, r) =>
+      Array.from({ length: 6 }, (_, c) => {
+        const red = (r === 4 && (c === 1 || c === 3)) || (r === 3 && c === 2) || (r === 2 && c === 3);
+        const yel = (r === 4 && (c === 2 || c === 4)) || (r === 3 && c === 3);
+        return <rect key={`${r}-${c}`} x={8 + c * 6} y={7 + r * 6} width="4" height="4" fill={red ? "#e0645a" : yel ? "#f2d05b" : "#241b36"} />;
+      }),
+    )}
+    <rect x="4" y="35" width="4" height="3" fill="#2b4a82" />
+    <rect x="40" y="35" width="4" height="3" fill="#2b4a82" />
+  </>
+);
+
+const SB_ART = (
+  <>
+    <rect x="0" y="22" width="48" height="18" fill="#1f4d72" />
+    <rect x="0" y="22" width="48" height="2" fill="#4f8fb8" />
+    {[[4, 28], [14, 31], [30, 29], [38, 33]].map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="6" height="1" fill="#4f8fb8" />)}
+    <rect x="9" y="16" width="26" height="6" fill="#9aa7b8" />
+    <rect x="12" y="12" width="10" height="4" fill="#b9c4d2" />
+    <rect x="16" y="8" width="2" height="4" fill="#d8e0ea" />
+    <rect x="26" y="13" width="2" height="3" fill="#d8e0ea" />
+    <rect x="9" y="20" width="26" height="2" fill="#6e7a8c" />
+    <rect x="37" y="10" width="2" height="2" fill="#ff8a5c" />
+    <rect x="35" y="12" width="6" height="2" fill="#ff8a5c" opacity="0.7" />
+    <rect x="38" y="6" width="1" height="4" fill="#ffd76a" />
+    <rect x="6" y="6" width="3" height="3" fill="#ffffff" opacity="0.7" />
+  </>
+);
+
+const GP_ART = (
+  <>
+    {[[3, 6, "#f5d0b0", "#2a2230"], [18, 6, "#d9a37a", "#c8553d"], [33, 6, "#8d5a3b", "#e8c46a"], [3, 24, "#d9a37a", "#6b4428"], [18, 24, "#f5d0b0", "#b8b8c4"], [33, 24, "#8d5a3b", "#2a2230"]].map(([x, y, skin, hair], i) => (
+      <g key={i}>
+        <rect x={Number(x)} y={Number(y)} width="12" height="14" fill="#2b2142" />
+        <rect x={Number(x) + 2} y={Number(y) + 3} width="8" height="9" fill={String(skin)} />
+        <rect x={Number(x) + 2} y={Number(y) + 1} width="8" height="3" fill={String(hair)} />
+        <rect x={Number(x) + 4} y={Number(y) + 6} width="1" height="1" fill="#241b36" />
+        <rect x={Number(x) + 7} y={Number(y) + 6} width="1" height="1" fill="#241b36" />
+      </g>
+    ))}
+    <rect x="31" y="2" width="2" height="2" fill="#f2c36b" />
+    <rect x="30" y="3" width="4" height="1" fill="#f2c36b" />
+  </>
+);
+
+const DAB_ART = (
+  <>
+    {Array.from({ length: 4 }, (_, r) =>
+      Array.from({ length: 5 }, (_, c) => <rect key={`${r}-${c}`} x={6 + c * 8} y={5 + r * 8} width="3" height="3" fill="#fff7ea" />),
+    )}
+    <rect x="9" y="6" width="5" height="1" fill="#f0a3b5" />
+    <rect x="9" y="14" width="5" height="1" fill="#f0a3b5" />
+    <rect x="8" y="7" width="1" height="7" fill="#f0a3b5" />
+    <rect x="14" y="7" width="1" height="7" fill="#f0a3b5" />
+    <rect x="9" y="7" width="5" height="7" fill="#f0a3b5" opacity="0.35" />
+    <rect x="25" y="14" width="5" height="1" fill="#f2c36b" />
+    <rect x="25" y="22" width="5" height="1" fill="#f2c36b" />
+    <rect x="24" y="15" width="1" height="7" fill="#f2c36b" />
+    <rect x="30" y="15" width="1" height="7" fill="#f2c36b" />
+    <rect x="25" y="15" width="5" height="7" fill="#f2c36b" opacity="0.35" />
+    <rect x="33" y="30" width="5" height="1" fill="#fff7ea" />
+  </>
+);
 
 function UnoCard({
   record,

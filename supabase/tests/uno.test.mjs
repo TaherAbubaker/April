@@ -252,16 +252,15 @@ describe("Arcade: UNO (0010)", () => {
     assert.equal(board.streak.n, 1);
   });
 
-  it("giving up hands the point to the other player", async () => {
+  it("giving up ends the game with no winner and no point", async () => {
     const id = await newMatch();
     await h.rpc(a, "uno_resign", id);
     const m = await match(id);
-    assert.equal(m.status, "finished");
-    assert.equal(m.winner, b);
+    assert.equal(m.status, "abandoned");
+    assert.equal(m.winner, null);
     const board = await h.rpc(a, "game_scoreboard");
-    assert.equal(board.wins[b], 2);
-    assert.equal(board.streak.who, b);
-    assert.equal(board.streak.n, 2);
+    assert.equal(board.wins[b], 1);
+    assert.equal(board.wins[a], 1);
   });
 
   it("the draw pile reshuffles the discards when it runs out", async () => {

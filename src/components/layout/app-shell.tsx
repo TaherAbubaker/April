@@ -9,6 +9,7 @@ import {
 } from "@/components/navigation/nav-links";
 import { MotionPreference } from "@/components/navigation/motion-preference";
 import { ArcadeProvider } from "@/components/arcade/arcade-provider";
+import { GameChat } from "@/components/arcade/game-chat";
 import {
   ChromeOnly,
   MainFrame,
@@ -92,6 +93,7 @@ export function AppShell({
             partnerId={partner?.id ?? null}
           >
             <MainFrame>{children}</MainFrame>
+            {partner ? <GameChat roomId={viewer.roomId} me={{ id: viewer.id, name: viewer.displayName }} partner={{ id: partner.id, name: partner.displayName }} /> : null}
           </MusicProvider>
         </ArcadeProvider>
       </RequestsProvider>

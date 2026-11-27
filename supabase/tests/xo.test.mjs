@@ -80,13 +80,13 @@ describe("XO (0015)", () => {
     assert.equal(m.state.xp[b].got, 8);
   });
 
-  it("giving up hands the win to the other player", async () => {
+  it("giving up just ends the game: no winner, no point", async () => {
     const id = await newMatch();
     const m = await match(id);
     await h.rpc(m.turn, "xo_resign", id);
     const after = await match(id);
-    assert.equal(after.status, "finished");
-    assert.notEqual(after.winner, m.turn);
+    assert.equal(after.status, "abandoned");
+    assert.equal(after.winner, null);
   });
 
   it("UNO invites still work, and an XO match cannot be played with UNO rules", async () => {

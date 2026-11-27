@@ -2,6 +2,7 @@
 
 import { Gamepad2, Leaf, MessageCircle, Trophy } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { asGameKey, GAME_NAMES } from "@/components/arcade/arcade-provider";
 import { Card, CardTitle } from "@/components/ui/card";
 import { timeAgo } from "@/features/arcade/format";
 import { createClient } from "@/lib/supabase/client";
@@ -44,7 +45,7 @@ export function RecentCard({ roomId, meId, names }: Props) {
       const xpMap = (g.state as { xp?: Record<string, { got: number; night: number; cap: number }> } | null)?.xp;
       const x = g.winner ? xpMap?.[g.winner] : undefined;
       const who = g.winner === meId ? "You" : (names[g.winner ?? ""] ?? "Someone");
-      next.push({ key: `g-${g.id}`, at: g.finished_at, kind: "game", text: `${g.winner ? `${who} won at ${g.game === "xo" ? "XO" : "UNO"}` : "XO ended in a draw"}${x && x.got > 0 ? ` · +${x.got} XP (${x.night}/${x.cap})` : ""}` });
+      next.push({ key: `g-${g.id}`, at: g.finished_at, kind: "game", text: `${g.winner ? `${who} won at ${GAME_NAMES[asGameKey(g.game)]}` : `${GAME_NAMES[asGameKey(g.game)]} ended in a draw`}${x && x.got > 0 ? ` · +${x.got} XP (${x.night}/${x.cap})` : ""}` });
     }
     const last = (lamp.data as { last?: { closedAt: string; cards: number; xp: Record<string, { got: number }> } | null } | null)?.last;
     if (last) {

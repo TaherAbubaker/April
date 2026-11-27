@@ -146,7 +146,7 @@ export function XoTable({ me, partner, initialMatch, initialScoreboard, reduceMo
 
       <main className="flex flex-1 flex-col items-center justify-center gap-5 px-4 pb-6">
         <p role="status" className="min-h-7 text-center text-lg font-bold">
-          {match.status === "active" ? (myTurn ? `Your turn — you're ${myMark?.toUpperCase()}` : `${partner.displayName} is thinking…`) : abandoned ? "This game was closed." : draw ? "A draw!" : iWon ? "You win!" : `${partner.displayName} wins`}
+          {match.status === "active" ? (myTurn ? `Your turn — you're ${myMark?.toUpperCase()}` : `${partner.displayName} is thinking…`) : abandoned ? "Game ended. No points either way." : draw ? "A draw!" : iWon ? "You win!" : `${partner.displayName} wins`}
         </p>
         {error ? (
           <p role="alert" className="rounded-full bg-rose-deep/80 px-4 py-1 text-sm font-bold">
@@ -184,10 +184,10 @@ export function XoTable({ me, partner, initialMatch, initialScoreboard, reduceMo
           })}
         </div>
 
-        {finished && !abandoned ? (
+        {finished ? (
           <div className="flex flex-col items-center gap-3 text-center">
-            {myXp ? <p className="text-sm font-bold text-sun">{myXp.got > 0 ? `+${myXp.got} XP for your Home (${myXp.night}/${myXp.cap} tonight)` : "You are full of XP for tonight. Back tomorrow!"}</p> : null}
-            {!draw ? <p className="text-sm text-cream/75">+1 point for {iWon ? "you" : partner.displayName}</p> : <p className="text-sm text-cream/75">No point for a draw.</p>}
+            {myXp && !abandoned ? <p className="text-sm font-bold text-sun">{myXp.got > 0 ? `+${myXp.got} XP for your Home (${myXp.night}/${myXp.cap} tonight)` : "You are full of XP for tonight. Back tomorrow!"}</p> : null}
+            {abandoned ? null : !draw ? <p className="text-sm text-cream/75">+1 point for {iWon ? "you" : partner.displayName}</p> : <p className="text-sm text-cream/75">No point for a draw.</p>}
             <div className="flex gap-2">
               <button type="button" disabled={rematchSent} onClick={() => void rematch()} className="rounded-full bg-rose px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-deep disabled:opacity-60">
                 {rematchSent ? `Waiting for ${partner.displayName}…` : "Play again"}
@@ -203,14 +203,14 @@ export function XoTable({ me, partner, initialMatch, initialScoreboard, reduceMo
       {confirmGiveUp ? (
         <div className="absolute inset-0 z-10 grid place-items-center bg-black/60 px-6" role="dialog" aria-modal="true" aria-label="Give up?">
           <div className="w-full max-w-xs rounded-2xl bg-[#2b2142] p-5 text-center ring-1 ring-white/15">
-            <p className="font-display text-xl font-semibold">Give up this game?</p>
-            <p className="mt-1 text-sm text-cream/75">{partner.displayName} gets the point.</p>
+            <p className="font-display text-xl font-semibold">End this game?</p>
+            <p className="mt-1 text-sm text-cream/75">Nobody loses and nobody gets a point.</p>
             <div className="mt-4 flex justify-center gap-2">
               <button type="button" onClick={() => setConfirmGiveUp(false)} className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold hover:bg-white/20">
                 Keep playing
               </button>
               <button type="button" onClick={() => void giveUp()} className="rounded-full bg-rose px-4 py-2 text-sm font-bold text-white hover:bg-rose-deep">
-                Give up
+                End game
               </button>
             </div>
           </div>

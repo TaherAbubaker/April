@@ -53,3 +53,15 @@ Meet in the Middle and Real or Rumor. Tables `mim_games`, `mim_words`, `ror_game
 
 ## 0015_xo
 XO on the same match machinery as UNO. `game_matches.game` now allows 'xo'. `game_accept_invite` dispatches on the invite's `payload.game` ('uno' or 'xo'). `xo_create_match` (X always moves first, chosen at random), `xo_play(match, cell 0..8)` (server checks turn, range and empty square; detects the winning line or a draw), `xo_resign`, `xo_finish` (winner 28 XP, loser 8; a draw is +8 each and no scoreboard point), all inside the nightly allowance via `grant_game_xp`. Public state: `{ board, marks, lines, last, xp }`. Wins count on the shared scoreboard like UNO.
+
+## 0016_classics
+Rock Paper Scissors, 4 in a Row and Dots and Boxes on the shared match machinery. `game_matches.game` allows 'rps', 'c4', 'dab'. `game_create_match` builds the opening state; `game_accept_invite` dispatches uno / xo / the rest (unknown games raise `unknown_game`). `game_resign(match)` works for xo/rps/c4/dab (the other player wins). Same XP as XO through `game_finish` (winner 28, loser 8, draw 8 each, inside the nightly allowance); wins count on the shared scoreboard, draws give no point.
+- RPS: best of three (first to two round wins). `rps_pick(match, 'r'|'p'|'s')`; picks live in `rps_picks` (no client grants) and `state.locked` only shows who has picked. Draws replay the round; `state.rounds` keeps the revealed history.
+- 4 in a Row: 7x6 board, `state.board` is 42 chars top row first; `c4_drop(match, col 0..6)` applies gravity, detects four in any direction (`state.lines`) or a full board draw.
+- Dots and Boxes: 5x5 dots, 4x4 boxes. `state.edges` 40 chars (0-19 horizontal, 4 per row x 5 rows; 20-39 vertical, 5 per row x 4 rows) holding the mark of whoever drew each line; `state.boxes` 16 chars. `dab_line(match, edge 0..39)`: closing a box scores it and moves again; most boxes wins, 8-8 is a draw.
+
+## 0017_sea_battle_guess
+- **Giving up** (`game_resign`, `xo_resign`, `uno_resign` via `game_close`): the match becomes `abandoned` with no winner: no scoreboard point and no XP for either player.
+- **Dots and Boxes** is now 6x6 boxes (84 lines); `state.n` carries the size, `dab_line` reads it, so an old 4x4 match still plays.
+- **Sea Battle** (`sb`): `sb_ready(match, ships)` stores the fleet in `sb_fleets` (no client access, validated by `sb_fleet_ok`: 5-4-3-3-2, straight, no overlap); `sb_mine` returns your own; `sb_fire(match, cell)` alternates turns, `state.shots` per shooter ('.', 'm', 'h'), `state.sunk` per shooter; fleets revealed when it ends.
+- **Guess the Person** (`gp`): 24 people (`gp_chars` traits mirror `src/features/guess/roster.ts`, kept in step by a test). `gp_pick` (secret in `gp_secrets`), `gp_mine`, `gp_ask(trait)` (server answers), `gp_ask_custom(text)` + `gp_answer(yes)`, `gp_guess(person)` (right wins, wrong loses). Same XP as XO.

@@ -12,6 +12,8 @@ interface Props {
   partner: { id: string; name: string } | null;
   initialMessages: ChatMessage[];
   initialPartnerReadAt: string | null;
+  /** "panel" fills its parent (used for the chat inside a game). */
+  variant?: "page" | "panel";
 }
 
 const POLL_MS = 4000;
@@ -21,7 +23,7 @@ function timeLabel(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-export function ChatView({ roomId, me, partner, initialMessages, initialPartnerReadAt }: Props) {
+export function ChatView({ roomId, me, partner, initialMessages, initialPartnerReadAt, variant = "page" }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [partnerReadAt, setPartnerReadAt] = useState<string | null>(initialPartnerReadAt);
@@ -145,7 +147,7 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
   const seen = !!(lastMine && partnerReadAt && partnerReadAt >= lastMine.createdAt);
 
   return (
-    <div className="flex h-[calc(100dvh-15rem)] min-h-[22rem] max-w-3xl flex-col overflow-hidden rounded-xl border border-linen-deep bg-paper shadow-soft">
+    <div className={variant === "panel" ? "flex h-full min-h-0 flex-col overflow-hidden bg-paper" : "flex h-[calc(100dvh-15rem)] min-h-[22rem] max-w-3xl flex-col overflow-hidden rounded-xl border border-linen-deep bg-paper shadow-soft"}>
       <div
         ref={listRef}
         onScroll={(e) => {

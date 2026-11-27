@@ -1,0 +1,364 @@
+"use client";
+
+import { motion } from "framer-motion";
+import { ArrowLeft, Flag, Hand, Mountain, Scissors } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { GuessBody } from "@/components/arcade/guess-body";
+import { SeaBody } from "@/components/arcade/sea-body";
+import { useRequests } from "@/components/requests/requests-provider";
+import { EMPTY_SCOREBOARD, MATCH_COLUMNS, type Scoreboard } from "@/features/arcade/uno";
+import { classicErrorText, type C4State, type ClassicGame, type ClassicMatchRow, type DabState, type GpState, type RpsState, type SbState } from "@/features/arcade/classics";
+import type { Person } from "@/features/room/types";
+import { createClient } from "@/lib/supabase/client";
+
+interface Props<S> {
+  game: ClassicGame;
+  me: Person;
+  partner: Person;
+  initialMatch: ClassicMatchRow<S>;
+  initialScoreboard: Scoreboard;
+  reduceMotion: boolean;
+}
+
+const TITLES: Record<ClassicGame, string> = { rps: "Rock Paper Scissors", c4: "4 in a Row", dab: "Dots and Boxes", sb: "Sea Battle", gp: "Guess the Person" };
+const BACKDROP: Record<ClassicGame, string> = {
+  rps: "radial-gradient(ellipse at 50% 45%, #4a3a66 0%, #241b36 70%)",
+  c4: "radial-gradient(ellipse at 50% 45%, #2f4a80 0%, #1b1a33 70%)",
+  dab: "radial-gradient(ellipse at 50% 45%, #5a3a58 0%, #241b36 70%)",
+  sb: "radial-gradient(ellipse at 50% 40%, #24506e 0%, #121f33 75%)",
+  gp: "radial-gradient(ellipse at 50% 40%, #4a3a66 0%, #241b36 75%)",
+};
+
+/** Everything the three classics share: polling, the header, give up, the result card, rematch. */
+export function ClassicTable<S extends { xp?: Record<string, { got: number; night: number; cap: number }> }>({ game, me, partner, initialMatch, initialScoreboard, reduceMotion }: Props<S>) {
+  const supabase = useMemo(() => createClient(), []);
+  const { send } = useRequests();
+  const [match, setMatch] = useState(initialMatch);
+  const [board, setBoard] = useState(initialScoreboard ?? EMPTY_SCOREBOARD);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmGiveUp, setConfirmGiveUp] = useState(false);
+  const [rematchSent, setRematchSent] = useState(false);
+  const seqRef = useRef(initialMatch.seq);
+
+  const refresh = useCallback(async () => {
+    const { data } = await supabase.from("game_matches").select(MATCH_COLUMNS).eq("id", initialMatch.id).maybeSingle();
+    const m = data as unknown as ClassicMatchRow<S> | null;
+    if (m && m.seq >= seqRef.current) {
+      seqRef.current = m.seq;
+      setMatch(m);
+    }
+  }, [supabase, initialMatch.id]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`april-game:${initialMatch.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "game_matches", filter: `id=eq.${initialMatch.id}` }, () => void refresh())
+      .subscribe();
+    const poll = setInterval(() => void refresh(), 2000);
+    return () => {
+      clearInterval(poll);
+      void supabase.removeChannel(channel);
+    };
+  }, [supabase, initialMatch.id, refresh]);
+
+  const finished = match.status !== "active";
+  useEffect(() => {
+    if (!finished) return;
+    void supabase.rpc("game_scoreboard").then(({ data }) => data && setBoard(data as Scoreboard));
+  }, [finished, supabase]);
+
+  /** Run one move (an RPC), show any refusal in words, then pull the new state. */
+  const act = async (fn: string, args: Record<string, unknown>) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.rpc(fn, { p_match: match.id, ...args });
+    if (e) setError(classicErrorText(e.message));
+    await refresh();
+    setBusy(false);
+  };
+
+  const giveUp = async () => {
+    setConfirmGiveUp(false);
+    const { error: e } = await supabase.rpc("game_resign", { p_match: match.id });
+    if (e) setError(classicErrorText(e.message));
+    await refresh();
+  };
+
+  const rematch = async () => {
+    setRematchSent(true);
+    const e = await send("game_invite", { game });
+    if (e) {
+      setRematchSent(false);
+      setError(e);
+    }
+  };
+
+  const st = match.state as unknown as S;
+  const myTurn = match.status === "active" && match.turn === me.id;
+  const iWon = match.winner === me.id;
+  const draw = finished && match.winner === null && match.status === "finished";
+  const abandoned = match.status === "abandoned";
+  const myXp = st.xp?.[me.id];
+  const myWins = board.wins[me.id] ?? 0;
+  const theirWins = board.wins[partner.id] ?? 0;
+
+  let body: ReactNode;
+  let status: string;
+  if (game === "rps") {
+    const s = st as unknown as RpsState;
+    const iPicked = Boolean(s.locked?.[me.id]);
+    const theyPicked = Boolean(s.locked?.[partner.id]);
+    status = match.status === "active" ? (iPicked ? `Waiting for ${partner.displayName}…` : theyPicked ? `${partner.displayName} has picked. Your turn!` : "Pick one. They can't see it.") : null as unknown as string;
+    body = <RpsBoard s={s} me={me} partner={partner} active={match.status === "active"} iPicked={iPicked} busy={busy} onPick={(p) => void act("rps_pick", { p_pick: p })} reduceMotion={reduceMotion} />;
+  } else if (game === "c4") {
+    const s = st as unknown as C4State;
+    status = match.status === "active" ? (myTurn ? `Your turn — you're ${s.marks[me.id] === "r" ? "red" : "yellow"}` : `${partner.displayName} is thinking…`) : null as unknown as string;
+    body = <C4Board s={s} me={me} canPlay={myTurn && !busy} onDrop={(c) => void act("c4_drop", { p_col: c })} reduceMotion={reduceMotion} />;
+  } else if (game === "sb") {
+    const s = st as unknown as SbState;
+    status = match.status === "active" ? (s.phase === "place" ? (s.ready?.[me.id] ? `Waiting for ${partner.displayName}…` : "Hide your fleet") : myTurn ? "Your shot. Pick a square." : `${partner.displayName} is aiming…`) : null as unknown as string;
+    body = <SeaBody match={match as unknown as ClassicMatchRow<SbState>} me={me} partner={partner} busy={busy} act={act} supabase={supabase} reduceMotion={reduceMotion} />;
+  } else if (game === "gp") {
+    const s = st as unknown as GpState;
+    status = match.status === "active" ? (s.phase === "pick" ? (s.picked?.[me.id] ? `Waiting for ${partner.displayName}…` : "Choose your person") : s.pending ? (myTurn ? `${partner.displayName} asked you something` : `${partner.displayName} is answering…`) : myTurn ? "Your turn" : `${partner.displayName} is thinking…`) : null as unknown as string;
+    body = <GuessBody match={match as unknown as ClassicMatchRow<GpState>} me={me} partner={partner} busy={busy} act={act} supabase={supabase} reduceMotion={reduceMotion} />;
+  } else {
+    const s = st as unknown as DabState;
+    status = match.status === "active" ? (myTurn ? `Your turn — you're ${s.marks[me.id] === "a" ? "rose" : "gold"}` : `${partner.displayName} is thinking…`) : null as unknown as string;
+    body = <DabBoard s={s} me={me} partner={partner} canPlay={myTurn && !busy} onLine={(e) => void act("dab_line", { p_edge: e })} reduceMotion={reduceMotion} />;
+  }
+  if (match.status !== "active") status = abandoned ? "Game ended. No points either way." : draw ? "A draw!" : iWon ? "You win!" : `${partner.displayName} wins`;
+
+  return (
+    <div className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#241b36] text-cream" style={{ backgroundImage: BACKDROP[game] }}>
+      <header className="flex items-center gap-2 px-3 py-2">
+        <Link href="/play" aria-label="Leave to the Arcade" className="grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/20">
+          <ArrowLeft className="size-5" />
+        </Link>
+        <div className="flex-1 text-center">
+          <p className="font-display text-lg font-semibold leading-none">{TITLES[game]}</p>
+          <p className="mt-0.5 text-xs text-cream/70">
+            {me.displayName} {myWins} – {theirWins} {partner.displayName}
+          </p>
+        </div>
+        {match.status === "active" ? (
+          <button type="button" onClick={() => setConfirmGiveUp(true)} aria-label="Give up" className="grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/20">
+            <Flag className="size-5" />
+          </button>
+        ) : (
+          <span className="size-10" />
+        )}
+      </header>
+
+      <main className="flex flex-1 flex-col items-center overflow-y-auto px-4 pb-6">
+        <div className="my-auto flex w-full flex-col items-center gap-4">
+        <p role="status" className="min-h-7 text-center text-lg font-bold">
+          {status}
+        </p>
+        {error ? (
+          <p role="alert" className="rounded-full bg-rose-deep/80 px-4 py-1 text-sm font-bold">
+            {error}
+          </p>
+        ) : null}
+
+        {body}
+
+        {finished ? (
+          <div className="flex flex-col items-center gap-3 text-center">
+            {myXp && !abandoned ? <p className="text-sm font-bold text-sun">{myXp.got > 0 ? `+${myXp.got} XP for your Home (${myXp.night}/${myXp.cap} tonight)` : "You are full of XP for tonight. Back tomorrow!"}</p> : null}
+            {abandoned ? null : !draw ? <p className="text-sm text-cream/75">+1 point for {iWon ? "you" : partner.displayName}</p> : <p className="text-sm text-cream/75">No point for a draw.</p>}
+            <div className="flex gap-2">
+              <button type="button" disabled={rematchSent} onClick={() => void rematch()} className="rounded-full bg-rose px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-deep disabled:opacity-60">
+                {rematchSent ? `Waiting for ${partner.displayName}…` : "Play again"}
+              </button>
+              <Link href="/play" className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-bold hover:bg-white/20">
+                Back to the Arcade
+              </Link>
+            </div>
+          </div>
+        ) : null}
+        </div>
+      </main>
+
+      {confirmGiveUp ? (
+        <div className="absolute inset-0 z-10 grid place-items-center bg-black/60 px-6" role="dialog" aria-modal="true" aria-label="Give up?">
+          <div className="w-full max-w-xs rounded-2xl bg-[#2b2142] p-5 text-center ring-1 ring-white/15">
+            <p className="font-display text-xl font-semibold">End this game?</p>
+            <p className="mt-1 text-sm text-cream/75">Nobody loses and nobody gets a point.</p>
+            <div className="mt-4 flex justify-center gap-2">
+              <button type="button" onClick={() => setConfirmGiveUp(false)} className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold hover:bg-white/20">
+                Keep playing
+              </button>
+              <button type="button" onClick={() => void giveUp()} className="rounded-full bg-rose px-4 py-2 text-sm font-bold text-white hover:bg-rose-deep">
+                End game
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* ---------- Rock Paper Scissors ---------- */
+
+const PICKS = [
+  { key: "r" as const, label: "Rock", Icon: Mountain },
+  { key: "p" as const, label: "Paper", Icon: Hand },
+  { key: "s" as const, label: "Scissors", Icon: Scissors },
+];
+
+function PickIcon({ pick, className }: { pick: "r" | "p" | "s"; className?: string }) {
+  const Icon = PICKS.find((p) => p.key === pick)?.Icon ?? Mountain;
+  return <Icon className={className} aria-hidden="true" />;
+}
+
+function RpsBoard({ s, me, partner, active, iPicked, busy, onPick, reduceMotion }: { s: RpsState; me: Person; partner: Person; active: boolean; iPicked: boolean; busy: boolean; onPick(p: "r" | "p" | "s"): void; reduceMotion: boolean }) {
+  const last = s.rounds[s.rounds.length - 1];
+  return (
+    <div className="flex w-full max-w-md flex-col items-center gap-5">
+      <div className="flex items-center gap-6 text-center">
+        {[me, partner].map((p) => (
+          <div key={p.id}>
+            <p className="text-sm font-bold text-cream/75">{p.displayName}</p>
+            <p className="flex justify-center gap-1.5 pt-1" aria-label={`${s.score[p.id] ?? 0} of 2 rounds`}>
+              {[0, 1].map((i) => (
+                <span key={i} className={`size-4 rounded-sm ${i < (s.score[p.id] ?? 0) ? "bg-sun" : "bg-white/15"}`} />
+              ))}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {last ? (
+        <motion.div key={s.rounds.length} initial={reduceMotion ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex w-full items-center justify-center gap-4 rounded-2xl bg-[#2b2142] px-4 py-4 ring-1 ring-white/10" aria-label="Last round">
+          <div className="grid place-items-center gap-1">
+            <PickIcon pick={last.picks[me.id]} className="size-12 text-rose" />
+            <span className="text-xs text-cream/70">You</span>
+          </div>
+          <span className="text-sm font-bold text-cream/60">{last.winner === null ? "draw — go again" : last.winner === me.id ? "you took it" : `${partner.displayName} took it`}</span>
+          <div className="grid place-items-center gap-1">
+            <PickIcon pick={last.picks[partner.id]} className="size-12 text-sun" />
+            <span className="text-xs text-cream/70">{partner.displayName}</span>
+          </div>
+        </motion.div>
+      ) : null}
+
+      {active ? (
+        <div className="grid w-full grid-cols-3 gap-3" role="group" aria-label="Your pick">
+          {PICKS.map(({ key, label, Icon }) => (
+            <button key={key} type="button" disabled={iPicked || busy} onClick={() => onPick(key)} className="grid place-items-center gap-1.5 rounded-2xl bg-[#3a2c55] py-5 font-bold ring-1 ring-white/10 transition hover:bg-[#4a3870] disabled:cursor-default disabled:opacity-50">
+              <Icon className="size-9" aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* ---------- 4 in a Row ---------- */
+
+const DISC = { r: "#e0645a", y: "#f2d05b" } as const;
+
+function C4Board({ s, me, canPlay, onDrop, reduceMotion }: { s: C4State; me: Person; canPlay: boolean; onDrop(c: number): void; reduceMotion: boolean }) {
+  const win = new Set(s.lines ?? []);
+  const mine = s.marks[me.id];
+  return (
+    <div className="grid w-full max-w-[min(26rem,60vh*1.1666)] shrink-0 grid-cols-7 gap-1.5 rounded-2xl bg-[#3d63a8] p-2 ring-2 ring-[#2b4a82]" role="grid" aria-label="4 in a Row board">
+      {Array.from({ length: 42 }, (_, i) => {
+        const col = i % 7;
+        const c = s.board[i] as "." | "r" | "y";
+        const full = s.board[col] !== ".";
+        return (
+          <button
+            key={i}
+            type="button"
+            role="gridcell"
+            disabled={!canPlay || full}
+            onClick={() => onDrop(col)}
+            aria-label={`Column ${col + 1}, row ${Math.floor(i / 7) + 1}${c === "." ? ", empty" : c === "r" ? ", red" : ", yellow"}`}
+            className={`group relative grid aspect-square place-items-center rounded-full bg-[#1b1a33] ${canPlay && !full ? "cursor-pointer" : "cursor-default"}`}
+          >
+            {c !== "." ? (
+              <motion.span
+                initial={reduceMotion ? false : { y: -120, opacity: 0.4 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 300, damping: 22 }}
+                className={`size-[86%] rounded-full ${win.has(i) ? "ring-4 ring-white shadow-[0_0_10px_rgba(255,255,255,0.8)]" : ""}`}
+                style={{ background: DISC[c] }}
+              />
+            ) : canPlay && !full && mine ? (
+              <span className="size-[86%] rounded-full opacity-0 transition-opacity group-hover:opacity-30" style={{ background: DISC[mine] }} />
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- Dots and Boxes ---------- */
+
+const MARK_COLOR = { a: "#f0a3b5", b: "#f2c36b" } as const;
+const CELL = 56;
+const PAD = 20;
+
+function DabBoard({ s, me, partner, canPlay, onLine, reduceMotion }: { s: DabState; me: Person; partner: Person; canPlay: boolean; onLine(e: number): void; reduceMotion: boolean }) {
+  const n = s.n ?? 4;
+  const h = n * (n + 1);
+  const size = PAD * 2 + CELL * n;
+  const lastEdge = s.last?.edge;
+  const edgeRect = (i: number) => {
+    if (i < h) {
+      const r = Math.floor(i / n);
+      const c = i % n;
+      return { x: PAD + c * CELL + 7, y: PAD + r * CELL - 4, w: CELL - 14, h: 8 };
+    }
+    const j = i - h;
+    const r = Math.floor(j / (n + 1));
+    const c = j % (n + 1);
+    return { x: PAD + c * CELL - 4, y: PAD + r * CELL + 7, w: 8, h: CELL - 14 };
+  };
+  return (
+    <div className="flex w-full max-w-[min(42rem,76vh)] shrink-0 flex-col items-center gap-3">
+      <div className="flex gap-6 text-sm font-bold">
+        {[me, partner].map((p) => (
+          <span key={p.id} className="flex items-center gap-1.5">
+            <span className="size-3 rounded-sm" style={{ background: MARK_COLOR[s.marks[p.id]] }} />
+            {p.displayName} {s.score[p.id] ?? 0}
+          </span>
+        ))}
+      </div>
+      <svg viewBox={`0 0 ${size} ${size}`} className="w-full rounded-3xl bg-[#3a2c55] ring-1 ring-white/10" role="group" aria-label="Dots and Boxes board">
+        {Array.from({ length: n * n }, (_, i) => {
+          const o = s.boxes[i];
+          if (o === ".") return null;
+          const mark = o as "a" | "b";
+          return <motion.rect key={i} initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 0.45 }} x={PAD + (i % n) * CELL + 8} y={PAD + Math.floor(i / n) * CELL + 8} width={CELL - 16} height={CELL - 16} fill={MARK_COLOR[mark]} />;
+        })}
+        {Array.from({ length: 2 * h }, (_, i) => {
+          const owner = s.edges[i];
+          const taken = owner !== ".";
+          const { x, y, w, h: hh } = edgeRect(i);
+          const open = canPlay && !taken;
+          return (
+            <g key={i}>
+              <rect x={x} y={y} width={w} height={hh} rx="3" fill={taken ? (MARK_COLOR[owner as "a" | "b"] ?? "#fff7ea") : "#ffffff"} opacity={taken ? (lastEdge === i ? 1 : 0.85) : 0.1} />
+              {open ? (
+                <rect role="button" tabIndex={0} aria-label={`Draw line ${i + 1}`} x={x - 7} y={y - 7} width={w + 14} height={hh + 14} fill="transparent" className="cursor-pointer hover:fill-white/25" onClick={() => onLine(i)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onLine(i)} />
+              ) : null}
+            </g>
+          );
+        })}
+        {Array.from({ length: (n + 1) * (n + 1) }, (_, i) => (
+          <rect key={i} x={PAD + (i % (n + 1)) * CELL - 4} y={PAD + Math.floor(i / (n + 1)) * CELL - 4} width="8" height="8" fill="#fff7ea" />
+        ))}
+      </svg>
+    </div>
+  );
+}

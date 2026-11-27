@@ -382,14 +382,14 @@ export function UnoTable({ me, partner, initialMatch, initialHand, initialScoreb
       {confirmGiveUp ? (
         <div className="absolute inset-0 z-10 grid place-items-center bg-black/60" role="dialog" aria-label="Give up">
           <div className="max-w-xs rounded-2xl bg-[#2b2142] p-5 text-center">
-            <p className="font-display text-lg font-semibold">Give up this game?</p>
-            <p className="mt-1 text-sm text-cream/70">{partner.displayName} gets the point.</p>
+            <p className="font-display text-lg font-semibold">End this game?</p>
+            <p className="mt-1 text-sm text-cream/70">Nobody loses and nobody gets a point.</p>
             <div className="mt-4 flex justify-center gap-3">
               <button type="button" onClick={() => setConfirmGiveUp(false)} className="rounded-full bg-white/15 px-4 py-2 text-sm font-bold">
                 Keep playing
               </button>
               <button type="button" onClick={() => { setConfirmGiveUp(false); void act("uno_resign", { p_match: match.id }); }} className="rounded-full bg-rose px-4 py-2 text-sm font-bold text-white">
-                Give up
+                End game
               </button>
             </div>
           </div>
@@ -406,7 +406,7 @@ export function UnoTable({ me, partner, initialMatch, initialHand, initialScoreb
                 ))
               : null}
             <p className="font-display text-3xl font-semibold">
-              {match.status === "abandoned" || !match.winner ? "Game closed" : iWon ? "You won!" : `${partner.displayName} won`}
+              {match.status === "abandoned" || !match.winner ? "Game ended. No points" : iWon ? "You won!" : `${partner.displayName} won`}
             </p>
             {match.winner ? <p className="mt-1 text-sm text-cream/80">+1 point to {names[match.winner]}</p> : null}
             {st.xp?.[me.id] ? (
