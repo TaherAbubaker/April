@@ -243,6 +243,20 @@ const deskSetup: SpriteDef = {
   },
 };
 
+const DIGITS: Record<string, readonly string[]> = {
+  "0": ["111", "101", "101", "101", "111"],
+  "1": ["010", "110", "010", "010", "111"],
+  "2": ["111", "001", "111", "100", "111"],
+  "3": ["111", "001", "111", "001", "111"],
+  "4": ["101", "101", "111", "001", "001"],
+  "5": ["111", "100", "111", "001", "111"],
+  "6": ["111", "100", "111", "101", "111"],
+  "7": ["111", "001", "010", "010", "010"],
+  "8": ["111", "101", "111", "101", "111"],
+  "9": ["111", "101", "111", "001", "111"],
+};
+
+/** The wall calendar shows today's date, drawn when the room opens. */
 const calendar: SpriteDef = {
   width: 18,
   height: 22,
@@ -252,11 +266,16 @@ const calendar: SpriteDef = {
     rect(ctx, C.rose, 1, 1, 16, 5);
     rect(ctx, C.plumDeep, 4, 0, 2, 3);
     rect(ctx, C.plumDeep, 12, 0, 2, 3);
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 3; col++) rect(ctx, C.linenDeep, 3 + col * 5, 9 + row * 4, 3, 2);
+    const text = String(new Date().getDate());
+    const w = text.length * 7 - 1; // 3px digits scaled x2, 1px gap
+    let x = Math.floor((18 - w) / 2);
+    for (const ch of text) {
+      DIGITS[ch].forEach((row, dy) => {
+        for (let dx = 0; dx < 3; dx++) if (row[dx] === "1") rect(ctx, C.plumDeep, x + dx * 2, 9 + dy * 2, 2, 2);
+      });
+      x += 7;
     }
-    rect(ctx, C.rose, 8, 13, 3, 2);
-    rect(ctx, C.blossom, 9, 12, 1, 1);
+    rect(ctx, C.rose, 3, 19, 12, 1);
   },
 };
 

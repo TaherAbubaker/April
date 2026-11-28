@@ -52,9 +52,9 @@ export const INTERACTIONS: Record<RoomInteraction, InteractionDef> = {
   },
   calendar: {
     label: "Calendar",
-    hint: "Important dates",
-    action: { kind: "soon", arrives: "Important dates and challenges are on the way." },
-    ready: false,
+    hint: "Our important dates",
+    action: { kind: "route", href: "/calendar" },
+    ready: true,
   },
   arcade: { label: "Arcade machine", hint: "Step into the Arcade", action: { kind: "route", href: "/play" }, ready: true },
   door: { label: "Door", hint: "Back to your room", action: { kind: "route", href: "/home" }, ready: true },

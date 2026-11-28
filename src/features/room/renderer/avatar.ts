@@ -236,6 +236,7 @@ interface Pose {
 
 function standing(ctx: Ctx, cfg: AvatarConfig, p: Pose) {
   const t = p.bob; // upper-body offset (0 or -1)
+  hairBack(ctx, cfg, t); // long hair hangs behind the body, like real hair
   rect(ctx, C.pants, 4, 15, 6, 1); // hips, hides the gap when the torso bobs
   rect(ctx, C.pants, 4, 16, 3, 4 - p.legA);
   rect(ctx, C.shoe, 4, 20 - p.legA, 3, 2);
@@ -261,7 +262,7 @@ function standing(ctx: Ctx, cfg: AvatarConfig, p: Pose) {
     rect(ctx, cfg.shirt, 11 - p.armSwing, 10 + t, 2, 3);
     rect(ctx, cfg.skin, 11 - p.armSwing, 13 + t, 2, 2);
   }
-  head(ctx, cfg, t, { happy: p.happy, talk: p.talk });
+  head(ctx, cfg, t, { happy: p.happy, talk: p.talk, skipBack: true });
 }
 
 export function paintAvatar(ctx: Ctx, cfg: AvatarConfig, frame: AvatarFrame): void {

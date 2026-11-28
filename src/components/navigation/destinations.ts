@@ -1,4 +1,4 @@
-import { BookHeart, Gamepad2, House, MessageCircle, Palette, Trophy, type LucideIcon } from "lucide-react";
+import { BookHeart, CalendarHeart, Gamepad2, House, MessageCircle, Palette, Trophy, type LucideIcon } from "lucide-react";
 
 export interface Destination {
   href: string;
@@ -6,11 +6,12 @@ export interface Destination {
   icon: LucideIcon;
 }
 
-/** The six main destinations, in navigation order. */
+/** The main destinations, in navigation order. */
 export const DESTINATIONS: readonly Destination[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/play", label: "Play", icon: Gamepad2 },
   { href: "/chat", label: "Chat", icon: MessageCircle },
+  { href: "/calendar", label: "Calendar", icon: CalendarHeart },
   { href: "/studio", label: "Studio", icon: Palette },
   { href: "/progress", label: "Progress", icon: Trophy },
   { href: "/memories", label: "Memories", icon: BookHeart },

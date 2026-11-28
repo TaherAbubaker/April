@@ -41,7 +41,7 @@ export function SidebarLinks() {
 export function BottomNavLinks() {
   const isActive = useActive();
   return (
-    <ul className="grid grid-cols-6">
+    <ul className="grid grid-cols-7">
       {DESTINATIONS.map(({ href, label, icon: Icon }) => {
         const active = isActive(href);
         return (
@@ -50,7 +50,7 @@ export function BottomNavLinks() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex flex-col items-center gap-0.5 px-1 py-2 text-[0.68rem] font-bold",
+                "relative flex flex-col items-center gap-0.5 px-1 py-2 text-[0.62rem] font-bold",
                 active ? "text-rose-deep" : "text-ink-faint",
               )}
             >

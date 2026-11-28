@@ -122,13 +122,13 @@ export function isEmoteKey(v: unknown): v is EmoteKey {
 }
 
 /** Runs of same-coloured pixels, for drawing a glyph as compact SVG rects. */
-export function glyphRects(glyph: readonly string[]): Array<{ x: number; y: number; w: number; color: string }> {
+export function glyphRects(glyph: readonly string[], palette: Record<string, string> = EMOTE_COLORS): Array<{ x: number; y: number; w: number; color: string }> {
   const out: Array<{ x: number; y: number; w: number; color: string }> = [];
   glyph.forEach((row, y) => {
     let x = 0;
     while (x < row.length) {
       const ch = row[x];
-      const color = EMOTE_COLORS[ch];
+      const color = palette[ch];
       if (!color) {
         x += 1;
         continue;

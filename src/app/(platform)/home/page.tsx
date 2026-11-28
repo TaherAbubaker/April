@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import Link from "next/link";
 import { Gamepad2, MessageCircle, Palette } from "lucide-react";
+import { ComingUpCard } from "@/components/calendar/coming-up-card";
 import { RecentCard } from "@/components/home/recent-card";
+import { getCalendarEvents } from "@/features/calendar/server";
 import { SharedRoom } from "@/components/shared-room/shared-room";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -22,7 +24,7 @@ const JUMP_IN = [
 
 async function HomeContent() {
   const [{ viewer, partner }, settings] = await Promise.all([getAppContext(), getUserSettings()]);
-  const room = await getRoomState(viewer.roomId);
+  const [room, calendar] = await Promise.all([getRoomState(viewer.roomId), getCalendarEvents(viewer.roomId)]);
   const progress = roomProgress(room.xp);
   const names: Record<string, string> = { [viewer.id]: viewer.displayName, ...(partner ? { [partner.id]: partner.displayName } : {}) };
 
@@ -58,6 +60,13 @@ async function HomeContent() {
           <CardTitle>Your room</CardTitle>
           <div className="mt-3">
             <RoomLevelMeter progress={progress} />
+          </div>
+        </Card>
+
+        <Card>
+          <CardTitle>Coming up</CardTitle>
+          <div className="mt-3">
+            <ComingUpCard events={calendar} />
           </div>
         </Card>
 
