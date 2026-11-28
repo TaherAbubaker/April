@@ -79,11 +79,22 @@ export interface RoomState {
   furniture: PlacedItem[];
 }
 
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
+export const HAIR_STYLES = ["short", "long", "curly", "curlyLong"] as const;
+export const BEARDS = ["none", "stubble", "full"] as const;
+export const OUTFITS = ["tee", "stripes", "cardigan", "hoodie", "pajamas", "dressy", "knit"] as const;
+export const ACCESSORIES = ["none", "glasses", "flower", "scarf", "beanie", "crown", "shades"] as const;
+
 export const avatarConfigSchema = z.object({
-  skin: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#F2C9A0"),
-  hairStyle: z.enum(["short", "long"]).default("short"),
-  hair: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3A2A22"),
-  shirt: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#7FB7D9"),
+  skin: hex.default("#F2C9A0"),
+  hairStyle: z.enum(HAIR_STYLES).default("short"),
+  hair: hex.default("#3A2A22"),
+  shirt: hex.default("#7FB7D9"),
+  beard: z.enum(BEARDS).default("none"),
+  mustache: z.boolean().default(false),
+  outfit: z.enum(OUTFITS).default("tee"),
+  accessory: z.enum(ACCESSORIES).default("none"),
 });
 export type AvatarConfig = z.infer<typeof avatarConfigSchema>;
 

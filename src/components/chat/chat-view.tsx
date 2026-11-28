@@ -2,6 +2,7 @@
 
 import { Send } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LivingScene, type ScenePerson } from "@/components/chat/living-scene";
 import { cn } from "@/lib/cn";
 import { createClient } from "@/lib/supabase/client";
 import { chatErrorText, fromRow, MAX_MESSAGE_LENGTH, mergeMessages, type ChatMessage, type MessageRow } from "@/features/chat/types";
@@ -14,6 +15,8 @@ interface Props {
   initialPartnerReadAt: string | null;
   /** "panel" fills its parent (used for the chat inside a game). */
   variant?: "page" | "panel";
+  /** When given (page variant), the little living picture of you two shows above the messages. */
+  scene?: { me: ScenePerson; partner: ScenePerson | null; reduceMotion: boolean };
 }
 
 const POLL_MS = 4000;
@@ -23,7 +26,7 @@ function timeLabel(iso: string) {
   return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-export function ChatView({ roomId, me, partner, initialMessages, initialPartnerReadAt, variant = "page" }: Props) {
+export function ChatView({ roomId, me, partner, initialMessages, initialPartnerReadAt, variant = "page", scene }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [partnerReadAt, setPartnerReadAt] = useState<string | null>(initialPartnerReadAt);
@@ -31,6 +34,8 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
   const [notice, setNotice] = useState<string | null>(null);
   const [live, setLive] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [meTyping, setMeTyping] = useState(false);
+  const meTypingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -130,12 +135,16 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
     const body = draft.trim();
     if (!body) return;
     setDraft("");
+    setMeTyping(false);
     stickToBottom.current = true;
     void send(body, crypto.randomUUID());
   }
 
   function onType(value: string) {
     setDraft(value);
+    if (meTypingTimer.current) clearTimeout(meTypingTimer.current);
+    setMeTyping(value.length > 0);
+    if (value) meTypingTimer.current = setTimeout(() => setMeTyping(false), 2500);
     const now = Date.now();
     if (value && now - lastTypingSent.current > 2000 && live) {
       lastTypingSent.current = now;
@@ -143,11 +152,14 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
     }
   }
 
+  const tail = messages[messages.length - 1];
+  const lastMessage = useMemo(() => (tail ? { senderId: tail.senderId, at: Date.parse(tail.createdAt) } : null), [tail]);
   const lastMine = [...messages].reverse().find((m) => m.senderId === me.id && !m.state);
   const seen = !!(lastMine && partnerReadAt && partnerReadAt >= lastMine.createdAt);
 
-  return (
-    <div className={variant === "panel" ? "flex h-full min-h-0 flex-col overflow-hidden bg-paper" : "flex h-[calc(100dvh-15rem)] min-h-[22rem] max-w-3xl flex-col overflow-hidden rounded-xl border border-linen-deep bg-paper shadow-soft"}>
+  const showScene = variant === "page" && scene;
+  const box = (
+    <div className={variant === "panel" ? "flex h-full min-h-0 flex-col overflow-hidden bg-paper" : cn("flex min-h-[18rem] max-w-3xl flex-col overflow-hidden rounded-xl border border-linen-deep bg-paper shadow-soft", showScene ? "h-[calc(100dvh-26rem)] sm:h-[calc(100dvh-30rem)]" : "h-[calc(100dvh-15rem)]")}>
       <div
         ref={listRef}
         onScroll={(e) => {
@@ -234,6 +246,13 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
         <span>{notice ?? (live ? "Live" : "Connecting…")}</span>
         <span>Enter to send · Shift+Enter for a new line</span>
       </div>
+    </div>
+  );
+  if (!showScene) return box;
+  return (
+    <div className="flex max-w-3xl flex-col gap-3">
+      <LivingScene me={scene.me} partner={scene.partner} meTyping={meTyping} partnerTyping={typing} lastMessage={lastMessage} reduceMotion={scene.reduceMotion} />
+      {box}
     </div>
   );
 }

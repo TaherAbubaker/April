@@ -8,21 +8,32 @@ import { getAppContext, getUserSettings } from "@/features/identity/server";
 import { setReduceMotionAction } from "@/features/identity/actions";
 import { InviteCard } from "./invite-card";
 import { ProfileForm } from "./profile-form";
+import { WardrobeCard } from "./wardrobe-card";
+import { createClient } from "@/lib/supabase/server";
+import { levelForXp } from "@/features/progression/room-level";
 
 export const metadata: Metadata = { title: "Settings" };
 
 async function SettingsContent() {
   const [{ viewer, partner }, settings] = await Promise.all([getAppContext(), getUserSettings()]);
+  const supabase = await createClient();
+  const { data: prog } = await supabase.from("room_progression").select("xp").eq("room_id", viewer.roomId).single();
+  const level = levelForXp(Number(prog?.xp ?? 0));
 
   return (
     <>
       <PageHeader title="Settings" subtitle="Make April comfortable for you." />
-      <div className="grid max-w-2xl gap-5">
+      <div className="grid max-w-3xl gap-5">
         <Card>
           <CardTitle>Your name</CardTitle>
           <div className="mt-4">
             <ProfileForm initialName={viewer.displayName} />
           </div>
+        </Card>
+
+        <Card>
+          <CardTitle>Wardrobe</CardTitle>
+          <WardrobeCard userId={viewer.id} initial={viewer.avatar} level={level} />
         </Card>
 
         <Card>

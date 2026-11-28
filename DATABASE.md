@@ -71,3 +71,6 @@ Adds `dom`, `bb`, `lf` to the `game_matches` game check. `dom_secrets(match_id, 
 
 ## 0019_emote_bubbles
 `room_actors` gained `bubble` and `bubble_until`. `world_bubble(p_emote)` (heart, smile, laugh, cry, angry, surprise, question, sleep) sets my own bubble for 4 seconds and bumps `seq`, so Realtime and polling deliver it like any other actor change. It does not change what the character is doing (works while sitting).
+
+## 0020_avatar_looks
+Data-only. Profiles still wearing the original default look are updated to the starting looks (Taher: curly dark hair, full beard and moustache, striped sweater; Dua: long curly brown hair, olive cardigan, flower necklace). Looks either of you already changed are untouched. `avatar_look_for(is_owner)` returns the same looks for future signups. `avatar_config` stays free-form jsonb; the allowed fields (hairStyle, hair, skin, shirt, beard, mustache, outfit, accessory) and the level unlocks live in `src/features/room/wardrobe.ts` and are enforced in the Settings wardrobe.

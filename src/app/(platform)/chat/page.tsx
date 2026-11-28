@@ -4,13 +4,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { ChatView } from "@/components/chat/chat-view";
 import { getChatSnapshot } from "@/features/chat/server";
-import { getAppContext } from "@/features/identity/server";
+import { getAppContext, getUserSettings } from "@/features/identity/server";
 
 export const metadata: Metadata = { title: "Chat" };
 
 async function ChatContent() {
   const { viewer, partner } = await getAppContext();
-  const snapshot = await getChatSnapshot(viewer.roomId, partner?.id ?? null);
+  const [snapshot, settings] = await Promise.all([getChatSnapshot(viewer.roomId, partner?.id ?? null), getUserSettings()]);
   return (
     <>
       <PageHeader title="Chat" subtitle={partner ? `Just you and ${partner.displayName}.` : "Your person will show up here once they join."} />
@@ -20,6 +20,11 @@ async function ChatContent() {
         partner={partner ? { id: partner.id, name: partner.displayName } : null}
         initialMessages={snapshot.messages}
         initialPartnerReadAt={snapshot.partnerReadAt}
+        scene={{
+          me: { id: viewer.id, name: viewer.displayName, avatar: viewer.avatar },
+          partner: partner ? { id: partner.id, name: partner.displayName, avatar: partner.avatar } : null,
+          reduceMotion: settings.reduceMotion,
+        }}
       />
     </>
   );
