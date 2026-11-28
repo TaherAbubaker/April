@@ -68,3 +68,6 @@ Rock Paper Scissors, 4 in a Row and Dots and Boxes on the shared match machinery
 
 ## 0018_dominoes_blast_fingers
 Adds `dom`, `bb`, `lf` to the `game_matches` game check. `dom_secrets(match_id, hands, yard)` holds Dominoes hands and the draw pile (no client grants). `server_time_ms()` lets clients line their clock up with the server. Dominoes: `dom_hand`, `dom_play(match, tile, side)`, `dom_draw`, `dom_pass`; a game blocks after two passes in a row and the lighter hand wins. Block Blast Battle: `bb_shapes`, `bb_piece`, `bb_place(match, slot, row, col)`, `bb_check` (time-up); 150 s, identical piece queue, 2+ lines send junk blocks to the other board. Light Fingers: `lf_grab` (server decides the lift moment; early grab loses the round), `lf_next`; first to 3. `game_create_match`, `game_accept_invite` and `game_resign` redefined. Quitting ends as abandoned with no loser.
+
+## 0019_emote_bubbles
+`room_actors` gained `bubble` and `bubble_until`. `world_bubble(p_emote)` (heart, smile, laugh, cry, angry, surprise, question, sleep) sets my own bubble for 4 seconds and bumps `seq`, so Realtime and polling deliver it like any other actor change. It does not change what the character is doing (works while sitting).

@@ -29,6 +29,8 @@ export interface ActorRow {
   activity_until: string | null;
   seat_id: string | null;
   area?: string;
+  bubble?: string | null;
+  bubble_until?: string | null;
   seq: number | string;
   updated_at: string;
 }
@@ -51,6 +53,9 @@ export interface Actor {
   activityUntil: number | null;
   seatId: string | null;
   area: "home" | "arcade";
+  /** An emote bubble shown above the head until `bubbleUntil` (server clock). */
+  bubble?: string | null;
+  bubbleUntil?: number | null;
   seq: number;
   updatedAt: number;
 }
@@ -78,6 +83,8 @@ export function parseActor(row: ActorRow): Actor {
     activityUntil: row.activity_until ? toMs(row.activity_until) : null,
     seatId: row.seat_id,
     area: row.area === "arcade" ? "arcade" : "home",
+    bubble: row.bubble ?? null,
+    bubbleUntil: row.bubble_until ? toMs(row.bubble_until) : null,
     seq: Number(row.seq),
     updatedAt: toMs(row.updated_at),
   };
@@ -94,6 +101,7 @@ export type WorldRpc =
   | "world_sit"
   | "world_stand"
   | "world_emote"
+  | "world_bubble"
   | "world_pet_cat"
   | "world_cat_play"
   | "world_cat_step"

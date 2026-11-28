@@ -9,12 +9,13 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { ArmchairIcon, Cat, Hand, Heart, Music2, WifiOff } from "lucide-react";
+import { ArmchairIcon, Cat, Hand, Heart, Music2, Smile, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useMusic } from "@/components/music/music-provider";
 import { useRequests } from "@/components/requests/requests-provider";
 import { PanelFrame } from "./panels/panel-frame";
+import { EmoteWheel } from "./emote-wheel";
 import { INTERACTIONS } from "@/features/room/interactions";
 import type { HoverInfo } from "@/features/room/renderer/room-scene";
 import {
@@ -89,6 +90,7 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [panel, setPanel] = useState<PanelId | null>(null);
+  const [wheel, setWheel] = useState<{ x: number; y: number } | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">(
     "loading",
   );
@@ -120,10 +122,18 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
     item: noop,
     cat: noop,
     hover: noop,
+    person: noop,
   });
   useEffect(() => {
     actions.current = {
       hover: setHover,
+      person: (person) => {
+        const w = worldRef.current;
+        if (!w) return;
+        setPanel(null);
+        const p = w.positionOf(person);
+        setWheel({ x: p.x, y: p.y - (person.seatId ? 12 : 12) });
+      },
       floor: (x, y) => {
         const w = worldRef.current;
         if (!w) return;
@@ -260,6 +270,7 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
           {
             room,
             people,
+            meId: me.id,
             world: world!,
             life: () => lifeRef.current,
             music: () => musicRef.current,
@@ -270,6 +281,7 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
               onFloorClick: (x, y) => actions.current.floor(x, y),
               onItemClick: (item) => actions.current.item(item),
               onCatClick: (cat) => actions.current.cat(cat),
+              onPersonClick: (person) => actions.current.person(person),
               onHover: (info) => actions.current.hover(info),
               onError: () => setStatus("error"),
             },
@@ -307,7 +319,7 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
       game?.destroy(true);
       game = null;
     };
-  }, [world, room, people, reduceMotion, lifeRef, musicRef]);
+  }, [world, room, people, reduceMotion, lifeRef, musicRef, me.id]);
 
   const snapshot = useSyncExternalStore(
     world ? world.subscribe : noopSubscribe,
@@ -394,6 +406,20 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
                 ))}
                 <span style={{ fontSize: "2.1cqw", marginTop: "0.6cqw", opacity: 0.8 }}>{board.note}</span>
               </div>
+            ) : null}
+
+            {wheel ? (
+              <EmoteWheel
+                x={wheel.x}
+                y={wheel.y}
+                roomWidth={ROOM_WIDTH}
+                roomHeight={ROOM_HEIGHT}
+                onClose={() => setWheel(null)}
+                onPick={(key) => {
+                  setWheel(null);
+                  if (world) void run(() => world.bubble(key));
+                }}
+              />
             ) : null}
 
             {hover ? (
@@ -485,6 +511,20 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
           type="button"
           className={BUTTON}
           disabled={!world}
+          onClick={() => {
+            const mine = world?.me();
+            if (!world || !mine) return;
+            const p = world.positionOf(mine);
+            setPanel(null);
+            setWheel({ x: p.x, y: p.y - 12 });
+          }}
+        >
+          <Smile size={16} aria-hidden="true" /> React
+        </button>
+        <button
+          type="button"
+          className={BUTTON}
+          disabled={!world}
           onClick={() => world && void run(() => world.emote("wave"))}
         >
           <Hand size={16} aria-hidden="true" /> Wave
@@ -572,6 +612,7 @@ interface RoomActions {
   item(item: PlacedItem): void;
   cat(cat: Actor): void;
   hover(info: HoverInfo | null): void;
+  person(person: Actor): void;
 }
 function noop() {}
 

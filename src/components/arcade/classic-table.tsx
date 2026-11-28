@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BlastBody } from "@/components/arcade/blast-body";
 import { DomBody } from "@/components/arcade/dom-body";
+import { StatusLine, buzz, useBuzzWhen } from "@/components/arcade/game-feel";
 import { LightsBody } from "@/components/arcade/lights-body";
 import { GuessBody } from "@/components/arcade/guess-body";
 import { SeaBody } from "@/components/arcade/sea-body";
@@ -111,6 +112,13 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
   const myWins = board.wins[me.id] ?? 0;
   const theirWins = board.wins[partner.id] ?? 0;
 
+  useBuzzWhen(myTurn, reduceMotion);
+  const celebrated = useRef(false);
+  useEffect(() => {
+    if (match.status === "finished" && match.winner === me.id && !celebrated.current && !reduceMotion) buzz([20, 40, 30]);
+    celebrated.current = match.status !== "active";
+  }, [match.status, match.winner, me.id, reduceMotion]);
+
   let body: ReactNode;
   let status: string;
   if (game === "rps") {
@@ -150,7 +158,7 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
   if (match.status !== "active") status = abandoned ? "Game ended. No points either way." : draw ? "A draw!" : iWon ? "You win!" : `${partner.displayName} wins`;
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#241b36] text-cream" style={{ backgroundImage: BACKDROP[game] }}>
+    <div data-game-screen className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#241b36] text-cream" style={{ backgroundImage: BACKDROP[game] }}>
       <header className="flex items-center gap-2 px-3 py-2">
         <Link href="/play" aria-label="Leave to the Arcade" className="grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/20">
           <ArrowLeft className="size-5" />
@@ -172,9 +180,7 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
 
       <main className="flex flex-1 flex-col items-center overflow-y-auto px-4 pb-6">
         <div className="my-auto flex w-full flex-col items-center gap-4">
-        <p role="status" className="min-h-7 text-center text-lg font-bold">
-          {status}
-        </p>
+        <StatusLine text={status} myTurn={myTurn} celebrate={finished && iWon} reduce={reduceMotion} />
         {error ? (
           <p role="alert" className="rounded-full bg-rose-deep/80 px-4 py-1 text-sm font-bold">
             {error}
@@ -184,7 +190,12 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
         {body}
 
         {finished ? (
-          <div className="flex flex-col items-center gap-3 text-center">
+          <motion.div
+            className="flex flex-col items-center gap-3 text-center"
+            initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.25 }}
+          >
             {myXp && !abandoned ? <p className="text-sm font-bold text-sun">{myXp.got > 0 ? `+${myXp.got} XP for your Home (${myXp.night}/${myXp.cap} tonight)` : "You are full of XP for tonight. Back tomorrow!"}</p> : null}
             {abandoned ? null : !draw ? <p className="text-sm text-cream/75">+1 point for {iWon ? "you" : partner.displayName}</p> : <p className="text-sm text-cream/75">No point for a draw.</p>}
             <div className="flex gap-2">
@@ -195,7 +206,7 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
                 Back to the Arcade
               </Link>
             </div>
-          </div>
+          </motion.div>
         ) : null}
         </div>
       </main>

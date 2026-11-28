@@ -329,6 +329,11 @@ export class WorldClient implements WorldView {
     return this.call("world_emote", { p_emote: emote });
   }
 
+  /** Show a speech-bubble reaction above my head for a few seconds. */
+  bubble(emote: string): Promise<void> {
+    return this.call("world_bubble", { p_emote: emote });
+  }
+
   petCat(): Promise<void> {
     return this.call("world_pet_cat");
   }
@@ -342,12 +347,12 @@ export class WorldClient implements WorldView {
     await this.move(x, y);
     const me = this.me();
     if (!me) return;
-    const seq = me.seq;
+    const startedAt = me.walkStartedAt;
     const wait = Math.max(0, me.walkStartedAt + me.walkMs - this.now()) + 60;
     this.arrivalTimer = setTimeout(() => {
       this.arrivalTimer = null;
       const latest = this.me();
-      if (!this.stopped && latest && latest.seq === seq) then();
+      if (!this.stopped && latest && latest.walkStartedAt === startedAt) then();
     }, wait);
   }
 

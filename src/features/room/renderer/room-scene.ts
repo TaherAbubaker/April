@@ -23,6 +23,8 @@ import { levelForXp } from "@/features/progression/room-level";
 import { fernStage, sofaTier } from "../growth";
 import { SPRITES, WINDOW_PANE, fallbackSprite } from "./sprites";
 import { FERN_STAGES, SOFA_TIERS } from "./sprites-growth";
+import { BUBBLE_SIZE, paintBubble } from "./sprites-emotes";
+import { BUBBLE_MS, EMOTE_KEYS, isEmoteKey } from "../emotes";
 import { normaliseHour, paintSky, skyForHour } from "./time-of-day";
 
 export const ROOM_SCENE_KEY = "april-room";
@@ -40,6 +42,8 @@ export interface RoomHooks {
   onFloorClick(x: number, y: number): void;
   onItemClick(item: PlacedItem): void;
   onCatClick(cat: Actor): void;
+  /** Someone clicked on my own character (the shell opens the emote wheel). */
+  onPersonClick?(person: Actor): void;
   onHover(info: HoverInfo | null): void;
   /** The scene could not be built; the page shows an honest message instead of a black box. */
   onError(error: unknown): void;
@@ -47,6 +51,8 @@ export interface RoomHooks {
 
 export interface RoomSceneInit {
   room: RoomState;
+  /** My own user id: only my character reacts to clicks. */
+  meId?: string;
   /** Everyone who can appear in the room (for avatar colours). */
   people: Person[];
   world: WorldView;
@@ -73,6 +79,8 @@ class ActorView {
   readonly image: Phaser.GameObjects.Image;
   private readonly shadow: Phaser.GameObjects.Image;
   private yarn: Phaser.GameObjects.Image | null = null;
+  private bubbleImg: Phaser.GameObjects.Image | null = null;
+  private bubbleKey = "";
   private fxClock = 0;
 
   constructor(
@@ -94,6 +102,7 @@ class ActorView {
     this.image.destroy();
     this.shadow.destroy();
     this.yarn?.destroy();
+    this.bubbleImg?.destroy();
   }
 
   /** Pixel position at `now` (for tooltips and effects). */
@@ -117,6 +126,32 @@ class ActorView {
     this.shadow.setVisible(!hideShadow).setPosition(Math.round(pos.x), Math.round(pos.y)).setDepth(pos.y - 0.1);
 
     if (!ctx.reduced) this.effects(act, actor, pos, timeMs, deltaMs);
+    this.updateBubble(actor, pos, now, frame === "sit" ? 18 : 22, ctx.reduced);
+  }
+
+  /** A pixel speech bubble that pops in, bobs a little and fades out; plain and still when motion is reduced. */
+  private updateBubble(actor: Actor, pos: { x: number; y: number }, now: number, headHeight: number, reduced: boolean) {
+    const until = actor.bubbleUntil ?? 0;
+    const live = actor.kind === "person" && isEmoteKey(actor.bubble) && until > now && until - now <= BUBBLE_MS + 500;
+    if (!live) {
+      this.bubbleImg?.setVisible(false);
+      return;
+    }
+    if (!this.bubbleImg) this.bubbleImg = this.scene.add.image(0, 0, `bubble:${actor.bubble}`).setOrigin(0.5, 1).setDepth(9600);
+    if (this.bubbleKey !== actor.bubble) {
+      this.bubbleKey = actor.bubble as string;
+      this.bubbleImg.setTexture(`bubble:${actor.bubble}`);
+    }
+    const age = BUBBLE_MS - (until - now);
+    const left = until - now;
+    const pop = reduced ? 1 : Math.min(1, Math.max(0, age) / 200);
+    const back = 1 + 1.7 * Math.pow(pop - 1, 3) + 0.7 * Math.pow(pop - 1, 2); // easeOutBack
+    const bob = reduced ? 0 : Math.round(Math.sin(now / 320));
+    this.bubbleImg
+      .setVisible(true)
+      .setPosition(Math.round(pos.x), Math.round(pos.y - headHeight - 1 + bob))
+      .setScale(reduced ? 1 : Math.max(0.1, back))
+      .setAlpha(left < 450 ? Math.max(0, left / 450) : 1);
   }
 
   private personFrame(act: VisibleActivity, toggle: (p: number) => number): AvatarFrame {
@@ -292,6 +327,7 @@ export class RoomScene extends Phaser.Scene {
     canvasTex("heart", FX_SIZE.heart, FX_SIZE.heart, paintHeart);
     canvasTex("z", FX_SIZE.z, FX_SIZE.z, paintZ);
     canvasTex("yarn", FX_SIZE.yarn, FX_SIZE.yarn, paintYarn);
+    for (const key of EMOTE_KEYS) canvasTex(`bubble:${key}`, BUBBLE_SIZE.width, BUBBLE_SIZE.height, (ctx) => paintBubble(ctx, key));
 
     for (const item of room.furniture) {
       if (item.key === "sofa" || item.key === "plant_fern") continue; // these grow: painted per look below
@@ -522,6 +558,17 @@ export class RoomScene extends Phaser.Scene {
       view.image.on("pointerdown", () => {
         const latest = this.cfg.world.actors().find((a) => a.id === actor.id);
         if (latest) this.cfg.hooks.onCatClick(latest);
+      });
+    }
+    if (actor.kind === "person" && this.cfg.meId && actor.userId === this.cfg.meId) {
+      view.image.setInteractive({
+        hitArea: new Phaser.Geom.Rectangle(-3, -4, 20, 28),
+        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+        useHandCursor: true,
+      });
+      view.image.on("pointerdown", () => {
+        const latest = this.cfg.world.actors().find((a) => a.id === actor.id);
+        if (latest) this.cfg.hooks.onPersonClick?.(latest);
       });
     }
     this.views.set(actor.id, view);
