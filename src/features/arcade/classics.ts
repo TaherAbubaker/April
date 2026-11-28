@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -60,6 +60,48 @@ export interface GpState {
   xp?: Xp;
 }
 
+export interface DomState {
+  /** Tiles in order along the chain, each 'ab' read left to right. */
+  chain: string[];
+  left: number | null;
+  right: number | null;
+  counts: Record<string, number>;
+  yard: number;
+  passes: number;
+  last: { by?: string; kind?: string; tile?: string };
+  blocked?: boolean;
+  /** Only once the game is over: both hands. */
+  reveal?: Record<string, string[]>;
+  xp?: Xp;
+}
+export interface BbPiece {
+  id: number;
+  cells: [number, number][];
+  color: number;
+}
+export interface BbState {
+  /** Epoch seconds when the clock runs out. */
+  ends_at: number;
+  /** 8x8 per player, row by row: '.', a colour '1'..'6', or 'x' for junk. */
+  boards: Record<string, string>;
+  pieces: Record<string, (BbPiece | null)[]>;
+  score: Record<string, number>;
+  lines: Record<string, number>;
+  stuck: Record<string, boolean>;
+  last: { by?: string; lines?: number; junk?: number; seq?: number; kind?: string };
+  xp?: Xp;
+}
+export interface LfState {
+  round: number;
+  phase: "wait" | "result";
+  score: Record<string, number>;
+  /** Epoch ms (server clock) when the lid lifts. */
+  lift_at: number;
+  next_at: number | null;
+  last: { by?: string; kind?: "start" | "grab" | "false" | "void"; ms?: number | null; round?: number; grabber?: string };
+  xp?: Xp;
+}
+
 export interface ClassicMatchRow<S> {
   id: string;
   game: ClassicGame;
@@ -83,6 +125,14 @@ const ERRORS: Record<string, string> = {
   edge_taken: "That line is already drawn.",
   bad_edge: "Pick a line.",
   bad_pick: "Pick rock, paper or scissors.",
+  not_in_hand: "That tile isn't in your hand.",
+  no_fit: "That tile doesn't fit there.",
+  must_play: "You can play a tile, so no drawing.",
+  must_draw: "Draw from the yard first.",
+  yard_empty: "The yard is empty.",
+  cant_place: "That doesn't fit there.",
+  stuck: "You have no moves left.",
+  too_late: "Too slow! It's gone.",
   bad_fleet: "That fleet doesn't fit. Check the ships.",
   already_ready: "You are already ready.",
   cell_taken: "You already shot there.",

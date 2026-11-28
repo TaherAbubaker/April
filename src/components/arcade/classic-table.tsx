@@ -4,11 +4,14 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Flag, Hand, Mountain, Scissors } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { BlastBody } from "@/components/arcade/blast-body";
+import { DomBody } from "@/components/arcade/dom-body";
+import { LightsBody } from "@/components/arcade/lights-body";
 import { GuessBody } from "@/components/arcade/guess-body";
 import { SeaBody } from "@/components/arcade/sea-body";
 import { useRequests } from "@/components/requests/requests-provider";
 import { EMPTY_SCOREBOARD, MATCH_COLUMNS, type Scoreboard } from "@/features/arcade/uno";
-import { classicErrorText, type C4State, type ClassicGame, type ClassicMatchRow, type DabState, type GpState, type RpsState, type SbState } from "@/features/arcade/classics";
+import { classicErrorText, type C4State, type ClassicGame, type ClassicMatchRow, type BbState, type DabState, type DomState, type GpState, type LfState, type RpsState, type SbState } from "@/features/arcade/classics";
 import type { Person } from "@/features/room/types";
 import { createClient } from "@/lib/supabase/client";
 
@@ -21,13 +24,16 @@ interface Props<S> {
   reduceMotion: boolean;
 }
 
-const TITLES: Record<ClassicGame, string> = { rps: "Rock Paper Scissors", c4: "4 in a Row", dab: "Dots and Boxes", sb: "Sea Battle", gp: "Guess the Person" };
+const TITLES: Record<ClassicGame, string> = { rps: "Rock Paper Scissors", c4: "4 in a Row", dab: "Dots and Boxes", sb: "Sea Battle", gp: "Guess the Person", dom: "Dominoes", bb: "Block Blast Battle", lf: "Light Fingers" };
 const BACKDROP: Record<ClassicGame, string> = {
   rps: "radial-gradient(ellipse at 50% 45%, #4a3a66 0%, #241b36 70%)",
   c4: "radial-gradient(ellipse at 50% 45%, #2f4a80 0%, #1b1a33 70%)",
   dab: "radial-gradient(ellipse at 50% 45%, #5a3a58 0%, #241b36 70%)",
   sb: "radial-gradient(ellipse at 50% 40%, #24506e 0%, #121f33 75%)",
   gp: "radial-gradient(ellipse at 50% 40%, #4a3a66 0%, #241b36 75%)",
+  dom: "radial-gradient(ellipse at 50% 40%, #234a42 0%, #14221f 75%)",
+  bb: "radial-gradient(ellipse at 50% 40%, #3a2f66 0%, #1a1530 75%)",
+  lf: "radial-gradient(ellipse at 50% 40%, #4a3a66 0%, #241b36 75%)",
 };
 
 /** Everything the three classics share: polling, the header, give up, the result card, rematch. */
@@ -56,12 +62,12 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
       .channel(`april-game:${initialMatch.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "game_matches", filter: `id=eq.${initialMatch.id}` }, () => void refresh())
       .subscribe();
-    const poll = setInterval(() => void refresh(), 2000);
+    const poll = setInterval(() => void refresh(), game === "lf" ? 600 : game === "bb" ? 1000 : 2000);
     return () => {
       clearInterval(poll);
       void supabase.removeChannel(channel);
     };
-  }, [supabase, initialMatch.id, refresh]);
+  }, [supabase, initialMatch.id, refresh, game]);
 
   const finished = match.status !== "active";
   useEffect(() => {
@@ -121,6 +127,17 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
     const s = st as unknown as SbState;
     status = match.status === "active" ? (s.phase === "place" ? (s.ready?.[me.id] ? `Waiting for ${partner.displayName}…` : "Hide your fleet") : myTurn ? "Your shot. Pick a square." : `${partner.displayName} is aiming…`) : null as unknown as string;
     body = <SeaBody match={match as unknown as ClassicMatchRow<SbState>} me={me} partner={partner} busy={busy} act={act} supabase={supabase} reduceMotion={reduceMotion} />;
+  } else if (game === "dom") {
+    const s = st as unknown as DomState;
+    status = match.status === "active" ? (myTurn ? "Your turn" : `${partner.displayName} is thinking…`) : null as unknown as string;
+    body = <DomBody match={match as unknown as ClassicMatchRow<DomState>} me={me} partner={partner} busy={busy} act={act} supabase={supabase} reduceMotion={reduceMotion} />;
+    void s;
+  } else if (game === "bb") {
+    status = match.status === "active" ? "Fill lines. Clear them. Send blocks." : null as unknown as string;
+    body = <BlastBody match={match as unknown as ClassicMatchRow<BbState>} me={me} partner={partner} busy={busy} act={act} supabase={supabase} reduceMotion={reduceMotion} />;
+  } else if (game === "lf") {
+    status = match.status === "active" ? "First to three diamonds" : null as unknown as string;
+    body = <LightsBody match={match as unknown as ClassicMatchRow<LfState>} me={me} partner={partner} busy={busy} act={act} supabase={supabase} reduceMotion={reduceMotion} />;
   } else if (game === "gp") {
     const s = st as unknown as GpState;
     status = match.status === "active" ? (s.phase === "pick" ? (s.picked?.[me.id] ? `Waiting for ${partner.displayName}…` : "Choose your person") : s.pending ? (myTurn ? `${partner.displayName} asked you something` : `${partner.displayName} is answering…`) : myTurn ? "Your turn" : `${partner.displayName} is thinking…`) : null as unknown as string;

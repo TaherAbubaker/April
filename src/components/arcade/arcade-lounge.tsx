@@ -267,6 +267,45 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Dominoes"
+              blurb="Match the ends. Empty your hand first."
+              bg="#14221f"
+              art={DOM_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "dom" ? gamePath(activeMatchId, "dom") : null}
+              invited={Boolean(invite) && inviteGame === "dom"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "dom")}
+              onPlay={() => void deal("dom")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Block Blast Battle"
+              blurb="Drag blocks, clear lines, send junk across."
+              bg="#1a1530"
+              art={BB_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "bb" ? gamePath(activeMatchId, "bb") : null}
+              invited={Boolean(invite) && inviteGame === "bb"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "bb")}
+              onPlay={() => void deal("bb")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Light Fingers"
+              blurb="The lid lifts. Steal the diamond first. Three wins."
+              bg="#241b36"
+              art={LF_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "lf" ? gamePath(activeMatchId, "lf") : null}
+              invited={Boolean(invite) && inviteGame === "lf"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "lf")}
+              onPlay={() => void deal("lf")}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -406,6 +445,55 @@ const GP_ART = (
     ))}
     <rect x="31" y="2" width="2" height="2" fill="#f2c36b" />
     <rect x="30" y="3" width="4" height="1" fill="#f2c36b" />
+  </>
+);
+
+const DOM_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#1b4a40" />
+    {[[4, 6, 0], [20, 6, 1], [12, 22, 2], [28, 22, 3]].map(([x, y, k]) => (
+      <g key={`${x}-${y}`}>
+        <rect x={Number(x)} y={Number(y)} width="16" height="9" fill="#241b36" />
+        <rect x={Number(x) + 1} y={Number(y) + 1} width="14" height="7" fill="#f6ecd8" />
+        <rect x={Number(x) + 7} y={Number(y) + 2} width="2" height="5" fill="#c9b99a" />
+        <rect x={Number(x) + 3} y={Number(y) + 3} width="2" height="2" fill="#2a2230" />
+        <rect x={Number(x) + 11} y={Number(y) + 2} width="2" height="2" fill="#2a2230" />
+        <rect x={Number(x) + 11} y={Number(y) + 5} width="2" height="2" fill="#2a2230" />
+        {Number(k) % 2 === 0 ? <rect x={Number(x) + 4} y={Number(y) + 5} width="2" height="2" fill="#2a2230" /> : null}
+      </g>
+    ))}
+  </>
+);
+
+const BB_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#1a1530" />
+    {Array.from({ length: 6 }, (_, r) =>
+      Array.from({ length: 6 }, (_, c) => {
+        const cols = ["#e0645a", "#f2c36b", "#86b37a", "#6fa8d6", "#c58adf"];
+        const filled = (r * 3 + c * 5) % 7 < 3 || r > 3;
+        return <rect key={`${r}-${c}`} x={6 + c * 6} y={3 + r * 6} width="5" height="5" fill={filled ? cols[(r + c) % 5] : "#2b2142"} />;
+      }),
+    )}
+  </>
+);
+
+const LF_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#2b2142" />
+    <rect x="0" y="28" width="48" height="12" fill="#6b4428" />
+    <rect x="0" y="27" width="48" height="2" fill="#8a5a34" />
+    <rect x="20" y="24" width="8" height="3" fill="#b8b8c4" />
+    <rect x="22" y="15" width="4" height="1" fill="#7fe0ff" />
+    <rect x="21" y="16" width="6" height="3" fill="#7fe0ff" />
+    <rect x="22" y="19" width="4" height="2" fill="#3fa8d8" />
+    <rect x="23" y="21" width="2" height="1" fill="#3fa8d8" />
+    <rect x="17" y="9" width="14" height="16" fill="#bfe9ff" opacity="0.25" />
+    <rect x="17" y="9" width="1" height="16" fill="#9fd6ee" />
+    <rect x="30" y="9" width="1" height="16" fill="#9fd6ee" />
+    <rect x="19" y="11" width="1" height="8" fill="#ffffff" opacity="0.6" />
+    <rect x="3" y="22" width="9" height="6" fill="#f5d0b0" />
+    <rect x="36" y="22" width="9" height="6" fill="#d9a37a" />
   </>
 );
 

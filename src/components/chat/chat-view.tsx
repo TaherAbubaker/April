@@ -38,7 +38,7 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
   const stickToBottom = useRef(true);
 
   const markRead = useCallback(() => {
-    if (document.visibilityState === "visible") void supabase.rpc("chat_mark_read");
+    if (document.visibilityState === "visible") void supabase.rpc("chat_mark_read").then(() => undefined);
   }, [supabase]);
 
   /** Pull anything newer than what we have (used by polling and after reconnects). */

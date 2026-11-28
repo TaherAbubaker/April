@@ -140,7 +140,7 @@ export function MusicProvider({ roomId, meId, partnerId, children }: { roomId: s
       if (!cur) return;
       audio.currentTime = 0;
       void audio.play().catch(() => undefined);
-      void supabase.rpc("room_jukebox_set", { p_track: cur.track, p_playing: true, p_pos: 0, p_if_track: cur.track });
+      void supabase.rpc("room_jukebox_set", { p_track: cur.track, p_playing: true, p_pos: 0, p_if_track: cur.track }).then(() => undefined);
     };
     audio.addEventListener("playing", onPlaying);
     audio.addEventListener("pause", onPause);
