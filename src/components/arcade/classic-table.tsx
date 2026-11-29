@@ -7,12 +7,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { BlastBody } from "@/components/arcade/blast-body";
 import { DomBody } from "@/components/arcade/dom-body";
 import { StatusLine, buzz, useBuzzWhen } from "@/components/arcade/game-feel";
+import { DrawBody } from "@/components/arcade/draw-body";
+import { FoldBody } from "@/components/arcade/fold-body";
+import { LanternBody } from "@/components/arcade/lantern-body";
 import { LightsBody } from "@/components/arcade/lights-body";
 import { GuessBody } from "@/components/arcade/guess-body";
 import { SeaBody } from "@/components/arcade/sea-body";
 import { useRequests } from "@/components/requests/requests-provider";
 import { EMPTY_SCOREBOARD, MATCH_COLUMNS, type Scoreboard } from "@/features/arcade/uno";
-import { classicErrorText, type C4State, type ClassicGame, type ClassicMatchRow, type BbState, type DabState, type DomState, type GpState, type LfState, type RpsState, type SbState } from "@/features/arcade/classics";
+import { classicErrorText, type C4State, type ClassicGame, type ClassicMatchRow, type BbState, type DabState, type DomState, type DtState, type FfState, type LmState, type GpState, type LfState, type RpsState, type SbState } from "@/features/arcade/classics";
 import type { Person } from "@/features/room/types";
 import { createClient } from "@/lib/supabase/client";
 
@@ -25,8 +28,11 @@ interface Props<S> {
   reduceMotion: boolean;
 }
 
-const TITLES: Record<ClassicGame, string> = { rps: "Rock Paper Scissors", c4: "4 in a Row", dab: "Dots and Boxes", sb: "Sea Battle", gp: "Guess the Person", dom: "Dominoes", bb: "Block Blast Battle", lf: "Light Fingers" };
+const TITLES: Record<ClassicGame, string> = { dt: "Draw Together", ff: "Folded Friends", lm: "Lantern and Map", rps: "Rock Paper Scissors", c4: "4 in a Row", dab: "Dots and Boxes", sb: "Sea Battle", gp: "Guess the Person", dom: "Dominoes", bb: "Block Blast Battle", lf: "Light Fingers" };
 const BACKDROP: Record<ClassicGame, string> = {
+  dt: "radial-gradient(ellipse at 50% 40%, #5a4a3a 0%, #241b20 75%)",
+  ff: "radial-gradient(ellipse at 50% 40%, #3a4a66 0%, #1b2036 75%)",
+  lm: "radial-gradient(ellipse at 50% 40%, #2a2442 0%, #0d0a18 80%)",
   rps: "radial-gradient(ellipse at 50% 45%, #4a3a66 0%, #241b36 70%)",
   c4: "radial-gradient(ellipse at 50% 45%, #2f4a80 0%, #1b1a33 70%)",
   dab: "radial-gradient(ellipse at 50% 45%, #5a3a58 0%, #241b36 70%)",
@@ -63,7 +69,7 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
       .channel(`april-game:${initialMatch.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "game_matches", filter: `id=eq.${initialMatch.id}` }, () => void refresh())
       .subscribe();
-    const poll = setInterval(() => void refresh(), game === "lf" ? 600 : game === "bb" ? 1000 : 2000);
+    const poll = setInterval(() => void refresh(), game === "lf" ? 600 : game === "bb" || game === "lm" ? 1000 : game === "dt" ? 1200 : 2000);
     return () => {
       clearInterval(poll);
       void supabase.removeChannel(channel);
@@ -146,6 +152,18 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
   } else if (game === "lf") {
     status = match.status === "active" ? "First to three diamonds" : null as unknown as string;
     body = <LightsBody match={match as unknown as ClassicMatchRow<LfState>} me={me} partner={partner} busy={busy} act={act} supabase={supabase} reduceMotion={reduceMotion} />;
+  } else if (game === "dt") {
+    const s = st as unknown as DtState;
+    status = match.status === "active" ? (s.phase === "result" ? "Round over" : s.drawer === me.id ? "Your turn to draw" : `${partner.displayName} is drawing. Guess!`) : null as unknown as string;
+    body = <DrawBody match={match as unknown as ClassicMatchRow<DtState>} me={me} partner={partner} busy={busy} act={act} refresh={refresh} supabase={supabase} reduceMotion={reduceMotion} />;
+  } else if (game === "ff") {
+    const s = st as unknown as FfState;
+    status = match.status === "active" ? (s.phase === "top" ? (s.top === me.id ? "Draw a head" : `${partner.displayName} is drawing a head`) : s.phase === "bottom" ? (s.top === me.id ? `${partner.displayName} is drawing the body` : "Draw the body") : s.phase === "name" ? "Name your creature" : "Meet your creature") : null as unknown as string;
+    body = <FoldBody match={match as unknown as ClassicMatchRow<FfState>} me={me} partner={partner} busy={busy} act={act} refresh={refresh} supabase={supabase} reduceMotion={reduceMotion} />;
+  } else if (game === "lm") {
+    const s = st as unknown as LmState;
+    status = match.status === "active" ? `Level ${s.level} of ${s.levels} · you are the ${s.walker === me.id ? "Walker" : "Navigator"}` : null as unknown as string;
+    body = <LanternBody match={match as unknown as ClassicMatchRow<LmState>} me={me} partner={partner} busy={busy} act={act} refresh={refresh} supabase={supabase} reduceMotion={reduceMotion} />;
   } else if (game === "gp") {
     const s = st as unknown as GpState;
     status = match.status === "active" ? (s.phase === "pick" ? (s.picked?.[me.id] ? `Waiting for ${partner.displayName}…` : "Choose your person") : s.pending ? (myTurn ? `${partner.displayName} asked you something` : `${partner.displayName} is answering…`) : myTurn ? "Your turn" : `${partner.displayName} is thinking…`) : null as unknown as string;
@@ -155,7 +173,8 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
     status = match.status === "active" ? (myTurn ? `Your turn — you're ${s.marks[me.id] === "a" ? "rose" : "gold"}` : `${partner.displayName} is thinking…`) : null as unknown as string;
     body = <DabBoard s={s} me={me} partner={partner} canPlay={myTurn && !busy} onLine={(e) => void act("dab_line", { p_edge: e })} reduceMotion={reduceMotion} />;
   }
-  if (match.status !== "active") status = abandoned ? "Game ended. No points either way." : draw ? "A draw!" : iWon ? "You win!" : `${partner.displayName} wins`;
+  const coop = game === "ff" || game === "lm";
+  if (match.status !== "active") status = abandoned ? "Game ended. No points either way." : coop ? ((st as unknown as { ok?: boolean }).ok ? "You did it together!" : "So close. Try again?") : draw ? "A draw!" : iWon ? "You win!" : `${partner.displayName} wins`;
 
   return (
     <div data-game-screen className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#241b36] text-cream" style={{ backgroundImage: BACKDROP[game] }}>
@@ -197,7 +216,7 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
             transition={{ type: "spring", stiffness: 260, damping: 22, delay: 0.25 }}
           >
             {myXp && !abandoned ? <p className="text-sm font-bold text-sun">{myXp.got > 0 ? `+${myXp.got} XP for your Home (${myXp.night}/${myXp.cap} tonight)` : "You are full of XP for tonight. Back tomorrow!"}</p> : null}
-            {abandoned ? null : !draw ? <p className="text-sm text-cream/75">+1 point for {iWon ? "you" : partner.displayName}</p> : <p className="text-sm text-cream/75">No point for a draw.</p>}
+            {abandoned || coop ? null : !draw ? <p className="text-sm text-cream/75">+1 point for {iWon ? "you" : partner.displayName}</p> : <p className="text-sm text-cream/75">No point for a draw.</p>}
             <div className="flex gap-2">
               <button type="button" disabled={rematchSent} onClick={() => void rematch()} className="rounded-full bg-rose px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-deep disabled:opacity-60">
                 {rematchSent ? `Waiting for ${partner.displayName}…` : "Play again"}

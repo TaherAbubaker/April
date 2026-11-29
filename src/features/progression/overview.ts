@@ -40,6 +40,9 @@ export const GAME_NAMES: Record<string, string> = {
   dom: "Dominoes",
   bb: "Block Blast Battle",
   lf: "Light Fingers",
+  dt: "Draw Together",
+  ff: "Folded Friends",
+  lm: "Lantern and Map",
 };
 export const gameName = (g: string) => GAME_NAMES[g] ?? g;
 

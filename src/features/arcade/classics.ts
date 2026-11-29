@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -102,6 +102,60 @@ export interface LfState {
   xp?: Xp;
 }
 
+export interface DtStroke {
+  c: number;
+  s: number;
+  p: string;
+}
+export interface DtState {
+  round: number;
+  rounds: number;
+  phase: "draw" | "result";
+  drawer: string;
+  strokes: DtStroke[];
+  guesses: { by: string; text: string }[];
+  hint: string;
+  /** Epoch seconds (server clock) when the round runs out. */
+  ends_at: number;
+  score: Record<string, number>;
+  last: { kind?: "start" | "guess" | "guessed" | "timeout" | "round"; by?: string; word?: string };
+  xp?: Xp;
+}
+
+export interface FfCreature {
+  top: string;
+  bottom: string;
+  topBy: string;
+  names: Record<string, string>;
+}
+export interface FfState {
+  round: number;
+  rounds: number;
+  phase: "top" | "bottom" | "name" | "named";
+  top: string;
+  names: Record<string, string>;
+  creatures: FfCreature[];
+  ok?: boolean;
+  xp?: Xp;
+}
+
+export interface LmState {
+  level: number;
+  levels: number;
+  w: number;
+  walker: string;
+  pos: number;
+  hearts: number;
+  has_key: boolean;
+  moves: number;
+  last: { kind?: "start" | "step" | "trap" | "key" | "door" | "level" | "lost" | "won"; level?: number };
+  ok?: boolean;
+  xp?: Xp;
+}
+export type LmView =
+  | { role: "walk"; w: number; seen: string; burnt: number[] }
+  | { role: "nav"; w: number; grid: string; key: number | null; exit: number; traps: number[]; burnt: number[]; seen: string };
+
 export interface ClassicMatchRow<S> {
   id: string;
   game: ClassicGame;
@@ -140,6 +194,11 @@ const ERRORS: Record<string, string> = {
   wrong_phase: "Not right now.",
   already_asked: "You already asked that.",
   bad_question: "Write a short yes/no question.",
+  bad_stroke: "That line didn't go through.",
+  bad_guess: "Type a short guess.",
+  bad_pixels: "Something went wrong with the drawing. Try again.",
+  bad_name: "Give it a name first.",
+  wall: "A wall.",
 };
 
 export function classicErrorText(message: string): string {

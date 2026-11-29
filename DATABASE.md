@@ -83,3 +83,10 @@ Data-only. Profiles still wearing the original default look are updated to the s
 
 ## 0023 Progress
 `progress_overview()` (read-only, room members): per-player game XP (sum of `game_night_xp`), wins/played/best streak, per-game record, last 25 finished matches, Lamplight night counts. Levels and achievements are computed client-side in `features/progression/overview.ts`.
+
+## 0024 Draw Together, Folded Friends, Lantern and Map
+- `dt_secrets` (the word), `ff_secrets` (halves until revealed), `lm_secrets` (maze grid, traps, key, door, walker's memory): no client access.
+- Draw Together `dt_word/dt_stroke/dt_undo/dt_guess/dt_check/dt_next`: 6 rounds, 75 s, strokes appended to `state.strokes`, winner by correct guesses.
+- Folded Friends `ff_submit/ff_hint/ff_name/ff_next`: 32x20 halves, bottom artist sees only the neck row via `ff_hint`; 2 rounds with swapped roles.
+- Lantern and Map `lm_view/lm_move`: walker sees only remembered lit tiles, navigator sees everything; 3 levels (11, 13, 15 tiles), 5 hearts, traps never on the shortest routes.
+- `coop_finish` (no winner; 20 XP each for success, 6 for failing), `gm_set` helper; `game_create_match` and `game_accept_invite` extended.

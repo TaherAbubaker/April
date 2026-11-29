@@ -13,6 +13,8 @@ export interface BodyProps<S> {
   partner: Person;
   busy: boolean;
   act(fn: string, args: Record<string, unknown>): Promise<void>;
+  /** Pull the newest match state right now. */
+  refresh?: () => Promise<void>;
   supabase: ReturnType<typeof createClient>;
   reduceMotion: boolean;
 }

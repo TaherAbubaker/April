@@ -47,3 +47,6 @@ Each game gets its own look, sound and moments of play, not a generic board:
 - Winter rain/snow: often. Decided.
 - Seasons: northern hemisphere. Decided.
 - UNO: Plato rules (stacking draw cards allowed). Decided.
+
+
+**Migration 0024 (run it): Draw Together (dt), Folded Friends (ff, co-op) and Lantern and Map (lm, co-op) built; pages /play/{dt,ff,lm}/[id], posters in the Arcade. Migration 0022 (Lamplight decks) and 0023 (Progress overview) also need running. Next in the games roadmap: Ludo, Snakes and Ladders, Bingo, Runner, Under the Cushion, Duet, Forecast, Pool, Dungeon Tales.**

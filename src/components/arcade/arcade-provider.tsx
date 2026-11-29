@@ -25,11 +25,11 @@ export function useArcade(): ArcadeApi {
   return ctx;
 }
 
-export type GameKey = "uno" | "xo" | "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf";
-export const GAME_NAMES: Record<GameKey, string> = { uno: "UNO", xo: "XO", rps: "Rock Paper Scissors", c4: "4 in a Row", dab: "Dots and Boxes", sb: "Sea Battle", gp: "Guess the Person", dom: "Dominoes", bb: "Block Blast Battle", lf: "Light Fingers" };
-export const asGameKey = (g: unknown): GameKey => (g === "xo" || g === "rps" || g === "c4" || g === "dab" || g === "sb" || g === "gp" || g === "dom" || g === "bb" || g === "lf" ? g : "uno");
+export type GameKey = "uno" | "xo" | "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm";
+export const GAME_NAMES: Record<GameKey, string> = { uno: "UNO", xo: "XO", rps: "Rock Paper Scissors", c4: "4 in a Row", dab: "Dots and Boxes", sb: "Sea Battle", gp: "Guess the Person", dom: "Dominoes", bb: "Block Blast Battle", lf: "Light Fingers", dt: "Draw Together", ff: "Folded Friends", lm: "Lantern and Map" };
+export const asGameKey = (g: unknown): GameKey => (g === "xo" || g === "rps" || g === "c4" || g === "dab" || g === "sb" || g === "gp" || g === "dom" || g === "bb" || g === "lf" || g === "dt" || g === "ff" || g === "lm" ? g : "uno");
 export const gamePath = (id: string, game: GameKey = "uno") => `/play/${game}/${id}`;
-export const isGamePath = (path: string) => path.startsWith("/play/uno/") || path.startsWith("/play/xo/") || path.startsWith("/play/rps/") || path.startsWith("/play/c4/") || path.startsWith("/play/dab/") || path.startsWith("/play/sb/") || path.startsWith("/play/gp/") || path.startsWith("/play/dom/") || path.startsWith("/play/bb/") || path.startsWith("/play/lf/") || path.startsWith("/play/lamplight") || path.startsWith("/play/middle") || path.startsWith("/play/rumor");
+export const isGamePath = (path: string) => path.startsWith("/play/uno/") || path.startsWith("/play/xo/") || path.startsWith("/play/rps/") || path.startsWith("/play/c4/") || path.startsWith("/play/dab/") || path.startsWith("/play/sb/") || path.startsWith("/play/gp/") || path.startsWith("/play/dom/") || path.startsWith("/play/bb/") || path.startsWith("/play/lf/") || path.startsWith("/play/dt/") || path.startsWith("/play/ff/") || path.startsWith("/play/lm/") || path.startsWith("/play/lamplight") || path.startsWith("/play/middle") || path.startsWith("/play/rumor");
 
 function whereFor(path: string): Where {
   if (path.startsWith("/home")) return "home";

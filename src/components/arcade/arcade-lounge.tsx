@@ -306,6 +306,45 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Draw Together"
+              blurb="Draw a secret word. They guess. Swap."
+              bg="#3a2f2a"
+              art={DT_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "dt" ? gamePath(activeMatchId, "dt") : null}
+              invited={Boolean(invite) && inviteGame === "dt"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "dt")}
+              onPlay={() => void deal("dt")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Folded Friends"
+              blurb="Head, fold, body. Unfold a creature together."
+              bg="#1b2036"
+              art={FF_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "ff" ? gamePath(activeMatchId, "ff") : null}
+              invited={Boolean(invite) && inviteGame === "ff"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "ff")}
+              onPlay={() => void deal("ff")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Lantern and Map"
+              blurb="One walks the dark maze, one sees the map."
+              bg="#0d0a18"
+              art={LM_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "lm" ? gamePath(activeMatchId, "lm") : null}
+              invited={Boolean(invite) && inviteGame === "lm"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "lm")}
+              onPlay={() => void deal("lm")}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -475,6 +514,52 @@ const BB_ART = (
         return <rect key={`${r}-${c}`} x={6 + c * 6} y={3 + r * 6} width="5" height="5" fill={filled ? cols[(r + c) % 5] : "#2b2142"} />;
       }),
     )}
+  </>
+);
+
+const DT_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#3a2f2a" />
+    <rect x="6" y="5" width="36" height="30" fill="#fff7e8" />
+    <rect x="12" y="22" width="10" height="9" fill="#e0524d" />
+    <rect x="14" y="18" width="6" height="4" fill="#e0524d" />
+    <rect x="26" y="12" width="3" height="19" fill="#8d5a3b" />
+    <rect x="22" y="8" width="11" height="7" fill="#6fcf97" />
+    <rect x="31" y="22" width="8" height="2" fill="#56ccf2" />
+    <rect x="34" y="26" width="8" height="2" fill="#f2c94c" transform="rotate(-20 38 27)" />
+    <rect x="36" y="3" width="3" height="14" fill="#f2994a" transform="rotate(35 37 10)" />
+  </>
+);
+
+const FF_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#1b2036" />
+    <rect x="12" y="3" width="24" height="34" fill="#fff7e8" />
+    <rect x="17" y="6" width="14" height="10" fill="#f08dbb" />
+    <rect x="20" y="9" width="2" height="2" fill="#2b2233" />
+    <rect x="26" y="9" width="2" height="2" fill="#2b2233" />
+    <rect x="22" y="13" width="4" height="1" fill="#2b2233" />
+    <rect x="12" y="19" width="24" height="1" fill="#9aa0a6" />
+    <rect x="20" y="16" width="8" height="5" fill="#f08dbb" />
+    <rect x="16" y="21" width="16" height="9" fill="#56ccf2" />
+    <rect x="17" y="30" width="4" height="6" fill="#9b6bd6" />
+    <rect x="27" y="30" width="4" height="6" fill="#9b6bd6" />
+  </>
+);
+
+const LM_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#0d0a18" />
+    <rect x="4" y="4" width="40" height="32" fill="#2a2046" />
+    <rect x="8" y="8" width="32" height="4" fill="#7a6a9a" />
+    <rect x="8" y="8" width="4" height="24" fill="#7a6a9a" />
+    <rect x="8" y="28" width="22" height="4" fill="#7a6a9a" />
+    <rect x="26" y="16" width="4" height="16" fill="#7a6a9a" />
+    <rect x="26" y="16" width="14" height="4" fill="#7a6a9a" />
+    <rect x="10" y="9" width="12" height="12" fill="#f2c94c" opacity="0.18" />
+    <rect x="14" y="9" width="3" height="3" fill="#fff3dc" />
+    <rect x="35" y="17" width="3" height="3" fill="#f2c94c" />
+    <rect x="11" y="29" width="3" height="3" fill="#e0524d" />
   </>
 );
 
