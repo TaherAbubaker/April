@@ -77,3 +77,9 @@ Data-only. Profiles still wearing the original default look are updated to the s
 
 ## 0021_calendar
 `calendar_events(room_id, title, kind, on_date, at_time, yearly, note, remind_days, created_by)`; kinds: birthday, anniversary, date, event, reminder. Members can read (RLS) and it is in the Realtime publication; no client writes. `calendar_save(p_id, p_title, p_kind, p_date, p_time, p_yearly, p_note, p_remind)` creates (null id) or edits an event in my room, forcing birthdays and anniversaries to repeat yearly and clamping the reminder window to 0 to 30 days. `calendar_delete(p_id)`. Either of you can change or delete any event. Limit 500 events per room. All date maths (next occurrence, countdowns, "day N of us" from the earliest anniversary) is in `src/features/calendar/dates.ts`.
+
+## 0022 Lamplight more
+`lamp_decks.kind` ('write'|'pick'); decks someday/remember/sparks/know (write) and likely (pick, "Me"/"You" mirrored per viewer in the client); small/midnight/either grown to 50. `lamp_seal` now decides by deck kind.
+
+## 0023 Progress
+`progress_overview()` (read-only, room members): per-player game XP (sum of `game_night_xp`), wins/played/best streak, per-game record, last 25 finished matches, Lamplight night counts. Levels and achievements are computed client-side in `features/progression/overview.ts`.

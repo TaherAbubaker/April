@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, BookHeart, Moon, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { cardPrompt, DECK_BY_KEY, DECKS, GOODNIGHTS, STAMPS, type DeckKey, type StampKey } from "@/features/lamplight/cards";
+import { cardPrompt, pickLabel, DECK_BY_KEY, DECKS, GOODNIGHTS, STAMPS, type DeckKey, type StampKey } from "@/features/lamplight/cards";
 import { lampErrorText, type JarCard, type LampRound, type LampState } from "@/features/lamplight/types";
 import type { Person } from "@/features/room/types";
 import { createClient } from "@/lib/supabase/client";
@@ -220,7 +220,7 @@ export function LampTable({ me, partner, reduceMotion }: Props) {
                         <div className="mt-2 grid gap-2 sm:grid-cols-2">
                           {[me.id, partner.id].map((id) => {
                             const a = c.answers[id];
-                            const picked = p.options && a?.choice != null ? p.options[a.choice] : null;
+                            const picked = pickLabel(p, a?.choice, id === me.id);
                             return (
                               <div key={id} className="rounded-lg bg-black/20 px-3 py-2 text-sm">
                                 <p className="text-xs font-bold text-sun">{id === me.id ? "You" : partner.displayName}</p>
@@ -260,7 +260,7 @@ function DeckPicker({ cards, partnerName, onPick, onCancel, reduceMotion }: { ca
     <div className="w-full max-w-2xl text-center">
       <p className="font-display text-2xl font-semibold">{cards === 0 ? "Light the lamp, pick a deck." : "Another card?"}</p>
       <p className="mt-1 text-sm text-cream/70">You answer in secret. Nothing shows until you and {partnerName} have both sealed.</p>
-      <ul className="mt-5 grid gap-3 sm:grid-cols-3">
+      <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {DECKS.map((d, i) => (
           <motion.li key={d.key} initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
             <button
@@ -321,12 +321,12 @@ function Card({
 }) {
   const deck = DECK_BY_KEY[round.deck];
   const prompt = cardPrompt(round.deck, round.idx);
-  const either = round.deck === "either";
+  const either = deck.kind === "pick";
   const revealed = round.status === "revealed";
   const partnerId = Object.keys(names).find((id) => id !== meId) ?? "";
   const canSeal = either ? choice !== null : body.trim().length > 0;
-  const theirPick = prompt.options && round.theirs.choice != null ? prompt.options[round.theirs.choice] : null;
-  const myPick = prompt.options && round.mine.choice != null ? prompt.options[round.mine.choice] : null;
+  const theirPick = pickLabel(prompt, round.theirs.choice, false);
+  const myPick = pickLabel(prompt, round.mine.choice, true);
 
   return (
     <motion.section
@@ -367,7 +367,7 @@ function Card({
                 </div>
               ) : null}
               <label className="mt-3 block text-sm font-bold" htmlFor="lamp-answer">
-                {either ? "Defend your pick (optional)" : "Your answer"}
+                {either ? round.deck === "likely" ? "Say why (optional)" : "Defend your pick (optional)" : "Your answer"}
               </label>
               <textarea
                 id="lamp-answer"

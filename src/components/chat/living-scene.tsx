@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { paintAvatar, AVATAR_SIZE, type AvatarFrame } from "@/features/room/renderer/avatar";
+import {
+  PORTRAIT_SIZE,
+  paintPortraitBack,
+  paintPortraitFace,
+  type PortraitMood,
+} from "@/features/room/renderer/avatar";
 import type { AvatarConfig } from "@/features/room/types";
 
 export interface ScenePerson {
@@ -13,33 +18,34 @@ export interface ScenePerson {
 interface Props {
   me: ScenePerson;
   partner: ScenePerson | null;
-  /** Who is typing right now. */
   meTyping: boolean;
   partnerTyping: boolean;
-  /** Sender and time of the latest message, so the sender "talks" for a moment after sending. */
+  /** Sender and time of the latest message: the sender "talks" for a moment and a heart floats up. */
   lastMessage: { senderId: string; at: number } | null;
   reduceMotion: boolean;
 }
 
-const W = 144;
-const H = 64;
-const FLOOR = 46;
+const W = 112;
+const H = 80;
 const TALK_AFTER_MESSAGE_MS = 2200;
+type Look = Record<PortraitMood, HTMLCanvasElement> & { back: HTMLCanvasElement };
 
-type Mood = "idle" | "talk" | "sleep";
-
-/** Pre-renders each avatar frame once so the scene loop only blits. */
-function frameBitmaps(cfg: AvatarConfig): Partial<Record<AvatarFrame, HTMLCanvasElement>> {
-  const out: Partial<Record<AvatarFrame, HTMLCanvasElement>> = {};
-  for (const f of ["sit", "sitTalk", "sleep"] as AvatarFrame[]) {
+function bitmaps(cfg: AvatarConfig): Look {
+  const make = (paint: (ctx: CanvasRenderingContext2D) => void) => {
     const c = document.createElement("canvas");
-    c.width = AVATAR_SIZE[f].width;
-    c.height = AVATAR_SIZE[f].height;
+    c.width = PORTRAIT_SIZE.width;
+    c.height = PORTRAIT_SIZE.height;
     const ctx = c.getContext("2d");
-    if (ctx) paintAvatar(ctx, cfg, f);
-    out[f] = c;
-  }
-  return out;
+    if (ctx) paint(ctx);
+    return c;
+  };
+  return {
+    back: make((ctx) => paintPortraitBack(ctx, cfg)),
+    open: make((ctx) => paintPortraitFace(ctx, cfg, "open")),
+    happy: make((ctx) => paintPortraitFace(ctx, cfg, "happy")),
+    talk: make((ctx) => paintPortraitFace(ctx, cfg, "talk")),
+    sleep: make((ctx) => paintPortraitFace(ctx, cfg, "sleep")),
+  };
 }
 
 function px(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, w: number, h: number) {
@@ -47,66 +53,92 @@ function px(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, 
   ctx.fillRect(x, y, w, h);
 }
 
-function dayPart(hour: number): "day" | "dusk" | "night" {
-  if (hour >= 7 && hour < 17) return "day";
-  if (hour >= 17 && hour < 20) return "dusk";
-  return "night";
+type Part = "day" | "dusk" | "night";
+const dayPart = (h: number): Part => (h >= 7 && h < 17 ? "day" : h >= 17 && h < 20 ? "dusk" : "night");
+
+function drawRoom(ctx: CanvasRenderingContext2D, part: Part, t: number) {
+  const wall = part === "day" ? "#f2c9cf" : part === "dusk" ? "#dcaeb8" : "#6e5a78";
+  px(ctx, wall, 0, 0, W, H);
+  for (let x = 0; x < W; x += 8) px(ctx, part === "night" ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.22)", x, 0, 4, H);
+  // window
+  px(ctx, "#fff3dc", 6, 5, 26, 24);
+  const sky = part === "day" ? "#9fd0ee" : part === "dusk" ? "#f0a37a" : "#1f2a4a";
+  px(ctx, sky, 8, 7, 22, 20);
+  if (part === "day") {
+    px(ctx, "#fff", 11, 12, 8, 2);
+    px(ctx, "#ffe08a", 24, 9, 4, 4);
+  } else if (part === "dusk") {
+    px(ctx, "#ffd27a", 12, 20, 8, 7);
+  } else {
+    px(ctx, "#f3ead9", 23, 10, 4, 4);
+    px(ctx, "#1f2a4a", 25, 10, 3, 3);
+    const tw = Math.floor(t / 700) % 2;
+    for (const [sx, sy] of [[11, 11], [17, 17], [26, 20], [13, 22]]) px(ctx, tw ? "#fff3dc" : "#a9b4d6", sx, sy, 1, 1);
+  }
+  px(ctx, "#fff3dc", 18, 7, 2, 20);
+  px(ctx, "#fff3dc", 8, 16, 22, 2);
+  // lamp (right)
+  px(ctx, "#6b4a35", 99, 26, 2, 34);
+  px(ctx, "#ffd98a", 94, 16, 12, 11);
+  if (part !== "day") {
+    px(ctx, "rgba(255,217,138,0.07)", 78, 6, 44, 60);
+    px(ctx, "rgba(255,217,138,0.08)", 84, 12, 32, 48);
+    px(ctx, "rgba(255,217,138,0.09)", 88, 17, 24, 38);
+  }
+  // little framed picture
+  px(ctx, "#6b4a35", 44, 8, 16, 12);
+  px(ctx, "#f0a3b5", 46, 10, 12, 8);
+  px(ctx, "#fff3dc", 51, 12, 2, 4);
+  px(ctx, "#fff3dc", 50, 13, 4, 2);
+  // sofa: back, arms, base
+  px(ctx, "#6b8f66", 10, 30, 92, 50);
+  px(ctx, "#7fa07a", 10, 33, 92, 47);
+  px(ctx, "#5c7a58", 10, 30, 92, 3);
+  px(ctx, "#8fb08a", 4, 44, 12, 36);
+  px(ctx, "#8fb08a", 96, 44, 12, 36);
+  px(ctx, "rgba(0,0,0,0.12)", 16, 44, 1, 36);
+  px(ctx, "rgba(0,0,0,0.12)", 95, 44, 1, 36);
 }
 
-function drawRoom(ctx: CanvasRenderingContext2D, part: "day" | "dusk" | "night", t: number) {
-  const wall = part === "day" ? "#f2c9cf" : part === "dusk" ? "#dcaeb8" : "#6e5a78";
-  px(ctx, wall, 0, 0, W, FLOOR);
-  // wallpaper stripes
-  for (let x = 0; x < W; x += 8) px(ctx, part === "night" ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.22)", x, 0, 4, FLOOR);
-  px(ctx, part === "night" ? "#4d3f5c" : "#d9a9b0", 0, FLOOR - 8, W, 1);
-  // floor
-  px(ctx, part === "night" ? "#6b4a3a" : "#c98f5a", 0, FLOOR, W, H - FLOOR);
-  for (let x = 0; x < W; x += 16) px(ctx, "rgba(0,0,0,0.1)", x, FLOOR, 1, H - FLOOR);
-  px(ctx, "rgba(0,0,0,0.12)", 0, FLOOR, W, 1);
-
-  // window with sky
-  px(ctx, "#fff3dc", 10, 6, 28, 26);
-  const sky = part === "day" ? "#9fd0ee" : part === "dusk" ? "#f0a37a" : "#1f2a4a";
-  px(ctx, sky, 12, 8, 24, 22);
-  if (part === "day") {
-    px(ctx, "#fff", 16, 14, 8, 2);
-    px(ctx, "#fff", 20, 12, 8, 2);
-    px(ctx, "#ffe08a", 29, 10, 4, 4);
-  } else if (part === "dusk") {
-    px(ctx, "#ffd27a", 17, 22, 8, 8);
-  } else {
-    px(ctx, "#f3ead9", 28, 11, 4, 4);
-    px(ctx, "#1f2a4a", 30, 11, 3, 3);
-    const twinkle = Math.floor(t / 700) % 2;
-    for (const [sx, sy] of [[15, 12], [22, 18], [31, 22], [18, 25]]) px(ctx, twinkle ? "#fff3dc" : "#a9b4d6", sx, sy, 1, 1);
+/** A woven blanket draped over both of them, with a scalloped top edge and a stitched heart. */
+function drawBlanket(ctx: CanvasRenderingContext2D, edge: number) {
+  const base = "#d9825b";
+  const light = "#f0b28c";
+  const dark = "#b9633f";
+  px(ctx, base, 14, edge + 4, 84, H - edge - 4);
+  // scalloped top
+  for (let x = 14; x < 98; x += 6) {
+    const dip = Math.round(Math.sin((x - 14) / 13) * 1.5);
+    px(ctx, base, x, edge + dip, 6, 6);
+    px(ctx, light, x, edge + dip, 6, 1);
   }
-  px(ctx, "#fff3dc", 23, 8, 2, 22);
-  px(ctx, "#fff3dc", 12, 18, 24, 2);
-
-  // lamp
-  px(ctx, "#6b4a35", 122, 22, 2, 24);
-  px(ctx, part === "day" ? "#f5d27a" : "#ffd98a", 118, 14, 10, 9);
-  if (part !== "day") {
-    px(ctx, "rgba(255,217,138,0.06)", 108, 6, 30, 40);
-    px(ctx, "rgba(255,217,138,0.07)", 111, 10, 24, 34);
-    px(ctx, "rgba(255,217,138,0.08)", 114, 13, 18, 28);
+  // knit rows
+  for (let y = edge + 7; y < H; y += 4) {
+    for (let x = 14; x < 98; x += 4) px(ctx, (x + y) % 8 === 0 ? light : dark, x + ((y / 4) % 2) * 2, y, 2, 1);
   }
-  // plant
-  px(ctx, "#b5654a", 132, 38, 8, 8);
-  px(ctx, "#6fa05f", 131, 28, 10, 10);
-  px(ctx, "#86b37a", 134, 24, 4, 6);
-  // rug
-  px(ctx, "#f0a3b5", 36, 54, 72, 7);
-  px(ctx, "#fff3dc", 40, 56, 64, 3);
-  // sofa (back + base)
-  px(ctx, "#7fa07a", 30, 28, 84, 20);
-  px(ctx, "#6b8f66", 30, 28, 84, 3);
-  px(ctx, "#8fb08a", 24, 34, 10, 16);
-  px(ctx, "#8fb08a", 110, 34, 10, 16);
-  px(ctx, "#8fb08a", 34, 38, 76, 12);
-  px(ctx, "rgba(0,0,0,0.14)", 34, 49, 76, 1);
-  px(ctx, "#5c3f2e", 28, 50, 3, 3);
-  px(ctx, "#5c3f2e", 113, 50, 3, 3);
+  // stripes near the bottom
+  px(ctx, "#fff3dc", 14, H - 14, 84, 2);
+  px(ctx, "#f0a3b5", 14, H - 11, 84, 2);
+  // stitched heart
+  const hx = 70;
+  const hy = edge + 18;
+  for (const [dx, dy] of [[0, 0], [1, 0], [3, 0], [4, 0], [-1, 1], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3], [3, 3], [2, 4]]) {
+    px(ctx, "#fff3dc", hx + dx, hy + dy, 1, 1);
+  }
+}
+
+/** Lucky, the tortoiseshell cat, asleep in a curl on the blanket. */
+function drawCat(ctx: CanvasRenderingContext2D, x: number, y: number, breath: number) {
+  px(ctx, "#3b2c30", x + 1, y + 2 - breath, 12, 6 + breath);
+  px(ctx, "#d98a3f", x + 2, y + 2 - breath, 5, 4);
+  px(ctx, "#fff3dc", x + 8, y + 4, 3, 3);
+  px(ctx, "#d98a3f", x + 9, y + 2 - breath, 3, 2);
+  px(ctx, "#3b2c30", x + 10, y - 1, 5, 5); // head
+  px(ctx, "#d98a3f", x + 11, y, 2, 2);
+  px(ctx, "#3b2c30", x + 10, y - 2, 1, 2);
+  px(ctx, "#3b2c30", x + 14, y - 2, 1, 2);
+  px(ctx, "#fff3dc", x + 11, y + 2, 3, 1);
+  px(ctx, "#3b2c30", x - 2, y + 5, 4, 2); // tail
 }
 
 function drawZ(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
@@ -116,7 +148,19 @@ function drawZ(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
   px(ctx, "#fff3dc", x, y + s - 1, s, 1);
 }
 
-function drawTalkBubble(ctx: CanvasRenderingContext2D, cx: number, y: number, dots: number) {
+function drawHeart(ctx: CanvasRenderingContext2D, x: number, y: number, alpha: number) {
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  px(ctx, "#d8584a", x + 1, y, 2, 1);
+  px(ctx, "#d8584a", x + 4, y, 2, 1);
+  px(ctx, "#d8584a", x, y + 1, 7, 2);
+  px(ctx, "#d8584a", x + 1, y + 3, 5, 1);
+  px(ctx, "#d8584a", x + 2, y + 4, 3, 1);
+  px(ctx, "#d8584a", x + 3, y + 5, 1, 1);
+  px(ctx, "#f7b6c4", x + 1, y + 1, 1, 1);
+  ctx.globalAlpha = 1;
+}
+
+function drawBubble(ctx: CanvasRenderingContext2D, cx: number, y: number, dots: number) {
   px(ctx, "#3b2c30", cx - 8, y, 16, 8);
   px(ctx, "#fff7e8", cx - 7, y + 1, 14, 6);
   px(ctx, "#3b2c30", cx - 1, y + 8, 2, 2);
@@ -124,14 +168,12 @@ function drawTalkBubble(ctx: CanvasRenderingContext2D, cx: number, y: number, do
   for (let i = 0; i < 3; i++) px(ctx, i < dots ? "#3b2c30" : "#d7c9b4", cx - 5 + i * 4, y + 3, 2, 2);
 }
 
-/** A small living picture of the two of you on the sofa: it talks when someone types, dozes late at night. */
+/** Both of you under one blanket on the sofa, heads together. Talks when someone types, dozes late at night. */
 export function LivingScene({ me, partner, meTyping, partnerTyping, lastMessage, reduceMotion }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scale, setScale] = useState(2);
   const live = useRef({ meTyping, partnerTyping, lastMessage });
-  const meBmp = useRef<ReturnType<typeof frameBitmaps> | null>(null);
-  const partnerBmp = useRef<ReturnType<typeof frameBitmaps> | null>(null);
 
   useEffect(() => {
     live.current = { meTyping, partnerTyping, lastMessage };
@@ -140,7 +182,10 @@ export function LivingScene({ me, partner, meTyping, partnerTyping, lastMessage,
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const fit = () => setScale(Math.max(1, Math.min(5, Math.floor(el.clientWidth / W))));
+    const fit = () => {
+      const maxScale = window.innerWidth >= 1024 ? 4 : 2;
+      setScale(Math.max(1, Math.min(maxScale, Math.floor(el.clientWidth / W))));
+    };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -156,60 +201,79 @@ export function LivingScene({ me, partner, meTyping, partnerTyping, lastMessage,
     if (!canvas || !ctx) return;
     ctx.imageSmoothingEnabled = false;
     const still = reduceMotion || (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    meBmp.current = frameBitmaps(me.avatar);
-    partnerBmp.current = partner ? frameBitmaps(partner.avatar) : null;
+    const meLook = bitmaps(me.avatar);
+    const pLook = partner ? bitmaps(partner.avatar) : null;
 
-    const moodOf = (id: string, typing: boolean, now: number, hour: number): Mood => {
+    const moodOf = (id: string, typing: boolean, now: number, hour: number, seed: number): PortraitMood => {
       const l = live.current;
-      if (typing) return "talk";
-      if (l.lastMessage && l.lastMessage.senderId === id && now - l.lastMessage.at < TALK_AFTER_MESSAGE_MS) return "talk";
+      if (typing) return Math.floor(now / 230) % 2 === 0 ? "talk" : "happy";
+      if (l.lastMessage && l.lastMessage.senderId === id && now - l.lastMessage.at < TALK_AFTER_MESSAGE_MS) return Math.floor(now / 230) % 2 === 0 ? "talk" : "happy";
       if (hour < 6 || hour >= 23) return "sleep";
-      return "idle";
+      // content, with a slow blink
+      const cycle = (now / 1000 + seed * 2) % 6;
+      return cycle > 5.8 ? "open" : "happy";
     };
 
     const draw = () => {
       const now = Date.now();
-      const date = new Date(now);
-      const hour = date.getHours();
-      const l = live.current;
-      const meMood = moodOf(me.id, l.meTyping, now, hour);
-      const pMood = partner ? moodOf(partner.id, l.partnerTyping, now, hour) : "sleep";
+      const hour = new Date(now).getHours();
       const part = dayPart(hour);
+      const l = live.current;
       if (wrapRef.current && wrapRef.current.dataset.part !== part) {
         wrapRef.current.dataset.part = part;
-        const wall = part === "day" ? "#f2c9cf" : part === "dusk" ? "#dcaeb8" : "#6e5a78";
-        const floor = part === "night" ? "#6b4a3a" : "#c98f5a";
-        wrapRef.current.style.background = `linear-gradient(${wall} ${(FLOOR / H) * 100}%, ${floor} ${(FLOOR / H) * 100}%)`;
+        wrapRef.current.style.background = part === "day" ? "#f2c9cf" : part === "dusk" ? "#dcaeb8" : "#6e5a78";
       }
       drawRoom(ctx, part, now);
 
-      const place = (bmp: ReturnType<typeof frameBitmaps> | null, mood: Mood, x: number, flip: boolean, seed: number) => {
-        if (!bmp) return;
-        const talkBeat = Math.floor(now / 230) % 2 === 0;
-        const frame: AvatarFrame = mood === "sleep" ? "sleep" : mood === "talk" && talkBeat ? "sitTalk" : "sit";
-        const src = bmp[frame] ?? bmp.sit;
-        if (!src) return;
-        const breath = still ? 0 : Math.floor((now / (mood === "sleep" ? 1400 : 1900) + seed) % 2);
-        const y = 50 - src.height + (mood === "sleep" ? 0 : 0) - breath;
-        ctx.save();
-        if (flip) {
-          ctx.translate(x + src.width, 0);
-          ctx.scale(-1, 1);
-          ctx.drawImage(src, 0, y);
-        } else {
-          ctx.drawImage(src, x, y);
-        }
-        ctx.restore();
-        const cx = x + 8;
-        if (mood === "sleep") {
-          const k = Math.floor(now / 900 + seed) % 3;
-          drawZ(ctx, cx + 6 + k * 2, y - 2 - k * 3, 3 + (k % 2));
-        } else if (mood === "talk") {
-          drawTalkBubble(ctx, cx + 2, y - 11, 1 + (Math.floor(now / 300) % 3));
-        }
-      };
-      place(meBmp.current, meMood, 38, false, 0);
-      place(partnerBmp.current, pMood, 88, true, 1);
+      const meMood = moodOf(me.id, l.meTyping, now, hour, 0);
+      const pMood = partner ? moodOf(partner.id, l.partnerTyping, now, hour, 1) : "sleep";
+      const sway = still ? 0 : Math.round(Math.sin(now / 2600));
+      // Taher (left) with his head tilted toward Dua; Dua's head rests on his shoulder.
+      const ax = 36;
+      const ay = 22 + sway;
+      const bx = 47;
+      const by = 27 + sway;
+      const shirt = (cfg: AvatarConfig) => cfg.shirt;
+
+      // hair behind the shoulders
+      ctx.drawImage(meLook.back, ax, ay);
+      if (pLook) ctx.drawImage(pLook.back, bx, by);
+      // shoulders
+      px(ctx, shirt(me.avatar), ax + 1, ay + 11, 15, 14);
+      // his arm goes around her shoulders, hand on the far side
+      px(ctx, shirt(me.avatar), ax + 10, ay + 14, 22, 5);
+      px(ctx, me.avatar.skin, ax + 31, ay + 15, 3, 3);
+      if (partner && pLook) {
+        px(ctx, shirt(partner.avatar), bx + 1, by + 11, 13, 14);
+        px(ctx, "rgba(0,0,0,0.12)", bx + 1, by + 11, 13, 1);
+      }
+      // faces
+      ctx.drawImage(meLook[meMood], ax, ay);
+      if (pLook) ctx.drawImage(pLook[pMood], bx, by);
+
+      // blanket over both
+      drawBlanket(ctx, 49);
+      // her hand holding the blanket edge, close to her chin
+      if (partner) px(ctx, partner.avatar.skin, bx + 11, 48, 3, 3);
+      // Lucky asleep on the blanket
+      drawCat(ctx, 76, 55, still ? 0 : Math.floor(now / 1500) % 2);
+
+      // speech / sleep / heart effects
+      const bub = (cx: number, y: number) => drawBubble(ctx, cx, y, 1 + (Math.floor(now / 300) % 3));
+      if (meMood === "talk") bub(ax + 7, ay - 12);
+      if (pMood === "talk") bub(bx + 8, by - 12);
+      if (meMood === "sleep" || pMood === "sleep") {
+        const k = Math.floor(now / 900) % 3;
+        drawZ(ctx, ax + 18 + k * 2, ay - 4 - k * 4, 3 + (k % 2));
+        drawZ(ctx, bx + 12 + k * 2, by - 6 - k * 4, 3 + ((k + 1) % 2));
+      }
+      if (!still) {
+        // a heart drifts up now and then, and whenever a message is sent
+        const msgAge = l.lastMessage ? now - l.lastMessage.at : 1e9;
+        const idleAge = (now % 9000);
+        const age = msgAge < 1800 ? msgAge : idleAge < 1800 ? idleAge : -1;
+        if (age >= 0) drawHeart(ctx, 52 + Math.round(Math.sin(age / 260) * 2), 20 - Math.round(age / 90), 1 - age / 1800);
+      }
     };
 
     draw();
@@ -223,7 +287,12 @@ export function LivingScene({ me, partner, meTyping, partnerTyping, lastMessage,
   }, [meKey, partnerKey, me.id, partner?.id, reduceMotion]);
 
   return (
-    <div ref={wrapRef} className="flex w-full justify-center overflow-hidden rounded-xl border border-linen-deep shadow-soft" role="img" aria-label={partner ? `${me.name} and ${partner.name} on the sofa` : `${me.name} on the sofa`}>
+    <div
+      ref={wrapRef}
+      className="flex w-full justify-center overflow-hidden rounded-xl border border-linen-deep shadow-soft"
+      role="img"
+      aria-label={partner ? `${me.name} and ${partner.name} cuddled up under a blanket on the sofa` : `${me.name} on the sofa under a blanket`}
+    >
       <canvas ref={canvasRef} width={W} height={H} style={{ width: W * scale, height: H * scale, imageRendering: "pixelated" }} />
     </div>
   );

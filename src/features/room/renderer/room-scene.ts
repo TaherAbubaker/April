@@ -53,6 +53,8 @@ export interface RoomSceneInit {
   room: RoomState;
   /** My own user id: only my character reacts to clicks. */
   meId?: string;
+  /** The Arcade is always dark: dim, bluish light with the machines glowing. */
+  area?: "home" | "arcade";
   /** Everyone who can appear in the room (for avatar colours). */
   people: Person[];
   world: WorldView;
@@ -468,6 +470,9 @@ export class RoomScene extends Phaser.Scene {
       this.jukebox = { item, glow };
     }
     if (item.key === "arcade") this.addGlow(item.x, item.y - 28, 0.5, 0.5);
+    if (item.key === "arc_cabinet") this.addGlow(item.x, item.y - 26, 0.9, 0.9);
+    if (item.key === "arc_neon") this.addGlow(item.x, item.y - 8, 1.2, 0.8);
+    if (item.key === "arc_board") this.addGlow(item.x, item.y - 22, 0.8, 0.55);
 
     if (!item.interaction) return;
     const def = INTERACTIONS[item.interaction];
@@ -615,19 +620,23 @@ export class RoomScene extends Phaser.Scene {
 
   /** Tint, lamp glow and moonlight: depends on the time, the weather and whether the lamp is on. */
   private applyLighting() {
-    const tint = rgbToInt(roomTint({ darkness: this.darkness, lamp: this.lampLevel, season: this.ambience.season, weather: this.ambience.weather }));
+    const arcade = this.cfg.area === "arcade";
+    const base = roomTint({ darkness: this.darkness, lamp: this.lampLevel, season: this.ambience.season, weather: this.ambience.weather });
+    // Arcade: a deep violet-blue gloom whatever the hour, so the neon and screens are the light.
+    const dim: [number, number, number] = [92, 84, 138];
+    const tint = rgbToInt(arcade ? (base.map((v, i) => Math.round((Math.min(v, 255) * dim[i]) / 255)) as [number, number, number]) : base);
     this.currentTint = tint;
     for (const image of this.tintables) image.setTint(tint);
     for (const view of this.views.values()) view.setTint(tint);
 
-    const glowBase = Math.min(1, this.darkness * 1.8);
+    const glowBase = arcade ? 1 : Math.min(1, this.darkness * 1.8);
     for (const g of this.glows) g.image.setAlpha(glowBase * g.strength);
     // Even in daylight a lit lamp shows: a soft halo and a bright shade (the room just looks warmest at night).
     for (const g of this.lampGlows) g.image.setAlpha((0.3 + 0.7 * glowBase) * g.strength * this.lampLevel);
     this.lampShade?.setAlpha(this.lampLevel * (0.5 + 0.3 * glowBase));
 
     this.moonbeam?.setAlpha(
-      moonbeamStrength({ darkness: this.darkness, lamp: this.lampLevel, weather: this.ambience.weather, moonLit: this.moonLit }),
+      arcade ? 0 : moonbeamStrength({ darkness: this.darkness, lamp: this.lampLevel, weather: this.ambience.weather, moonLit: this.moonLit }),
     );
   }
 

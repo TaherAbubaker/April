@@ -159,7 +159,7 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
 
   const showScene = variant === "page" && scene;
   const box = (
-    <div className={variant === "panel" ? "flex h-full min-h-0 flex-col overflow-hidden bg-paper" : cn("flex min-h-[18rem] max-w-3xl flex-col overflow-hidden rounded-xl border border-linen-deep bg-paper shadow-soft", showScene ? "h-[calc(100dvh-26rem)] sm:h-[calc(100dvh-30rem)]" : "h-[calc(100dvh-15rem)]")}>
+    <div className={variant === "panel" ? "flex h-full min-h-0 flex-col overflow-hidden bg-paper" : cn("flex min-h-[18rem] max-w-3xl flex-col overflow-hidden rounded-xl border border-linen-deep bg-paper shadow-soft", showScene ? "h-[calc(100dvh-26rem)] sm:h-[calc(100dvh-30rem)] lg:h-[calc(100dvh-12rem)] lg:max-w-none lg:flex-1 lg:min-w-0" : "h-[calc(100dvh-15rem)]")}>
       <div
         ref={listRef}
         onScroll={(e) => {
@@ -250,8 +250,8 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
   );
   if (!showScene) return box;
   return (
-    <div className="flex max-w-3xl flex-col gap-3">
-      <LivingScene me={scene.me} partner={scene.partner} meTyping={meTyping} partnerTyping={typing} lastMessage={lastMessage} reduceMotion={scene.reduceMotion} />
+    <div className="flex max-w-3xl flex-col gap-3 lg:max-w-none lg:flex-row-reverse lg:items-start">
+      <div className="lg:w-[28rem] lg:shrink-0"><LivingScene me={scene.me} partner={scene.partner} meTyping={meTyping} partnerTyping={typing} lastMessage={lastMessage} reduceMotion={scene.reduceMotion} /></div>
       {box}
     </div>
   );

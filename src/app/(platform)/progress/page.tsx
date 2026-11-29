@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
-import { ComingSoon } from "@/components/ui/coming-soon";
+import { AchievementGrid, MatchHistory, PlayerLevels, RivalryCard } from "@/components/progress/progress-panels";
+import { getProgressOverview } from "@/features/arcade/server";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { getAppContext } from "@/features/identity/server";
@@ -15,6 +16,7 @@ async function ProgressContent() {
   const { viewer } = await getAppContext();
   const room = await getRoomState(viewer.roomId);
   const progress = roomProgress(room.xp);
+  const overview = await getProgressOverview();
 
   return (
     <>
@@ -30,11 +32,10 @@ async function ProgressContent() {
             decays and there are no daily streaks to keep up.
           </p>
         </Card>
-        <ComingSoon
-          milestone={6}
-          summary="Per-player progression arrives with the game platform, so every number is earned from real matches."
-          planned={["Player XP and levels", "Achievements", "Rivalry stats", "Match history"]}
-        />
+        <PlayerLevels o={overview} meId={viewer.id} />
+        <RivalryCard o={overview} meId={viewer.id} />
+        <MatchHistory o={overview} meId={viewer.id} />
+        <AchievementGrid o={overview} />
       </div>
     </>
   );

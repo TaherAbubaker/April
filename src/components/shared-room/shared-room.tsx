@@ -271,6 +271,7 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
             room,
             people,
             meId: me.id,
+            area,
             world: world!,
             life: () => lifeRef.current,
             music: () => musicRef.current,
@@ -319,7 +320,7 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
       game?.destroy(true);
       game = null;
     };
-  }, [world, room, people, reduceMotion, lifeRef, musicRef, me.id]);
+  }, [world, room, people, reduceMotion, lifeRef, musicRef, me.id, area]);
 
   const snapshot = useSyncExternalStore(
     world ? world.subscribe : noopSubscribe,

@@ -4,7 +4,10 @@
  * (the index is the card's identity), and the deck size in `lamp_decks` is bumped by a migration.
  */
 
-export type DeckKey = "small" | "midnight" | "either";
+export type DeckKey = "small" | "midnight" | "either" | "someday" | "remember" | "sparks" | "know" | "likely";
+
+/** `write` decks are answered in words; `pick` decks are answered with one of two options. Mirrors lamp_decks.kind. */
+export type DeckKind = "write" | "pick";
 
 export interface Deck {
   key: DeckKey;
@@ -12,12 +15,18 @@ export interface Deck {
   blurb: string;
   /** Card back colours: [body, trim]. */
   back: [string, string];
+  kind: DeckKind;
 }
 
 export const DECKS: readonly Deck[] = [
-  { key: "small", name: "Small Stuff", blurb: "Cute, light, a little odd.", back: ["#e9a8b8", "#fff1e0"] },
-  { key: "midnight", name: "After Midnight", blurb: "Slower. The kind you only ask when it's late.", back: ["#3b2f63", "#f0a3b5"] },
-  { key: "either", name: "Either/Or", blurb: "Pick a side, then defend it.", back: ["#e0b64f", "#3b2f63"] },
+  { key: "small", name: "Small Stuff", blurb: "Cute, light, a little odd.", back: ["#e9a8b8", "#fff1e0"], kind: "write" },
+  { key: "midnight", name: "After Midnight", blurb: "Slower. The kind you only ask when it's late.", back: ["#3b2f63", "#f0a3b5"], kind: "write" },
+  { key: "either", name: "Either/Or", blurb: "Pick a side, then defend it.", back: ["#e0b64f", "#3b2f63"], kind: "pick" },
+  { key: "someday", name: "Someday", blurb: "Us, a few years down the road.", back: ["#7fb6a3", "#1f3a33"], kind: "write" },
+  { key: "remember", name: "Remember When", blurb: "The best bits so far.", back: ["#d98a6c", "#fff3dc"], kind: "write" },
+  { key: "sparks", name: "Sparks", blurb: "Flirty. Just for the two of you.", back: ["#c2415a", "#ffe1e6"], kind: "write" },
+  { key: "know", name: "Know Me", blurb: "How well do you know them?", back: ["#5f87c9", "#f3f7ff"], kind: "write" },
+  { key: "likely", name: "Who's More Likely", blurb: "Point at one of you. Compare.", back: ["#8a6bc4", "#fff3dc"], kind: "pick" },
 ] as const;
 
 export const DECK_BY_KEY: Record<DeckKey, Deck> = Object.fromEntries(DECKS.map((d) => [d.key, d])) as Record<DeckKey, Deck>;
@@ -53,6 +62,26 @@ export const SMALL: readonly string[] = [
   "If today had a colour, what would it be?",
   "What's a small thing I did that you still remember?",
   "What would you name a plant that you're sure is going to die?",
+  "What's a food you'd defend even if everyone else hates it?",
+  "What's a tiny luxury you'd never give up?",
+  "If we swapped phones for a day, what would surprise me most?",
+  "What's the silliest thing you've ever been scared of?",
+  "Which cartoon character is secretly you?",
+  "What's your most unusual 'comfort' habit?",
+  "What would you do with a free afternoon and no one to answer to?",
+  "What's a place that feels like a little secret to you?",
+  "What's the nicest compliment you've ever gotten from a stranger?",
+  "What would you rename your favourite colour?",
+  "What's a hobby you'd pick up if you were guaranteed to be good?",
+  "What's the best smell in the whole world?",
+  "What would your autobiography be called?",
+  "What's something small we should do every week?",
+  "What's a strange thing you find beautiful?",
+  "What would you order for the two of us at a restaurant that only serves one thing?",
+  "Which season is your mood most like right now?",
+  "What's something you'd happily watch on repeat?",
+  "What's the best nickname anyone ever gave you?",
+  "What's the first thing you'd buy if you won a small lottery?",
 ];
 
 export const MIDNIGHT: readonly string[] = [
@@ -86,6 +115,26 @@ export const MIDNIGHT: readonly string[] = [
   "What makes a place feel like home to you?",
   "What do you think we're best at, together?",
   "What do you want to be remembered for, even by only one person?",
+  "What's something you wish you'd said sooner, to anyone?",
+  "What does 'being taken care of' feel like to you?",
+  "When have you felt the most proud of us?",
+  "What's a dream you stopped telling people about?",
+  "What part of yourself are you still getting to know?",
+  "What's a hard day you're glad you got through?",
+  "What do you hope I never stop doing?",
+  "What's something that surprised you about loving someone?",
+  "What would make a perfectly ordinary Tuesday feel like a gift?",
+  "What's a lesson that took you too long to learn?",
+  "When did you last feel truly free?",
+  "What do you think people misread about you?",
+  "What's a sacrifice someone made for you that you've never forgotten?",
+  "What would you want to hold onto if everything else changed?",
+  "What's a thing about us that you hope stays exactly as it is?",
+  "What do you want more courage for?",
+  "Which small moment from our first month still lives in your head?",
+  "What do you wish you could tell your younger self about love?",
+  "What makes you feel most understood?",
+  "If you could freeze one night with me forever, which one would it be?",
 ];
 
 export interface EitherCard {
@@ -125,28 +174,245 @@ export const EITHER: readonly EitherCard[] = [
   { q: "Which would you rather survive on a desert island with?", a: "One perfect book", b: "One perfect song" },
   { q: "Which would you want to be better at?", a: "Cooking", b: "Dancing" },
   { q: "Which is the better ending to a day?", a: "Falling asleep mid-movie", b: "Staying up too late talking" },
+  { q: "Which is the better lazy Sunday?", a: "Pyjamas till evening", b: "A big walk then a big lunch" },
+  { q: "Pick a talent:", a: "Sing beautifully", b: "Cook anything perfectly" },
+  { q: "Which is harder?", a: "Never saying 'I love you'", b: "Never saying 'I'm sorry'" },
+  { q: "Which should we do first?", a: "Adopt a pet", b: "Take a big trip" },
+  { q: "How do you like your coffee date?", a: "A quiet corner, long talk", b: "A walk with takeaway cups" },
+  { q: "Pick a home:", a: "Tiny and cosy", b: "Huge and echoey, with a garden" },
+  { q: "Which wins?", a: "Hot chocolate", b: "Iced tea" },
+  { q: "Which would you rather keep?", a: "Every photo we've taken", b: "Every voice note we've sent" },
+  { q: "Better way to be late?", a: "Stuck in a good conversation", b: "Stuck in a great snack queue" },
+  { q: "Which holiday tradition?", a: "Same every year", b: "New every year" },
+  { q: "Which would you rather have on a perfect night?", a: "Stars and a blanket", b: "Fairy lights and a movie" },
+  { q: "Choose one:", a: "Always know the time", b: "Always know the weather" },
+  { q: "Which text is better?", a: "A photo of something that made them think of you", b: "A single 'thinking of you'" },
+  { q: "Which is the bigger green flag?", a: "Remembers the little things", b: "Makes you laugh when you're upset" },
+  { q: "Which would you rather give up?", a: "Sweets", b: "Salty snacks" },
+  { q: "Which kind of surprise?", a: "A party", b: "A quiet note under the pillow" },
+  { q: "Pick a superpower for us:", a: "Teleporting to each other", b: "Pausing time together" },
+  { q: "Which is the better dance?", a: "A slow one in the kitchen", b: "A silly one in the living room" },
+  { q: "Which sunrise?", a: "One we stayed up for", b: "One we woke up for" },
+  { q: "Which would you rather be great at?", a: "Making people laugh", b: "Making people feel safe" },
 ];
 
-export const DECK_SIZES: Record<DeckKey, number> = { small: SMALL.length, midnight: MIDNIGHT.length, either: EITHER.length };
+export const SOMEDAY: readonly string[] = [
+  "Where do you picture us having breakfast ten years from now?",
+  "What's a trip we have to take before we're old?",
+  "What would our first home need to have?",
+  "What's a skill we should learn together?",
+  "What's one tradition we should invent?",
+  "What does a perfect ordinary day in our future look like?",
+  "What would you put on our shared 'someday' list that's a little ridiculous?",
+  "Where would you want to grow old?",
+  "What's a project we could build or make together?",
+  "What would our dream kitchen smell like on a Sunday?",
+  "What should we do for our hundredth month together?",
+  "What's a place we should see in every season?",
+  "If money didn't matter for a year, what would we do?",
+  "What's a small thing in our future you're already looking forward to?",
+  "What kind of pets, plants and mess do we have someday?",
+  "What would you like our mornings to feel like?",
+  "What's something you want to say to us in twenty years?",
+  "What's a festival, a concert or a match we should go to together?",
+  "What would you like us to be known for among our friends?",
+  "What's a hobby we'll share when we're old and slow?",
+  "Which city could we get lost in for a whole week?",
+  "What would our front door look like?",
+  "What's one thing we shouldn't put off any longer?",
+  "What would a perfect anniversary look like, five years from now?",
+  "What song should be playing when we walk into our future home?",
+  "What's a dumb dream you want us to chase anyway?",
+  "What do you want us to be better at by this time next year?",
+  "What would we name our little place, if it had a name?",
+  "What's the first thing we'd cook in our own kitchen?",
+  "What do you think we'll still be laughing about when we're old?",
+
+];
+
+export const REMEMBER: readonly string[] = [
+  "What's your favourite memory of us so far?",
+  "What do you remember about the first time we talked?",
+  "What was I wearing the first time you saw me, as best you remember?",
+  "What's a moment you realised we were a we?",
+  "What's the funniest thing that's happened to us?",
+  "What's a meal we shared that you still think about?",
+  "When did I make you laugh the hardest?",
+  "What was the first song that felt like ours?",
+  "What's a day with me you'd happily live again?",
+  "What did you think was going to go wrong at the beginning?",
+  "What was the first thing you noticed about me?",
+  "Which message from me do you remember best?",
+  "What's a place that now reminds you of me?",
+  "What's a little ritual we've fallen into without planning it?",
+  "What did I do on our first date that you never told me you liked?",
+  "What's a time I surprised you?",
+  "What was the nicest thing I did for you without being asked?",
+  "Which photo of us is your favourite, and why?",
+  "What's something we got wrong at first and are better at now?",
+  "What's a rainy-day memory of us?",
+  "What's a moment you were nervous around me?",
+  "When did you first feel at home with me?",
+  "What's something we said that became an inside joke?",
+  "What's a moment of ours that nobody else would understand?",
+  "What's one thing I said that stuck with you?",
+  "What did we do the first time we really had a whole day together?",
+  "What's a time we were a good team?",
+  "What's your favourite thing we've ever eaten together?",
+  "What was the first time you missed me?",
+  "What's a memory you'd put in a time capsule for us?",
+
+];
+
+export const SPARKS: readonly string[] = [
+  "What's a way I look at you that you notice?",
+  "What's your favourite thing about the way I touch your hand?",
+  "What would a perfect slow dance with me be like?",
+  "What outfit of mine can't you look away from?",
+  "When do you feel most drawn to me?",
+  "What's something I do that makes your heart skip?",
+  "What would you whisper to me right now?",
+  "What's the most romantic thing you've imagined for us?",
+  "What's a compliment you want to hear more of?",
+  "Which of my voices do you like best: sleepy, silly or serious?",
+  "What's the best kiss you can remember with me?",
+  "What's something about me you find unfairly attractive?",
+  "What would a surprise date night with you in charge look like?",
+  "Where's a place you'd love to steal a kiss with me?",
+  "What's your favourite thing to do with me when it's raining?",
+  "What's a small gesture that makes you melt?",
+  "What do you want me to do more of, just us two?",
+  "Which pet name of mine do you secretly love?",
+  "What's the most 'us' way to spend a lazy evening?",
+  "What's something you've been thinking about telling me all day?",
+  "What does being held by me feel like?",
+  "What's your favourite part of getting ready for a date with me?",
+  "What would you cook me if I'd had a terrible day?",
+  "What's one thing you'd love to try with me this month?",
+  "What's the sweetest thing I've ever said to you?",
+  "What was the moment you knew you wanted to kiss me?",
+  "What's a love song you'd dedicate to me?",
+  "What gives you butterflies about us, still?",
+  "If you could plan the next hour for just the two of us, what happens?",
+  "What's a three-word note you'd leave me?",
+
+];
+
+export const KNOW: readonly string[] = [
+  "What do I order when I can't decide?",
+  "What's my comfort food?",
+  "What's the thing I do when I'm nervous?",
+  "What would I save first if the house were on fire?",
+  "What do I say when I'm secretly annoyed?",
+  "Which of my friends do I talk about the most?",
+  "What's my favourite way to relax?",
+  "What's my biggest small fear?",
+  "What do I do when I wake up first?",
+  "What's my favourite season, and why?",
+  "What's the song I'd pick for a road trip?",
+  "What's my guilty pleasure show?",
+  "What's something I'm secretly good at?",
+  "What do I always forget?",
+  "Which room in a house do I love most?",
+  "What's my dream holiday?",
+  "What do I need after a bad day?",
+  "What's my most used emoji?",
+  "What would I wear every day if I could?",
+  "What is my favourite thing about myself?",
+  "What would I never ever eat?",
+  "What's my go-to excuse for being late?",
+  "What's a smell that I love?",
+  "What's a smell that I can't stand?",
+  "What movie do I quote the most?",
+  "What did I want to be when I was small?",
+  "What's the first thing I do when I get home?",
+  "What's a sound that makes me smile?",
+  "What's my favourite colour right now?",
+  "What do I think about when I can't sleep?",
+
+];
+
+export const LIKELY: readonly string[] = [
+  "Who's more likely to cry at a movie?",
+  "Who's more likely to get us lost?",
+  "Who's more likely to fall asleep first tonight?",
+  "Who's more likely to forget where they put their keys?",
+  "Who's more likely to plan a surprise?",
+  "Who's more likely to say sorry first?",
+  "Who's more likely to spend too long choosing a gift?",
+  "Who's more likely to start a food fight?",
+  "Who's more likely to text first in the morning?",
+  "Who's more likely to adopt a stray?",
+  "Who's more likely to talk to a stranger on the train?",
+  "Who's more likely to burn the toast?",
+  "Who's more likely to sing in the shower?",
+  "Who's more likely to forget an anniversary?",
+  "Who's more likely to eat the last bite?",
+  "Who's more likely to win an argument by being silly?",
+  "Who's more likely to want a cuddle right now?",
+  "Who's more likely to stay up too late on their phone?",
+  "Who's more likely to say 'five more minutes'?",
+  "Who's more likely to take a hundred photos of the same thing?",
+  "Who's more likely to quote a movie in a serious moment?",
+  "Who's more likely to cry at a wedding?",
+  "Who's more likely to spoil the ending?",
+  "Who's more likely to be early?",
+  "Who's more likely to ask for directions?",
+  "Who's more likely to want to move to another country?",
+  "Who's more likely to buy something they don't need?",
+  "Who's more likely to make friends with a waiter?",
+  "Who's more likely to sleepwalk?",
+  "Who's more likely to say 'I love you' first at the end of a call?",
+
+];
+
+export const DECK_SIZES: Record<DeckKey, number> = {
+  small: SMALL.length,
+  midnight: MIDNIGHT.length,
+  either: EITHER.length,
+  someday: SOMEDAY.length,
+  remember: REMEMBER.length,
+  sparks: SPARKS.length,
+  know: KNOW.length,
+  likely: LIKELY.length,
+};
 
 export interface Prompt {
   q: string;
   options?: [string, string];
+  /** Both of you pick "Me" or "You" from your own seat, so the partner's pick is flipped when you read it. */
+  mirror?: boolean;
 }
+
+const WRITE_LISTS: Partial<Record<DeckKey, readonly string[]>> = {
+  small: SMALL,
+  midnight: MIDNIGHT,
+  someday: SOMEDAY,
+  remember: REMEMBER,
+  sparks: SPARKS,
+  know: KNOW,
+};
 
 export function cardPrompt(deck: DeckKey, idx: number): Prompt {
   if (deck === "either") {
     const c = EITHER[idx] ?? EITHER[0];
     return { q: c.q, options: [c.a, c.b] };
   }
-  const list = deck === "small" ? SMALL : MIDNIGHT;
+  if (deck === "likely") return { q: LIKELY[idx] ?? LIKELY[0], options: ["Me", "You"], mirror: true };
+  const list = WRITE_LISTS[deck] ?? SMALL;
   return { q: list[idx] ?? list[0] };
+}
+
+/** What a pick reads as to the person looking at the card. */
+export function pickLabel(prompt: Prompt, choice: number | null | undefined, isMine: boolean): string | null {
+  if (!prompt.options || choice == null) return null;
+  return prompt.options[prompt.mirror && !isMine ? 1 - choice : choice] ?? null;
 }
 
 export const STAMPS = [
   { key: "same", label: "Same!", glyph: "=" },
   { key: "more", label: "Tell me more", glyph: "?" },
-  { key: "laugh", label: "Ha", glyph: ":D" },
+  { key: "laugh", label: "Oh", glyph: ":O" },
   { key: "heart", label: "Aww", glyph: "<3" },
 ] as const;
 

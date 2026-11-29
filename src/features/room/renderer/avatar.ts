@@ -314,3 +314,16 @@ export function paintAvatar(ctx: Ctx, cfg: AvatarConfig, frame: AvatarFrame): vo
     }
   }
 }
+
+/** Pieces for close-up scenes (the Chat sofa): hair that falls behind the shoulders, and the face itself. 14 x 18 px. */
+export const PORTRAIT_SIZE = { width: 14, height: 18 };
+
+export type PortraitMood = "open" | "happy" | "talk" | "sleep";
+
+export function paintPortraitBack(ctx: Ctx, cfg: AvatarConfig): void {
+  hairBack(ctx, cfg, 0);
+}
+
+export function paintPortraitFace(ctx: Ctx, cfg: AvatarConfig, mood: PortraitMood): void {
+  head(ctx, cfg, 0, { happy: mood === "happy", talk: mood === "talk", sleep: mood === "sleep", skipBack: true });
+}

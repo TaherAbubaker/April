@@ -99,7 +99,7 @@ describe("Lamplight (0013)", () => {
     const r4 = await deal("small");          // the deck ran out: it shuffles back in and carries on
     assert.ok(r4);
     await h.rpc(a, "lamp_skip", r4);
-    await db.query(`update public.lamp_decks set size = 30 where deck = 'small'`);
+    await db.query(`update public.lamp_decks set size = 50 where deck = 'small'`);
   });
 
   it("strangers cannot read or touch a night", async () => {
@@ -131,5 +131,24 @@ describe("Lamplight (0013)", () => {
     const n2 = await h.rpc(a, "lamp_start");
     const xp = await h.rpc(a, "lamp_end", n2);
     assert.deepEqual(xp, {});
+  });
+
+  it("new decks (0022): write decks need words, Who's More Likely is a pick deck", async () => {
+    night = await h.rpc(a, "lamp_start");
+    for (const d of ["someday", "remember", "sparks", "know"]) {
+      const r = await deal(d);
+      await rejects(h.rpc(a, "lamp_seal", r, "", null), /write_something/);
+      await h.rpc(a, "lamp_seal", r, "hello", null);
+      await h.rpc(b, "lamp_seal", r, "world", null);
+      assert.equal((await st(a)).round.status, "revealed");
+    }
+    const r = await deal("likely");
+    await rejects(h.rpc(a, "lamp_seal", r, "words", null), /pick_one/);
+    await h.rpc(a, "lamp_seal", r, "", 0);
+    await h.rpc(b, "lamp_seal", r, "", 0);
+    const s = await st(a);
+    assert.equal(s.round.status, "revealed");
+    assert.equal(s.round.mine.choice, 0);
+    assert.equal(s.round.theirs.choice, 0);
   });
 });
