@@ -50,3 +50,5 @@ Each game gets its own look, sound and moments of play, not a generic board:
 
 
 **Migration 0024 (run it): Draw Together (dt), Folded Friends (ff, co-op) and Lantern and Map (lm, co-op) built; pages /play/{dt,ff,lm}/[id], posters in the Arcade. Migration 0022 (Lamplight decks) and 0023 (Progress overview) also need running. Next in the games roadmap: Ludo, Snakes and Ladders, Bingo, Runner, Under the Cushion, Duet, Forecast, Pool, Dungeon Tales.**
+
+**Migration 0025 (run it): Snakes and Ladders (sl), Ludo (ld), Bingo (bg) built. Remaining list: Runner, Under the Cushion, Duet, Forecast and Four Seasons, Pool, Dungeon Tales; then a games summary and new trust/trend games like Meet in the Middle and Lantern and Map.**

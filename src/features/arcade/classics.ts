@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -122,6 +122,28 @@ export interface DtState {
   xp?: Xp;
 }
 
+export interface SlState {
+  pos: Record<string, number>;
+  last: { kind?: "start" | "move" | "ladder" | "snake" | "bounce"; by?: string; roll?: number; from?: number; land?: number; to?: number };
+  xp?: Xp;
+}
+export interface LdState {
+  phase: "roll" | "move";
+  roll: number | null;
+  sides: Record<string, number>;
+  tokens: Record<string, number[]>;
+  last: { kind?: "start" | "rolled" | "nomove" | "moved"; by?: string; roll?: number; token?: number; from?: number; to?: number; captured?: number };
+  xp?: Xp;
+}
+export interface BgState {
+  called: number[];
+  /** Epoch seconds (server clock) when the next ball is called. */
+  next_at: number;
+  last: { kind?: "start" | "ball" | "bingo"; n?: number; by?: string };
+  card?: number[];
+  xp?: Xp;
+}
+
 export interface FfCreature {
   top: string;
   bottom: string;
@@ -199,6 +221,7 @@ const ERRORS: Record<string, string> = {
   bad_pixels: "Something went wrong with the drawing. Try again.",
   bad_name: "Give it a name first.",
   wall: "A wall.",
+  not_yet: "Not yet! You don't have a full line.",
 };
 
 export function classicErrorText(message: string): string {

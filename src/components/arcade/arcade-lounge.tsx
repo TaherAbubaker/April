@@ -345,6 +345,45 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Ludo"
+              blurb="Roll, race four tokens home, send theirs back."
+              bg="#1b1626"
+              art={LD_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "ld" ? gamePath(activeMatchId, "ld") : null}
+              invited={Boolean(invite) && inviteGame === "ld"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "ld")}
+              onPlay={() => void deal("ld")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Snakes and Ladders"
+              blurb="Climb the ladders. Dodge the snakes. Land on 100."
+              bg="#16241a"
+              art={SL_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "sl" ? gamePath(activeMatchId, "sl") : null}
+              invited={Boolean(invite) && inviteGame === "sl"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "sl")}
+              onPlay={() => void deal("sl")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Bingo"
+              blurb="Balls fly. Fill a line. Shout first."
+              bg="#231220"
+              art={BG_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "bg" ? gamePath(activeMatchId, "bg") : null}
+              invited={Boolean(invite) && inviteGame === "bg"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "bg")}
+              onPlay={() => void deal("bg")}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -514,6 +553,57 @@ const BB_ART = (
         return <rect key={`${r}-${c}`} x={6 + c * 6} y={3 + r * 6} width="5" height="5" fill={filled ? cols[(r + c) % 5] : "#2b2142"} />;
       }),
     )}
+  </>
+);
+
+const LD_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#1b1626" />
+    <rect x="17" y="2" width="14" height="36" fill="#fff3dc" />
+    <rect x="6" y="13" width="36" height="14" fill="#fff3dc" />
+    <rect x="19" y="4" width="10" height="3" fill="#4f8fe0" opacity="0.6" />
+    <rect x="19" y="33" width="10" height="3" fill="#e0524d" opacity="0.6" />
+    <rect x="8" y="15" width="3" height="3" fill="#e0524d" />
+    <rect x="12" y="15" width="3" height="3" fill="#e0524d" />
+    <rect x="34" y="22" width="3" height="3" fill="#4f8fe0" />
+    <rect x="38" y="22" width="3" height="3" fill="#4f8fe0" />
+    <rect x="21" y="17" width="6" height="6" fill="#f2c94c" />
+    <rect x="22" y="18" width="1" height="1" fill="#2b2233" />
+    <rect x="25" y="21" width="1" height="1" fill="#2b2233" />
+  </>
+);
+
+const SL_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#16241a" />
+    {Array.from({ length: 5 }, (_, r) =>
+      Array.from({ length: 6 }, (_, c) => <rect key={`${r}-${c}`} x={6 + c * 6} y={4 + r * 6} width="6" height="6" fill={(r + c) % 2 ? "#f6e3c0" : "#fff3dc"} />),
+    )}
+    <rect x="12" y="6" width="1" height="22" fill="#8a5a34" />
+    <rect x="16" y="6" width="1" height="22" fill="#8a5a34" />
+    <rect x="12" y="10" width="5" height="1" fill="#8a5a34" />
+    <rect x="12" y="16" width="5" height="1" fill="#8a5a34" />
+    <rect x="12" y="22" width="5" height="1" fill="#8a5a34" />
+    <rect x="30" y="8" width="3" height="3" fill="#2f7d4f" />
+    <rect x="28" y="11" width="3" height="5" fill="#6fcf97" />
+    <rect x="30" y="16" width="3" height="5" fill="#2f7d4f" />
+    <rect x="28" y="21" width="3" height="5" fill="#6fcf97" />
+    <rect x="22" y="26" width="4" height="4" fill="#f0a3b5" />
+  </>
+);
+
+const BG_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#231220" />
+    <rect x="8" y="14" width="32" height="22" fill="#fff7e8" />
+    {Array.from({ length: 4 }, (_, r) =>
+      Array.from({ length: 5 }, (_, c) => <rect key={`${r}-${c}`} x={10 + c * 6} y={16 + r * 5} width="5" height="4" fill={(r * 5 + c) % 4 === 0 ? "#f0a3b5" : "#ffffff"} />),
+    )}
+    <rect x="8" y="14" width="32" height="2" fill="#c2415a" />
+    <circle cx="14" cy="8" r="5" fill="#fff7e8" stroke="#f2c94c" strokeWidth="1.5" />
+    <rect x="12" y="6" width="4" height="4" fill="#c2415a" />
+    <circle cx="30" cy="6" r="3" fill="#fff7e8" stroke="#6fcf97" strokeWidth="1" />
+    <circle cx="38" cy="9" r="3" fill="#fff7e8" stroke="#56ccf2" strokeWidth="1" />
   </>
 );
 

@@ -43,6 +43,9 @@ export const GAME_NAMES: Record<string, string> = {
   dt: "Draw Together",
   ff: "Folded Friends",
   lm: "Lantern and Map",
+  sl: "Snakes and Ladders",
+  ld: "Ludo",
+  bg: "Bingo",
 };
 export const gameName = (g: string) => GAME_NAMES[g] ?? g;
 

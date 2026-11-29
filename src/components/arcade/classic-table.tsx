@@ -7,6 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { BlastBody } from "@/components/arcade/blast-body";
 import { DomBody } from "@/components/arcade/dom-body";
 import { StatusLine, buzz, useBuzzWhen } from "@/components/arcade/game-feel";
+import { BingoBody } from "@/components/arcade/bingo-body";
+import { LudoBody } from "@/components/arcade/ludo-body";
+import { SnakesBody } from "@/components/arcade/snakes-body";
 import { DrawBody } from "@/components/arcade/draw-body";
 import { FoldBody } from "@/components/arcade/fold-body";
 import { LanternBody } from "@/components/arcade/lantern-body";
@@ -15,7 +18,7 @@ import { GuessBody } from "@/components/arcade/guess-body";
 import { SeaBody } from "@/components/arcade/sea-body";
 import { useRequests } from "@/components/requests/requests-provider";
 import { EMPTY_SCOREBOARD, MATCH_COLUMNS, type Scoreboard } from "@/features/arcade/uno";
-import { classicErrorText, type C4State, type ClassicGame, type ClassicMatchRow, type BbState, type DabState, type DomState, type DtState, type FfState, type LmState, type GpState, type LfState, type RpsState, type SbState } from "@/features/arcade/classics";
+import { classicErrorText, type C4State, type ClassicGame, type ClassicMatchRow, type BbState, type DabState, type DomState, type BgState, type DtState, type FfState, type LdState, type LmState, type SlState, type GpState, type LfState, type RpsState, type SbState } from "@/features/arcade/classics";
 import type { Person } from "@/features/room/types";
 import { createClient } from "@/lib/supabase/client";
 
@@ -28,8 +31,11 @@ interface Props<S> {
   reduceMotion: boolean;
 }
 
-const TITLES: Record<ClassicGame, string> = { dt: "Draw Together", ff: "Folded Friends", lm: "Lantern and Map", rps: "Rock Paper Scissors", c4: "4 in a Row", dab: "Dots and Boxes", sb: "Sea Battle", gp: "Guess the Person", dom: "Dominoes", bb: "Block Blast Battle", lf: "Light Fingers" };
+const TITLES: Record<ClassicGame, string> = { sl: "Snakes and Ladders", ld: "Ludo", bg: "Bingo", dt: "Draw Together", ff: "Folded Friends", lm: "Lantern and Map", rps: "Rock Paper Scissors", c4: "4 in a Row", dab: "Dots and Boxes", sb: "Sea Battle", gp: "Guess the Person", dom: "Dominoes", bb: "Block Blast Battle", lf: "Light Fingers" };
 const BACKDROP: Record<ClassicGame, string> = {
+  sl: "radial-gradient(ellipse at 50% 40%, #3a5a40 0%, #16241a 78%)",
+  ld: "radial-gradient(ellipse at 50% 40%, #4a3a5a 0%, #1b1626 78%)",
+  bg: "radial-gradient(ellipse at 50% 40%, #5a2f4a 0%, #231220 78%)",
   dt: "radial-gradient(ellipse at 50% 40%, #5a4a3a 0%, #241b20 75%)",
   ff: "radial-gradient(ellipse at 50% 40%, #3a4a66 0%, #1b2036 75%)",
   lm: "radial-gradient(ellipse at 50% 40%, #2a2442 0%, #0d0a18 80%)",
@@ -69,7 +75,7 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
       .channel(`april-game:${initialMatch.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "game_matches", filter: `id=eq.${initialMatch.id}` }, () => void refresh())
       .subscribe();
-    const poll = setInterval(() => void refresh(), game === "lf" ? 600 : game === "bb" || game === "lm" ? 1000 : game === "dt" ? 1200 : 2000);
+    const poll = setInterval(() => void refresh(), game === "lf" ? 600 : game === "bb" || game === "lm" || game === "bg" ? 1000 : game === "dt" ? 1200 : 2000);
     return () => {
       clearInterval(poll);
       void supabase.removeChannel(channel);
@@ -152,6 +158,16 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
   } else if (game === "lf") {
     status = match.status === "active" ? "First to three diamonds" : null as unknown as string;
     body = <LightsBody match={match as unknown as ClassicMatchRow<LfState>} me={me} partner={partner} busy={busy} act={act} supabase={supabase} reduceMotion={reduceMotion} />;
+  } else if (game === "sl") {
+    status = match.status === "active" ? (myTurn ? "Your roll" : `${partner.displayName} is rolling…`) : null as unknown as string;
+    body = <SnakesBody match={match as unknown as ClassicMatchRow<SlState>} me={me} partner={partner} busy={busy} act={act} refresh={refresh} supabase={supabase} reduceMotion={reduceMotion} />;
+  } else if (game === "ld") {
+    const s = st as unknown as LdState;
+    status = match.status === "active" ? (myTurn ? (s.phase === "roll" ? "Your roll" : "Pick a token") : `${partner.displayName} is playing…`) : null as unknown as string;
+    body = <LudoBody match={match as unknown as ClassicMatchRow<LdState>} me={me} partner={partner} busy={busy} act={act} refresh={refresh} supabase={supabase} reduceMotion={reduceMotion} />;
+  } else if (game === "bg") {
+    status = match.status === "active" ? "Watch your card. Shout when you have a line." : null as unknown as string;
+    body = <BingoBody match={match as unknown as ClassicMatchRow<BgState>} me={me} partner={partner} busy={busy} act={act} refresh={refresh} supabase={supabase} reduceMotion={reduceMotion} />;
   } else if (game === "dt") {
     const s = st as unknown as DtState;
     status = match.status === "active" ? (s.phase === "result" ? "Round over" : s.drawer === me.id ? "Your turn to draw" : `${partner.displayName} is drawing. Guess!`) : null as unknown as string;

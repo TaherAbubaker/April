@@ -90,3 +90,8 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - Folded Friends `ff_submit/ff_hint/ff_name/ff_next`: 32x20 halves, bottom artist sees only the neck row via `ff_hint`; 2 rounds with swapped roles.
 - Lantern and Map `lm_view/lm_move`: walker sees only remembered lit tiles, navigator sees everything; 3 levels (11, 13, 15 tiles), 5 hearts, traps never on the shortest routes.
 - `coop_finish` (no winner; 20 XP each for success, 6 for failing), `gm_set` helper; `game_create_match` and `game_accept_invite` extended.
+
+## 0025 Snakes and Ladders, Ludo, Bingo
+- `sl_roll` (server dice, exact finish on 100, six rolls again; jumps in `sl_jump`).
+- `ld_roll/ld_move`: tokens progress -1 yard, 0-51 track, 52-56 home column, 57 home; sides 0/1 start on opposite squares; safe squares in `ld_safe`; a six or a capture rolls again.
+- `bg_secrets` (private cards), `bg_card`, `bg_draw` (one ball per timer, any screen can ask), `bg_claim` (checks a real line against the called balls). `gm_set_turn` helper.
