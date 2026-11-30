@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -144,6 +144,51 @@ export interface BgState {
   xp?: Xp;
 }
 
+export type Weather = "clear" | "cloudy" | "rain" | "snow" | "breeze";
+export interface FsState {
+  round: number;
+  rounds: number;
+  phase: "pick" | "reveal";
+  picked: Record<string, boolean>;
+  score: number;
+  days: { weather: Weather; picks: Record<string, Weather>; right: number }[];
+  last: { kind?: "start" | "reveal" | "day" | "end"; weather?: Weather; right?: number };
+  ok?: boolean;
+  xp?: Xp;
+}
+export interface FsClue {
+  sky?: string;
+  wind?: string;
+  air?: string;
+  temp?: string;
+}
+
+export interface SnState {
+  board: string;
+  ply: number;
+  plies: number;
+  first: string;
+  marks: Record<string, "a" | "b">;
+  last: { kind?: "start" | "plant" | "grow" | "harvest" | "shelter"; by?: string; cell?: number; frozen?: number; passed?: number };
+  xp?: Xp;
+}
+
+export type Heat = "found" | "hot" | "warm" | "cool" | "cold";
+export interface UcState {
+  round: number;
+  rounds: number;
+  phase: "hide" | "seek" | "found" | "missed";
+  hider: string;
+  guesses: { spot: number; heat: Heat }[];
+  tries: number;
+  found: number;
+  spot?: number;
+  note?: string;
+  last: { kind?: "start" | "hidden" | "guess" | "round" | "end"; heat?: Heat };
+  ok?: boolean;
+  xp?: Xp;
+}
+
 export interface FfCreature {
   top: string;
   bottom: string;
@@ -222,6 +267,8 @@ const ERRORS: Record<string, string> = {
   bad_name: "Give it a name first.",
   wall: "A wall.",
   not_yet: "Not yet! You don't have a full line.",
+  too_far: "Summer plants grow next to your own.",
+  bad_note: "Write a short note first.",
 };
 
 export function classicErrorText(message: string): string {

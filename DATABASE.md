@@ -95,3 +95,10 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - `sl_roll` (server dice, exact finish on 100, six rolls again; jumps in `sl_jump`).
 - `ld_roll/ld_move`: tokens progress -1 yard, 0-51 track, 52-56 home column, 57 home; sides 0/1 start on opposite squares; safe squares in `ld_safe`; a six or a capture rolls again.
 - `bg_secrets` (private cards), `bg_card`, `bg_draw` (one ball per timer, any screen can ask), `bg_claim` (checks a real line against the called balls). `gm_set_turn` helper.
+
+## 0026 Forecast, Four Seasons, Under the Cushion
+- `game_matches.game` now also allows `fs`, `sn`, `uc`. `game_create_match` and `game_accept_invite` re-defined with the new branches.
+- `fs_secrets(match_id, weather, clues, picks)` and `uc_secrets(match_id, spot, note)`: no client grants. Read only through security-definer RPCs.
+- Forecast: `fs_deal` (internal), `fs_clue(match)` (your half of the clues), `fs_pick(match, weather)`, `fs_next(match)`. Five days; fog hides one clue from day 3; `coop_finish` ok when score >= 7 of 10.
+- Four Seasons: `sn_move(match, cell)` plus helpers `sn_adj`, `sn_frost`, `sn_can`, `sn_count`. Board is 49 chars, 32 plies, season = (ply / 2) % 4, first player on even plies; players with no legal move are skipped; frost after each winter and the last ply.
+- Under the Cushion: `uc_hide(match, spot, note)`, `uc_seek(match, spot)` (hot/warm/cool/cold by Manhattan distance on a 4x3 grid, 3 tries), `uc_next(match)`. The note and spot enter the public state only when the round ends. `coop_finish` ok when 3 of 4 found.

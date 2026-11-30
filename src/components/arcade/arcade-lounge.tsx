@@ -384,6 +384,45 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Forecast"
+              blurb="Half the clues each. Talk it out. Call the weather."
+              bg="#101c2e"
+              art={FS_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "fs" ? gamePath(activeMatchId, "fs") : null}
+              invited={Boolean(invite) && inviteGame === "fs"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "fs")}
+              onPlay={() => void deal("fs")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Four Seasons"
+              blurb="Plant, grow, harvest, survive the frost."
+              bg="#14221a"
+              art={SN_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "sn" ? gamePath(activeMatchId, "sn") : null}
+              invited={Boolean(invite) && inviteGame === "sn"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "sn")}
+              onPlay={() => void deal("sn")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Under the Cushion"
+              blurb="Hide a note. Hot, warm, cold. Find it."
+              bg="#231520"
+              art={UC_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "uc" ? gamePath(activeMatchId, "uc") : null}
+              invited={Boolean(invite) && inviteGame === "uc"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "uc")}
+              onPlay={() => void deal("uc")}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -589,6 +628,42 @@ const SL_ART = (
     <rect x="30" y="16" width="3" height="5" fill="#2f7d4f" />
     <rect x="28" y="21" width="3" height="5" fill="#6fcf97" />
     <rect x="22" y="26" width="4" height="4" fill="#f0a3b5" />
+  </>
+);
+
+const FS_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#101c2e" />
+    <circle cx="14" cy="13" r="6" fill="#f2c94c" />
+    <rect x="22" y="8" width="20" height="8" fill="#b8c4d6" />
+    <rect x="26" y="5" width="12" height="6" fill="#d6deea" />
+    {[[24, 20], [30, 22], [36, 20], [27, 27], [33, 29]].map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="2" height="5" fill="#56ccf2" />)}
+    <rect x="6" y="28" width="10" height="2" fill="#6fcf97" />
+    <rect x="9" y="32" width="12" height="2" fill="#6fcf97" />
+  </>
+);
+
+const SN_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#14221a" />
+    {Array.from({ length: 5 }, (_, r) =>
+      Array.from({ length: 6 }, (_, c) => {
+        const on = (r * 6 + c) % 5;
+        return <rect key={`${r}-${c}`} x={6 + c * 6} y={5 + r * 6} width="5" height="5" fill={on === 0 ? "#f0a3b5" : on === 2 ? "#f2c36b" : on === 4 ? "#bfe4ff" : "#2f5a3f"} />;
+      }),
+    )}
+  </>
+);
+
+const UC_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#231520" />
+    <rect x="8" y="16" width="32" height="14" fill="#c2415a" />
+    <rect x="8" y="14" width="32" height="4" fill="#e0627a" />
+    <rect x="18" y="8" width="14" height="10" fill="#fff7e8" transform="rotate(-8 25 13)" />
+    <rect x="20" y="10" width="8" height="1" fill="#c2415a" transform="rotate(-8 25 13)" />
+    <rect x="20" y="13" width="10" height="1" fill="#c2415a" transform="rotate(-8 25 13)" />
+    <rect x="8" y="30" width="32" height="3" fill="#3a2646" />
   </>
 );
 

@@ -57,3 +57,19 @@ export function ludoLegal(tokens: number[], roll: number): number[] {
   });
   return out;
 }
+
+/** Four Seasons: a 7x7 garden. Which cells may the player with this mark pick on this ply? (Mirrors the server.) */
+const SN = 7;
+const snAdj = (board: string, i: number, ch: string) =>
+  (i >= SN && board[i - SN] === ch) || (i < SN * (SN - 1) && board[i + SN] === ch) || (i % SN > 0 && board[i - 1] === ch) || (i % SN < SN - 1 && board[i + 1] === ch);
+
+export const snLegal = (board: string, ply: number, mark: "a" | "b"): number[] => {
+  const sea = Math.floor(ply / 2) % 4;
+  const cells = Array.from({ length: SN * SN }, (_, i) => i);
+  if (sea === 2) return cells.filter((i) => board[i] !== "." && board[i] !== mark);
+  const empty = cells.filter((i) => board[i] === ".");
+  if (sea !== 1) return empty;
+  const near = empty.filter((i) => snAdj(board, i, mark));
+  return near.length ? near : empty;
+};
+

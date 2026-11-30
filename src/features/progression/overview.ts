@@ -46,6 +46,9 @@ export const GAME_NAMES: Record<string, string> = {
   sl: "Snakes and Ladders",
   ld: "Ludo",
   bg: "Bingo",
+  fs: "Forecast",
+  sn: "Four Seasons",
+  uc: "Under the Cushion",
 };
 export const gameName = (g: string) => GAME_NAMES[g] ?? g;
 

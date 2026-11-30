@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LUDO_SAFE, LUDO_TRACK, ludoLegal, ludoPoint, slCell, slJump } from "./boards.ts";
+import { LUDO_SAFE, LUDO_TRACK, ludoLegal, ludoPoint, slCell, slJump, snLegal } from "./boards.ts";
 
 describe("Snakes and Ladders board", () => {
   it("numbers squares in a snaking path", () => {
@@ -47,5 +47,25 @@ describe("Ludo board", () => {
     assert.deepEqual(ludoLegal([-1, -1, -1, -1], 3), []);
     assert.deepEqual(ludoLegal([-1, 5, 56, 57], 6), [0, 1]);
     assert.deepEqual(ludoLegal([55, 50, 57, -1], 2), [0, 1]);
+  });
+});
+
+
+describe("Four Seasons legal cells", () => {
+  const empty = ".".repeat(49);
+  const put = (b: string, i: number, c: string) => b.slice(0, i) + c + b.slice(i + 1);
+  it("spring and winter allow any empty cell", () => {
+    assert.equal(snLegal(empty, 0, "a").length, 49);
+    assert.equal(snLegal(put(empty, 3, "a"), 6, "b").length, 48);
+  });
+  it("summer must grow beside your own, unless there is no room", () => {
+    const b = put(empty, 24, "a");
+    assert.deepEqual(snLegal(b, 2, "a").sort((x, y) => x - y), [17, 23, 25, 31]);
+    assert.equal(snLegal(empty, 2, "a").length, 49);
+  });
+  it("autumn picks one of theirs", () => {
+    const b = put(put(empty, 1, "a"), 2, "b");
+    assert.deepEqual(snLegal(b, 4, "a"), [2]);
+    assert.deepEqual(snLegal(empty, 4, "a"), []);
   });
 });
