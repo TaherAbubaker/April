@@ -1,6 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { sfx } from "@/features/arcade/sfx";
 
 const PIPS: Record<number, [number, number][]> = {
   1: [[1, 1]],
@@ -13,6 +15,12 @@ const PIPS: Record<number, [number, number][]> = {
 
 /** A pixel die. `rollKey` changes whenever a new roll arrives, so it tumbles once. */
 export function Die({ value, rollKey, reduce, size = 72 }: { value: number | null; rollKey: string; reduce: boolean; size?: number }) {
+  const first = useRef(rollKey);
+  useEffect(() => {
+    if (first.current === rollKey) return;
+    first.current = rollKey;
+    if (value) sfx.dice();
+  }, [rollKey, value]);
   return (
     <motion.div
       key={rollKey}

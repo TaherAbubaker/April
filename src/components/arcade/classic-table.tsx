@@ -81,7 +81,7 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
       .channel(`april-game:${initialMatch.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "game_matches", filter: `id=eq.${initialMatch.id}` }, () => void refresh())
       .subscribe();
-    const poll = setInterval(() => void refresh(), game === "lf" ? 600 : game === "bb" || game === "lm" || game === "bg" ? 1000 : game === "dt" ? 1200 : 2000);
+    const poll = setInterval(() => void refresh(), game === "lf" ? 600 : game === "bb" || game === "lm" || game === "bg" || game === "fs" ? 1000 : game === "dt" ? 1200 : 2000);
     return () => {
       clearInterval(poll);
       void supabase.removeChannel(channel);
@@ -176,7 +176,7 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
     body = <BingoBody match={match as unknown as ClassicMatchRow<BgState>} me={me} partner={partner} busy={busy} act={act} refresh={refresh} supabase={supabase} reduceMotion={reduceMotion} />;
   } else if (game === "fs") {
     const s = st as unknown as FsState;
-    status = match.status === "active" ? `Day ${s.round} of ${s.rounds}` : null as unknown as string;
+    status = match.status === "active" ? `Case ${s.round} of ${s.rounds}` : null as unknown as string;
     body = <ForecastBody match={match as unknown as ClassicMatchRow<FsState>} me={me} partner={partner} busy={busy} act={act} supabase={supabase} reduceMotion={reduceMotion} />;
   } else if (game === "sn") {
     const s = st as unknown as SnState;

@@ -1,19 +1,22 @@
 "use client";
 
 import { Dice5 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Die } from "@/components/arcade/dice";
+import { STEP_MS, useWalker, type WalkPt } from "@/components/arcade/walker";
 import type { BodyProps } from "@/components/arcade/sea-body";
-import { LUDO_HOME, LUDO_SAFE, LUDO_TRACK, ludoLegal, ludoPoint } from "@/features/arcade/boards";
+import { LUDO_HOME, LUDO_SAFE, LUDO_TRACK, ludoLegal, ludoPoint, ludoSteps } from "@/features/arcade/boards";
 import type { LdState } from "@/features/arcade/classics";
+import { sfx } from "@/features/arcade/sfx";
 
 const COLORS = [
   { main: "#e0524d", light: "#f6b4b0", dark: "#8f2c2a", name: "red" },
   { main: "#4f8fe0", light: "#b3d1f6", dark: "#2a5190", name: "blue" },
 ];
 
-function Token({ x, y, color, legal, label, onPick, offset }: { x: number; y: number; color: (typeof COLORS)[number]; legal: boolean; label: string; onPick?: () => void; offset: number }) {
-  const cx = x + 0.5 + offset;
-  const cy = y + 0.5 - offset;
+function Token({ rest, path, moveKey, reduce, color, legal, label, onPick }: { rest: { x: number; y: number }; path: WalkPt[] | null; moveKey: string; reduce: boolean; color: (typeof COLORS)[number]; legal: boolean; label: string; onPick?: () => void }) {
+  const { pt, walking, steps } = useWalker(rest, path, moveKey, reduce, 0);
+  const hop = walking && steps % 2 === 1 ? -0.22 : 0;
   return (
     <g
       role={legal ? "button" : undefined}
@@ -21,12 +24,13 @@ function Token({ x, y, color, legal, label, onPick, offset }: { x: number; y: nu
       tabIndex={legal ? 0 : undefined}
       onClick={legal ? onPick : undefined}
       onKeyDown={legal ? (e) => (e.key === "Enter" || e.key === " ") && onPick?.() : undefined}
-      style={{ cursor: legal ? "pointer" : "default", transition: "transform 0.45s ease" }}
+      style={{ cursor: legal ? "pointer" : "default", transform: `translate(${pt.x}px, ${pt.y + hop}px)`, transition: reduce ? undefined : `transform ${walking ? STEP_MS.step : 300}ms ${walking ? "linear" : "ease"}` }}
     >
-      {legal ? <circle cx={cx} cy={cy} r="0.62" fill="none" stroke="#fff3dc" strokeWidth="0.1" strokeDasharray="0.25 0.2"><animate attributeName="r" values="0.55;0.68;0.55" dur="1s" repeatCount="indefinite" /></circle> : null}
-      <circle cx={cx} cy={cy + 0.08} r="0.42" fill={color.dark} />
-      <circle cx={cx} cy={cy} r="0.42" fill={color.main} stroke="#2b2233" strokeWidth="0.07" />
-      <circle cx={cx - 0.13} cy={cy - 0.13} r="0.12" fill={color.light} />
+      {legal ? <circle cx="0" cy="0" r="0.62" fill="none" stroke="#fff3dc" strokeWidth="0.1" strokeDasharray="0.25 0.2"><animate attributeName="r" values="0.55;0.68;0.55" dur="1s" repeatCount="indefinite" /></circle> : null}
+      {walking ? <ellipse cx="0" cy="0.5" rx="0.36" ry="0.1" fill="rgba(0,0,0,0.3)" /> : null}
+      <circle cx="0" cy="0.08" r="0.42" fill={color.dark} />
+      <circle cx="0" cy="0" r="0.42" fill={color.main} stroke="#2b2233" strokeWidth="0.07" />
+      <circle cx="-0.13" cy="-0.13" r="0.12" fill={color.light} />
     </g>
   );
 }
@@ -47,6 +51,21 @@ export function LudoBody({ match, me, partner, act, reduceMotion }: BodyProps<Ld
     last.kind === "rolled" ? `${who(last.by)} rolled a ${last.roll}.${last.by === me.id ? " Pick a token." : ""}` :
     last.kind === "moved" ? `${who(last.by)} moved ${last.roll}${last.captured ? ` and sent ${last.captured > 1 ? "tokens" : "a token"} home!` : last.to === LUDO_HOME ? " and got a token home!" : "."}${last.roll === 6 && !over ? " A six: roll again." : ""}` :
     "Roll a six to bring a token out.";
+
+  // Sounds for the happy and sad moments (the steps themselves are made by the walking tokens).
+  const seenSeq = useRef(match.seq);
+  useEffect(() => {
+    if (seenSeq.current === match.seq) return;
+    seenSeq.current = match.seq;
+    const l = match.state.last;
+    if (l.kind !== "moved") return;
+    const steps = ludoSteps(l.from ?? 0, l.to ?? 0).length;
+    const t = setTimeout(() => {
+      if (l.captured) sfx.pop();
+      else if (l.to === LUDO_HOME) sfx.cheer();
+    }, steps * STEP_MS.step + 100);
+    return () => clearTimeout(t);
+  }, [match.seq, match.state.last]);
 
   const tokens = [
     ...mine.map((p, i) => ({ owner: "me" as const, side: mySide, p, i })),
@@ -89,13 +108,21 @@ export function LudoBody({ match, me, partner, act, reduceMotion }: BodyProps<Ld
           const pt = ludoPoint(t.side, t.p, t.i);
           const k = keyOf(t);
           const n = (seen[k] = (seen[k] ?? 0) + 1) - 1;
+          const off = t.p === -1 ? 0 : n * 0.14;
           const isLegal = t.owner === "me" && legal.includes(t.i);
+          const ownerId = t.owner === "me" ? me.id : partner.id;
+          const moved = last.kind === "moved" && last.by === ownerId && last.token === t.i && last.from !== undefined && last.to !== undefined;
+          const path: WalkPt[] | null = moved ? ludoSteps(last.from as number, last.to as number).map((p) => {
+            const q = ludoPoint(t.side, p, t.i);
+            return { x: q.x + 0.5, y: q.y + 0.5, t: "step" as const };
+          }) : null;
           return (
             <Token
               key={`${t.owner}${t.i}`}
-              x={pt.x}
-              y={pt.y}
-              offset={t.p === -1 ? 0 : n * 0.14}
+              rest={{ x: pt.x + 0.5 + off, y: pt.y + 0.5 - off }}
+              path={path}
+              moveKey={moved ? `m${match.seq}` : "idle"}
+              reduce={reduceMotion}
               color={COLORS[t.side] ?? COLORS[0]}
               legal={isLegal}
               label={`${t.owner === "me" ? "Your" : `${partner.displayName}'s`} token ${t.i + 1}${isLegal ? ", tap to move" : ""}`}
@@ -105,7 +132,7 @@ export function LudoBody({ match, me, partner, act, reduceMotion }: BodyProps<Ld
         })}
       </svg>
       <div className="flex items-center gap-4">
-        <Die value={s.roll ?? last.roll ?? null} rollKey={`${last.by ?? ""}-${last.roll ?? 0}-${last.kind}-${mine.join()}-${theirs.join()}`} reduce={reduceMotion} size={60} />
+        <Die value={s.roll ?? last.roll ?? null} rollKey={last.kind === "moved" ? `r${match.seq - 1}` : `r${match.seq}`} reduce={reduceMotion} size={60} />
         <div className="flex flex-col gap-2">
           <p className="max-w-[16rem] text-sm text-cream/85" aria-live="polite">{note}</p>
           {myTurn && s.phase === "roll" ? (

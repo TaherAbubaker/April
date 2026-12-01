@@ -1,21 +1,22 @@
 "use client";
 
 import { Dice5 } from "lucide-react";
-import type { BodyProps } from "@/components/arcade/sea-body";
+import { useEffect, useRef } from "react";
 import { Die } from "@/components/arcade/dice";
-import { SL_LADDERS, SL_SNAKES, slCell } from "@/features/arcade/boards";
+import type { BodyProps } from "@/components/arcade/sea-body";
+import { STEP_MS, useMounted, useSprites, useWalker, type SpriteUrls, type WalkPt } from "@/components/arcade/walker";
+import { slCell, slCentre, slMap, slSnake, slWalk } from "@/features/arcade/boards";
 import type { SlState } from "@/features/arcade/classics";
+import { sfx } from "@/features/arcade/sfx";
+import type { AvatarConfig } from "@/features/room/types";
 
 const C = 10; // a square is 10 units wide in the SVG
-
-const centre = (sq: number) => {
-  const { x, y } = slCell(sq);
-  return { x: x * C + C / 2, y: y * C + C / 2 };
-};
+const W = 5.4; // sprite size on the board
+const H = 8.5;
 
 function Ladder({ from, to }: { from: number; to: number }) {
-  const a = centre(from);
-  const b = centre(to);
+  const a = slCentre(from);
+  const b = slCentre(to);
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   const nx = (-(b.y - a.y) / len) * 1.6;
   const ny = ((b.x - a.x) / len) * 1.6;
@@ -35,16 +36,7 @@ function Ladder({ from, to }: { from: number; to: number }) {
 }
 
 function Snake({ from, to }: { from: number; to: number }) {
-  const a = centre(from); // head
-  const b = centre(to); // tail
-  const mx = (a.x + b.x) / 2;
-  const my = (a.y + b.y) / 2;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = (-dy / len) * 5;
-  const ny = (dx / len) * 5;
-  const d = `M ${a.x} ${a.y} Q ${mx + nx} ${my + ny} ${mx} ${my} T ${b.x} ${b.y}`;
+  const { a, d } = slSnake(from, to);
   return (
     <g>
       <path d={d} fill="none" stroke="#2f7d4f" strokeWidth="2.4" strokeLinecap="round" />
@@ -57,24 +49,62 @@ function Snake({ from, to }: { from: number; to: number }) {
   );
 }
 
+/** One player's real pixel character, walking square by square. */
+function Pawn({ sprites, rest, path, moveKey, reduce, offset, ring }: { sprites: SpriteUrls | null; rest: { x: number; y: number }; path: WalkPt[] | null; moveKey: string; reduce: boolean; offset: number; ring: string }) {
+  const { pt, walking, phase, steps } = useWalker(rest, path, moveKey, reduce);
+  const url = !sprites ? null : walking ? (steps % 2 ? sprites.walk0 : sprites.walk1) : sprites.idle;
+  const x = pt.x + offset - W / 2;
+  const y = pt.y + 3.6 - H;
+  return (
+    <g style={{ transform: `translate(${x}px, ${y}px)`, transition: reduce ? undefined : `transform ${walking ? (phase ? STEP_MS[phase] : 200) : 250}ms linear` }}>
+      <ellipse cx={W / 2} cy={H - 0.2} rx={W * 0.42} ry="0.9" fill="rgba(0,0,0,0.28)" />
+      <circle cx={W / 2} cy={H - 0.3} r={W * 0.55} fill="none" stroke={ring} strokeWidth="0.5" opacity="0.9" />
+      {url ? <image href={url} width={W} height={H} style={{ imageRendering: "pixelated", transform: walking && phase === "step" ? "translateY(-0.9px)" : undefined, transition: "transform 100ms" }} /> : <circle cx={W / 2} cy={H / 2} r="2.4" fill={ring} />}
+    </g>
+  );
+}
+
 export function SnakesBody({ match, me, partner, act, reduceMotion }: BodyProps<SlState>) {
   const s = match.state;
   const over = match.status !== "active";
   const myTurn = match.turn === me.id && !over;
   const last = s.last;
+  const map = slMap(s.map);
+  const mounted = useMounted();
+  const mySprites = useSprites(me.avatar as AvatarConfig);
+  const theirSprites = useSprites(partner.avatar as AvatarConfig);
   const who = (id?: string) => (id === me.id ? "You" : partner.displayName);
   const note =
     last.kind === "move" || last.kind === "ladder" || last.kind === "snake" || last.kind === "bounce"
       ? `${who(last.by)} rolled a ${last.roll}${last.kind === "ladder" ? " and climbed a ladder!" : last.kind === "snake" ? " and slid down a snake!" : last.kind === "bounce" ? ". Too far, stay put." : "."}${last.roll === 6 && !over ? " A six: roll again!" : ""}`
       : "Roll to start";
-  const rollKey = `${last.by ?? ""}-${last.roll ?? 0}-${last.from ?? 0}-${s.pos[me.id]}-${s.pos[partner.id]}`;
-  const mp = centre(Math.max(1, s.pos[me.id] || 1));
-  const pp = centre(Math.max(1, s.pos[partner.id] || 1));
-  const same = (s.pos[me.id] || 0) === (s.pos[partner.id] || 0);
+  const rollKey = `${match.seq}-${last.by ?? ""}-${last.roll ?? 0}`;
+  const myPos = s.pos[me.id] || 0;
+  const theirPos = s.pos[partner.id] || 0;
+  const rest = (pos: number) => slCentre(Math.max(1, pos));
+  const same = myPos === theirPos && myPos > 0;
+
+  // The mover's token walks the move that was just made; the other one stays put.
+  const walk = (id: string): { path: WalkPt[] | null; key: string } => {
+    if (last.by !== id || !last.roll || last.kind === "start") return { path: null, key: "idle" };
+    return { path: slWalk(s.map, last.from ?? 0, last.roll, last.kind ?? "move"), key: `m${match.seq}` };
+  };
+  const mine = walk(me.id);
+  const theirs = walk(partner.id);
+
+  // A short sound for the end of a move: a fanfare for the finish.
+  const finished = useRef(false);
+  useEffect(() => {
+    if (over && !finished.current) {
+      finished.current = true;
+      sfx.fanfare();
+    }
+  }, [over]);
 
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-3">
-      <svg viewBox="0 0 100 100" className="w-full max-w-[min(92vw,58vh)] rounded-lg shadow-lg ring-2 ring-white/20" role="img" aria-label="Snakes and Ladders board" shapeRendering="geometricPrecision">
+      <p className="text-xs font-bold uppercase tracking-wide text-cream/60">{map.name} board</p>
+      <svg viewBox="0 0 100 100" className="w-full max-w-[min(92vw,58vh)] rounded-lg shadow-lg ring-2 ring-white/20" role="img" aria-label={`Snakes and Ladders board, ${map.name}`} shapeRendering="geometricPrecision">
         {Array.from({ length: 100 }, (_, i) => {
           const sq = i + 1;
           const { x, y } = slCell(sq);
@@ -86,10 +116,14 @@ export function SnakesBody({ match, me, partner, act, reduceMotion }: BodyProps<
             </g>
           );
         })}
-        {Object.entries(SL_LADDERS).map(([f, t]) => <Ladder key={`l${f}`} from={Number(f)} to={t} />)}
-        {Object.entries(SL_SNAKES).map(([f, t]) => <Snake key={`s${f}`} from={Number(f)} to={t} />)}
-        <circle cx={pp.x + (same ? 2 : 0)} cy={pp.y} r="2.7" fill="#f2c36b" stroke="#2b2233" strokeWidth="0.6" style={{ transition: reduceMotion ? undefined : "all 0.6s ease" }} />
-        <circle cx={mp.x - (same ? 2 : 0)} cy={mp.y} r="2.7" fill="#f0a3b5" stroke="#2b2233" strokeWidth="0.6" style={{ transition: reduceMotion ? undefined : "all 0.6s ease" }} />
+        {Object.entries(map.ladders).map(([f, t]) => <Ladder key={`l${f}`} from={Number(f)} to={t} />)}
+        {Object.entries(map.snakes).map(([f, t]) => <Snake key={`s${f}`} from={Number(f)} to={t} />)}
+        {mounted ? (
+          <>
+            <Pawn sprites={theirSprites} rest={rest(theirPos)} path={theirs.path} moveKey={theirs.key} reduce={reduceMotion} offset={same ? 2.6 : 0} ring="#f2c36b" />
+            <Pawn sprites={mySprites} rest={rest(myPos)} path={mine.path} moveKey={mine.key} reduce={reduceMotion} offset={same ? -2.6 : 0} ring="#f0a3b5" />
+          </>
+        ) : null}
       </svg>
       <div className="flex items-center gap-4">
         <Die value={last.roll ?? null} rollKey={rollKey} reduce={reduceMotion} size={64} />
@@ -103,8 +137,8 @@ export function SnakesBody({ match, me, partner, act, reduceMotion }: BodyProps<
         </div>
       </div>
       <p className="text-xs text-cream/70">
-        <span className="mr-1 inline-block size-3 rounded-full bg-[#f0a3b5] align-middle" /> {me.displayName} on {s.pos[me.id] || 0} ·{" "}
-        <span className="mr-1 inline-block size-3 rounded-full bg-[#f2c36b] align-middle" /> {partner.displayName} on {s.pos[partner.id] || 0}
+        <span className="mr-1 inline-block size-3 rounded-full bg-[#f0a3b5] align-middle" /> {me.displayName} on {myPos} ·{" "}
+        <span className="mr-1 inline-block size-3 rounded-full bg-[#f2c36b] align-middle" /> {partner.displayName} on {theirPos}
       </p>
     </div>
   );

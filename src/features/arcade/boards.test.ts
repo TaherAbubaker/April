@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LUDO_SAFE, LUDO_TRACK, ludoLegal, ludoPoint, slCell, slJump, snLegal } from "./boards.ts";
+import { LUDO_SAFE, LUDO_TRACK, SL_MAPS, ludoLegal, ludoPoint, ludoSteps, slCell, slJump, slWalk, snLegal } from "./boards.ts";
 
 describe("Snakes and Ladders board", () => {
   it("numbers squares in a snaking path", () => {
@@ -12,10 +12,10 @@ describe("Snakes and Ladders board", () => {
     assert.equal(seen.size, 100);
   });
   it("jumps match the database", () => {
-    assert.equal(slJump(4), 14);
-    assert.equal(slJump(98), 78);
-    assert.equal(slJump(80), 100);
-    assert.equal(slJump(7), 7);
+    assert.equal(slJump(0, 4), 14);
+    assert.equal(slJump(0, 98), 78);
+    assert.equal(slJump(0, 80), 100);
+    assert.equal(slJump(0, 7), 7);
   });
 });
 
@@ -67,5 +67,39 @@ describe("Four Seasons legal cells", () => {
     const b = put(put(empty, 1, "a"), 2, "b");
     assert.deepEqual(snLegal(b, 4, "a"), [2]);
     assert.deepEqual(snLegal(empty, 4, "a"), []);
+  });
+});
+
+describe("Snakes and Ladders maps and walking", () => {
+  it("every map is sound", () => {
+    assert.equal(SL_MAPS.length, 3);
+    for (const m of SL_MAPS) {
+      const starts = new Set([...Object.keys(m.ladders), ...Object.keys(m.snakes)].map(Number));
+      assert.equal(starts.size, Object.keys(m.ladders).length + Object.keys(m.snakes).length, `${m.name}: no square is both`);
+      for (const [f, t] of Object.entries(m.ladders)) {
+        assert.ok(t > Number(f) && t <= 100, `${m.name} ladder ${f}`);
+        assert.ok(!starts.has(t) || t === 100, `${m.name} ladder ${f} lands on another jump`);
+      }
+      for (const [f, t] of Object.entries(m.snakes)) {
+        assert.ok(t < Number(f) && t >= 1 && Number(f) < 100 + 1, `${m.name} snake ${f}`);
+        assert.ok(!starts.has(t), `${m.name} snake ${f} lands on another jump`);
+      }
+    }
+  });
+  it("walks square by square, then up or down", () => {
+    const plain = slWalk(0, 10, 3, "move");
+    assert.equal(plain.length, 3);
+    assert.ok(plain.every((p) => p.t === "step"));
+    const up = slWalk(0, 1, 3, "ladder"); // 1 + 3 = 4, the 4 -> 14 ladder
+    assert.equal(up.filter((p) => p.t === "step").length, 3);
+    assert.ok(up.filter((p) => p.t === "climb").length >= 5);
+    const down = slWalk(0, 12, 4, "snake"); // 16 -> 6
+    assert.ok(down.filter((p) => p.t === "slide").length >= 10);
+    assert.deepEqual(slWalk(0, 99, 5, "bounce"), []);
+  });
+  it("ludo steps", () => {
+    assert.deepEqual(ludoSteps(3, 6), [4, 5, 6]);
+    assert.deepEqual(ludoSteps(-1, 0), [0]);
+    assert.deepEqual(ludoSteps(5, 5), []);
   });
 });

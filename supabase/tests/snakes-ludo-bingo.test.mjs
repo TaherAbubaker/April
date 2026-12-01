@@ -46,7 +46,7 @@ describe("Snakes and Ladders, Ludo, Bingo (0025)", () => {
       const id = (await db.query(`select id from public.game_matches where game = 'sl' and status = 'active'`)).rows[0].id;
       let m = await match(id);
       const p = m.turn, q = other(m, p);
-      await setState(id, { pos: { [p]: 99, [q]: 10 } });
+      await setState(id, { map: 0, pos: { [p]: 99, [q]: 10 } });
       let won = false;
       for (let i = 0; i < 80 && !won; i++) {
         m = await match(id);
@@ -142,15 +142,27 @@ describe("Snakes and Ladders, Ludo, Bingo (0025)", () => {
       await db.query(`update public.game_matches set state = jsonb_set(state, '{next_at}', '0') where id = $1`, [id]);
       await h.rpc(a, "bg_draw", id);
       await h.rpc(b, "bg_draw", id);
-      assert.equal((await match(id)).state.called.length, 1, "only one ball per timer");
+      const after = await match(id);
+      assert.equal(after.state.called.length, 1, "only one ball per timer");
+      const gap = after.state.next_at - Date.now() / 1000;
+      assert.ok(gap > 6 && gap <= 8.5, `the next ball is about 8 seconds away (${gap})`);
     });
     it("a false Bingo is refused; a real line wins", async () => {
       const id = (await db.query(`select id from public.game_matches where game = 'bg' and status = 'active'`)).rows[0].id;
       await rejects(h.rpc(a, "bg_claim", id), /not_yet/);
-      const card = await h.rpc(a, "bg_card", id);
+      const card = (await h.rpc(a, "bg_view", id)).card;
       const topRow = card.slice(0, 5);
       await db.query(`update public.game_matches set state = jsonb_set(state, '{called}', $2::jsonb) where id = $1`, [id, JSON.stringify(topRow)]);
       await rejects(h.rpc(b, "bg_claim", id), /not_yet/);
+      await rejects(h.rpc(a, "bg_claim", id), /not_yet/); // called, but not marked yet
+      const other = card.find((n) => n > 0 && !topRow.includes(n));
+      await rejects(h.rpc(a, "bg_mark", id, other), /not_called/);
+      await rejects(h.rpc(a, "bg_mark", id, 76), /not_on_card/);
+      for (const n of topRow) if (n > 0) await h.rpc(a, "bg_mark", id, n);
+      await h.rpc(a, "bg_mark", id, topRow.find((n) => n > 0)); // marking twice is harmless
+      const view = await h.rpc(a, "bg_view", id);
+      assert.deepEqual(view.card, card);
+      assert.equal(view.marks.length, topRow.filter((n) => n > 0).length);
       await h.rpc(a, "bg_claim", id);
       const m = await match(id);
       assert.equal(m.status, "finished");
@@ -160,5 +172,28 @@ describe("Snakes and Ladders, Ludo, Bingo (0025)", () => {
       const r = await db.query(`select public.bg_has_line($1::jsonb, $2::jsonb) v`, [JSON.stringify([1,0,0,0,0, 0,2,0,0,0, 0,0,0,0,0, 0,0,0,3,0, 0,0,0,0,4].map((n, i) => (i === 12 ? 0 : n === 0 ? 70 + i : n))), JSON.stringify([1, 2, 3, 4])]);
       assert.equal(r.rows[0].v, true);
     });
+  });
+});
+
+describe("Snakes and Ladders boards (0027)", () => {
+  it("each match gets one of three boards and jumps follow it", async () => {
+    const db = await createDb();
+    const h = helpers(db);
+    const a = await h.signup("a@t.dev", "Taher");
+    const b = await h.signup("b@t.dev", "Dua", await h.rpc(a, "create_invitation"));
+    const seen = new Set();
+    for (let i = 0; i < 24; i++) {
+      await h.rpc(a, "request_send", "game_invite", { game: "sl" });
+      const req = (await db.query(`select id from public.requests where status = 'pending' and kind = 'game_invite' order by created_at desc limit 1`)).rows[0].id;
+      const id = await h.rpc(b, "game_accept_invite", req);
+      const m = (await db.query(`select state from public.game_matches where id = $1`, [id])).rows[0];
+      assert.ok([0, 1, 2].includes(m.state.map));
+      seen.add(m.state.map);
+    }
+    assert.equal(seen.size, 3, "all three boards show up");
+    assert.equal((await db.query(`select public.sl_jump(1, 3) v`)).rows[0].v, 22);
+    assert.equal((await db.query(`select public.sl_jump(2, 99) v`)).rows[0].v, 41);
+    assert.equal((await db.query(`select public.sl_jump(0, 4) v`)).rows[0].v, 14);
+    assert.equal((await db.query(`select public.sl_jump(2, 4) v`)).rows[0].v, 4);
   });
 });

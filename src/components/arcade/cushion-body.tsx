@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Archive, BedDouble, BookOpen, Coffee, Flower2, Frame, Lamp, Mail, Layers, Package, Shirt, Sofa, Tv, type LucideIcon } from "lucide-react";
+import { Archive, Backpack, BedDouble, BookOpen, Cat, Clock, Coffee, Flower2, Footprints, Frame, Lamp, Layers, Mail, Music, Package, PanelTop, Refrigerator, Shirt, Sofa, Tv, Umbrella, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { BodyProps } from "@/components/arcade/sea-body";
 import type { Heat, UcState } from "@/features/arcade/classics";
@@ -14,12 +14,21 @@ export const SPOTS: { name: string; Icon: LucideIcon }[] = [
   { name: "Mug", Icon: Coffee },
   { name: "Pillow", Icon: BedDouble },
   { name: "Drawer", Icon: Archive },
-  { name: "Picture frame", Icon: Frame },
+  { name: "Frame", Icon: Frame },
   { name: "Basket", Icon: Package },
   { name: "Coat", Icon: Shirt },
   { name: "TV stand", Icon: Tv },
   { name: "Rug", Icon: Layers },
+  { name: "Lucky's bed", Icon: Cat },
+  { name: "Shoes", Icon: Footprints },
+  { name: "Umbrella stand", Icon: Umbrella },
+  { name: "Fridge", Icon: Refrigerator },
+  { name: "Clock", Icon: Clock },
+  { name: "Backpack", Icon: Backpack },
+  { name: "Jukebox", Icon: Music },
+  { name: "Window sill", Icon: PanelTop },
 ];
+export const SPOT_COLS = 5;
 const HEAT: Record<Heat, { label: string; bg: string }> = {
   found: { label: "Found!", bg: "#6fcf97" },
   hot: { label: "Hot", bg: "#e2574c" },
@@ -52,7 +61,7 @@ export function CushionBody({ match, me, partner, busy, act, reduceMotion }: Bod
         {canHide ? "Pick a hiding place for your note, and write what it says." : s.phase === "hide" ? `${hiderName} ${iHide ? "are" : "is"} hiding a note. No peeking…` : s.phase === "seek" ? (iHide ? `${partner.displayName} is searching. Hot means close.` : `${hiderName} hid a note somewhere in the room. Find it!`) : s.phase === "found" ? "Found it!" : "Not this time. Here is where it was."}
       </p>
 
-      <div className="grid w-full grid-cols-4 gap-2" role="group" aria-label="Hiding places">
+      <div className="grid w-full grid-cols-5 gap-1.5 sm:gap-2" role="group" aria-label="Hiding places">
         {SPOTS.map(({ name, Icon }, i) => {
           const g = guessAt(i);
           const isSpot = reveal && s.spot === i;
@@ -64,12 +73,12 @@ export function CushionBody({ match, me, partner, busy, act, reduceMotion }: Bod
               disabled={busy || (!canSeek && !canHide) || Boolean(g)}
               onClick={() => (canHide ? setPick(i) : void act("uc_seek", { p_spot: i }))}
               aria-label={`${name}${g ? `, ${HEAT[g.heat].label}` : ""}`}
-              className={`relative grid aspect-[4/5] place-items-center gap-0.5 rounded-xl p-1 text-[11px] font-bold ring-1 transition ${chosen ? "bg-[#f2c94c] text-[#2b2233] ring-white" : "bg-[#3a2c55] ring-white/10 hover:bg-[#4a3870] disabled:hover:bg-[#3a2c55]"} ${isSpot ? "bg-[#6fcf97] text-[#14221f]" : ""}`}
+              className={`relative grid aspect-square min-w-0 place-content-center place-items-center gap-0.5 overflow-hidden rounded-xl p-0.5 text-[9px] font-bold leading-none ring-1 transition active:scale-95 sm:text-[11px] ${chosen ? "bg-[#f2c94c] text-[#2b2233] ring-white" : "bg-[#3a2c55] ring-white/10 hover:bg-[#4a3870] disabled:hover:bg-[#3a2c55]"} ${isSpot ? "bg-[#6fcf97] text-[#14221f]" : ""}`}
               style={g ? { background: HEAT[g.heat].bg } : undefined}
             >
-              <Icon size={24} aria-hidden="true" />
-              <span className="leading-tight">{name}</span>
-              {g ? <span className="text-[10px] font-extrabold uppercase">{HEAT[g.heat].label}</span> : null}
+              <Icon className="size-5 sm:size-6" aria-hidden="true" />
+              <span className="max-w-full break-words text-center leading-tight">{name}</span>
+              {g ? <span className="text-[8px] font-extrabold uppercase sm:text-[10px]">{HEAT[g.heat].label}</span> : null}
               {isSpot ? <Mail size={16} className="absolute right-1 top-1" aria-hidden="true" /> : null}
             </button>
           );

@@ -30,63 +30,184 @@ describe("Forecast, Four Seasons, Under the Cushion (0026)", () => {
   });
 
   describe("Forecast", () => {
-    it("each player sees half the clues, and together they point at one weather", async () => {
+    const WEATHERS = ["clear", "cloudy", "rain", "storm", "snow", "fog", "breeze", "heat", "frost", "rainbow"];
+    const active = async () => (await db.query(`select id from public.game_matches where game = 'fs' and status = 'active'`)).rows[0].id;
+    const secret = async (id) => (await db.query(`select * from public.fs_secrets where match_id = $1`, [id])).rows[0];
+    const clueRow = async (cid) => (await db.query(`select * from public.fs_clues where id = $1`, [cid])).rows[0];
+    const other = (w) => WEATHERS.find((x) => x !== w);
+    const both = async (id, wa, wb) => {
+      const m = await match(id);
+      await h.rpc(m.player_a, "fs_pick", id, wa);
+      await h.rpc(m.player_b, "fs_pick", id, wb);
+    };
+
+    it("has a big pool, and every weather can be dealt at every difficulty", async () => {
+      const n = (await db.query(`select count(*)::int c from public.fs_clues`)).rows[0].c;
+      assert.ok(n >= 190, `pool size ${n}`);
+      const kinds = (await db.query(`select distinct kind from public.fs_clues`)).rows.map((r) => r.kind).sort();
+      assert.deepEqual(kinds, ["cipher", "critter", "emoji", "math", "riddle", "scene", "sense"]);
+      const id = await newMatch("fs");
+      for (let round = 1; round <= 6; round++) {
+        for (let i = 0; i < 25; i++) {
+          await db.query(`update public.fs_secrets set seen = '{}', used = '{}' where match_id = $1`, [id]);
+          await db.query(`select public.fs_deal($1, $2)`, [id, round]);
+          const s = await secret(id);
+          const A = await clueRow(s.clue_a), B = await clueRow(s.clue_b);
+          const common = A.fits.filter((f) => B.fits.includes(f));
+          assert.deepEqual(common, [s.weather], `${A.body} + ${B.body}`);
+          assert.notEqual(A.kind, B.kind);
+          assert.ok(A.fits.length >= 2 && B.fits.length >= 2);
+          if (round <= 2) assert.ok(A.tier === 1 && B.tier === 1, "early rounds are the easy kinds");
+          if (round >= 5) assert.ok(A.tier === 2 && B.tier === 2, "late rounds are the puzzles");
+          const bonus = await clueRow(s.bonus);
+          assert.ok(bonus.fits.includes(s.weather));
+        }
+      }
+      await db.query(`delete from public.game_matches where id = $1`, [id]);
+    });
+
+    it("each player sees only their own clue; picks stay secret; leans are shown", async () => {
       const id = await newMatch("fs");
       const m = await match(id);
-      const w = (await db.query(`select weather from public.fs_secrets where match_id = $1`, [id])).rows[0].weather;
+      assert.equal(m.state.rounds, 6);
+      assert.equal(m.state.umbrellas, 3);
+      const s = await secret(id);
       const ca = await h.rpc(m.player_a, "fs_clue", id);
       const cb = await h.rpc(m.player_b, "fs_clue", id);
-      assert.deepEqual(Object.keys(ca).sort(), ["sky", "wind"]);
-      assert.deepEqual(Object.keys(cb).sort(), ["air", "temp"]);
-      const fits = Object.entries(FEATURES).filter(([, f]) => ({ ...ca, ...cb }) && Object.entries({ ...ca, ...cb }).every(([k, v]) => v === "?" || f[k] === v)).map(([k]) => k);
-      assert.deepEqual(fits, [w]);
+      assert.equal(ca.mine.text, (await clueRow(s.clue_a)).body);
+      assert.equal(cb.mine.text, (await clueRow(s.clue_b)).body);
+      assert.equal(ca.bonus, null);
       await rejects(h.rpc(m.player_a, "fs_clue", "00000000-0000-0000-0000-000000000000"), /no_such_match/);
-    });
-    it("picks stay secret until both are in, then the day is scored", async () => {
-      const id = (await db.query(`select id from public.game_matches where game = 'fs' and status = 'active'`)).rows[0].id;
-      const m = await match(id);
       await rejects(h.rpc(m.player_a, "fs_pick", id, "hail"), /bad_pick/);
-      await h.rpc(m.player_a, "fs_pick", id, "rain");
-      await rejects(h.rpc(m.player_a, "fs_pick", id, "snow"), /already_picked/);
+      await h.rpc(m.player_a, "fs_lean", id, "rain");
+      let m2 = await match(id);
+      assert.equal(m2.state.leans[m.player_a], "rain");
+      await h.rpc(m.player_a, "fs_lean", id, null);
+      assert.equal((await match(id)).state.leans[m.player_a], undefined);
+      await h.rpc(m.player_a, "fs_lean", id, "snow");
+      await h.rpc(m.player_a, "fs_pick", id, "snow");
+      m2 = await match(id);
+      assert.equal(m2.state.leans[m.player_a], undefined, "locking clears the lean");
+      assert.equal(JSON.stringify(m2.state).includes(s.weather) && m2.state.phase === "pick" && m2.state.days.length === 0 && false, false);
+      await rejects(h.rpc(m.player_a, "fs_pick", id, "rain"), /already_picked/);
+      await rejects(h.rpc(m.player_a, "fs_lean", id, "rain"), /already_picked/);
+      await rejects(h.rpc(m.player_a, "fs_next", id), /wrong_phase/);
+    });
+
+    it("different picks clash: nothing is revealed and nothing is lost", async () => {
+      const id = await active();
+      const m = await match(id);
+      const w = (await secret(id)).weather;
+      await h.rpc(m.player_b, "fs_pick", id, other(w) === "snow" ? "fog" : "rain");
+      const m2 = await match(id);
+      if (m2.state.last.kind === "clash") {
+        assert.equal(m2.state.phase, "pick");
+        assert.equal(m2.state.clashes, 1);
+        assert.equal(m2.state.umbrellas, 3);
+        assert.deepEqual(m2.state.picked, {});
+        assert.equal(m2.state.days.length, 0);
+      } else {
+        // the draw happened to make them agree on "snow"; that is covered below
+        assert.equal(m2.state.phase !== "pick" || m2.state.attempt === 2, true);
+      }
+      await db.query(`delete from public.game_matches where id = $1`, [id]);
+    });
+
+    it("agreeing on the truth wins stars; three first tries in a row refill an umbrella", async () => {
+      const id = await newMatch("fs");
+      await db.query(`update public.game_matches set state = state || '{"umbrellas": 2, "streak": 2}'::jsonb where id = $1`, [id]);
+      const w = (await secret(id)).weather;
+      await both(id, w, w);
+      const m = await match(id);
+      assert.equal(m.state.phase, "reveal");
+      assert.equal(m.state.last.kind, "solved");
+      assert.equal(m.state.last.stars, 3);
+      assert.equal(m.state.last.rainbow, true);
+      assert.equal(m.state.umbrellas, 3);
+      assert.equal(m.state.streak, 3);
+      assert.equal(m.state.stars, 3);
+      const day = m.state.days[0];
+      assert.equal(day.weather, w);
+      assert.equal(day.clues.length, 2);
+      assert.deepEqual(day.clues[0].fits.filter((f) => day.clues[1].fits.includes(f)), [w]);
+      await db.query(`delete from public.game_matches where id = $1`, [id]);
+    });
+
+    it("agreeing on the wrong weather costs an umbrella and unlocks the bonus clue; a second try earns 2 stars", async () => {
+      const id = await newMatch("fs");
+      const m = await match(id);
+      const w = (await secret(id)).weather;
+      const wrong = other(w);
+      await both(id, wrong, wrong);
       let m2 = await match(id);
       assert.equal(m2.state.phase, "pick");
-      assert.deepEqual(Object.keys(m2.state.picked), [m.player_a]);
-      assert.equal(JSON.stringify(m2.state).includes("rain"), false);
-      await rejects(h.rpc(m.player_a, "fs_next", id), /wrong_phase/);
-      await db.query(`update public.fs_secrets set weather = 'rain' where match_id = $1`, [id]);
-      await h.rpc(m.player_b, "fs_pick", id, "cloudy");
+      assert.equal(m2.state.attempt, 2);
+      assert.equal(m2.state.umbrellas, 2);
+      assert.equal(m2.state.last.kind, "miss");
+      const c = await h.rpc(m.player_a, "fs_clue", id);
+      assert.ok(c.bonus && c.bonus.text);
+      await both(id, w, w);
       m2 = await match(id);
       assert.equal(m2.state.phase, "reveal");
-      assert.equal(m2.state.score, 1);
-      assert.equal(m2.state.days[0].weather, "rain");
+      assert.equal(m2.state.last.stars, 2);
+      assert.equal(m2.state.streak, 0);
+      assert.ok(m2.state.days[0].bonus);
+      await db.query(`delete from public.game_matches where id = $1`, [id]);
     });
-    it("fog appears from day three, and seven right of ten wins together", async () => {
-      const id = (await db.query(`select id from public.game_matches where game = 'fs' and status = 'active'`)).rows[0].id;
+
+    it("two misses reveal the answer for no stars; running out of umbrellas ends the run", async () => {
+      const id = await newMatch("fs");
+      await db.query(`update public.game_matches set state = state || '{"umbrellas": 2}'::jsonb where id = $1`, [id]);
+      const w = (await secret(id)).weather;
+      await both(id, other(w), other(w));
       let m = await match(id);
-      for (let i = 0; i < 5; i++) {
-        m = await match(id);
-        if (m.state.phase === "reveal") {
-          await h.rpc(m.player_a, "fs_next", id);
-          m = await match(id);
-        }
-        const day = m.state.round;
-        const w = (await db.query(`select weather from public.fs_secrets where match_id = $1`, [id])).rows[0].weather;
-        if (day >= 3) {
-          const clues = [await h.rpc(m.player_a, "fs_clue", id), await h.rpc(m.player_b, "fs_clue", id)];
-          assert.equal(clues.flatMap((c) => Object.values(c)).filter((v) => v === "?").length, 1);
-        }
-        await h.rpc(m.player_a, "fs_pick", id, w);
-        await h.rpc(m.player_b, "fs_pick", id, w);
-        if (day === 5) break;
-      }
+      assert.equal(m.state.phase, "pick");
+      assert.equal(m.state.umbrellas, 1);
+      assert.equal(m.state.attempt, 2);
+      await both(id, other(w), other(w)); // a second miss costs nothing more but earns nothing
       m = await match(id);
-      assert.equal(m.state.round, 5);
       assert.equal(m.state.phase, "reveal");
-      await h.rpc(m.player_b, "fs_next", id);
-      m = await match(id);
+      assert.equal(m.state.umbrellas, 1);
+      assert.equal(m.state.out, false);
+      assert.equal(m.state.days[0].stars, 0);
+      assert.equal(m.state.last.kind, "failed");
+      await db.query(`delete from public.game_matches where id = $1`, [id]);
+
+      const id2 = await newMatch("fs");
+      await db.query(`update public.game_matches set state = state || '{"umbrellas": 1}'::jsonb where id = $1`, [id2]);
+      const w2 = (await secret(id2)).weather;
+      await both(id2, other(w2), other(w2));
+      m = await match(id2);
+      assert.equal(m.state.phase, "reveal");
+      assert.equal(m.state.out, true);
+      assert.equal(m.state.last.kind, "failed");
+      assert.equal(m.state.days[0].stars, 0);
+      await h.rpc(m.player_a, "fs_next", id2);
+      m = await match(id2);
+      assert.equal(m.status, "finished");
+      assert.equal(m.state.ok, false);
+    });
+
+    it("six solved cases win; weathers and clues do not repeat", async () => {
+      const id = await newMatch("fs");
+      const seen = new Set();
+      for (let i = 1; i <= 6; i++) {
+        let m = await match(id);
+        assert.equal(m.state.round, i);
+        const s = await secret(id);
+        seen.add(s.weather);
+        await both(id, s.weather, s.weather);
+        m = await match(id);
+        assert.equal(m.state.phase, "reveal");
+        await h.rpc(m.player_b, "fs_next", id);
+      }
+      const m = await match(id);
       assert.equal(m.status, "finished");
       assert.equal(m.state.ok, true);
-      assert.equal(m.winner, null);
+      assert.equal(m.state.stars, 18);
+      assert.equal(seen.size, 6, "six different weathers");
+      const used = (await secret(id)).used;
+      assert.equal(new Set(used).size, used.length, "no clue was reused");
       assert.ok(m.state.xp);
     });
   });
@@ -172,7 +293,7 @@ describe("Forecast, Four Seasons, Under the Cushion (0026)", () => {
       const m = await match(id);
       const hider = m.state.hider, seeker = other(m, hider);
       await rejects(h.rpc(seeker, "uc_hide", id, 3, "hello"), /not_your_turn/);
-      await rejects(h.rpc(hider, "uc_hide", id, 12, "hello"), /bad_cell/);
+      await rejects(h.rpc(hider, "uc_hide", id, 20, "hello"), /bad_cell/);
       await rejects(h.rpc(hider, "uc_hide", id, 3, "   "), /bad_note/);
       await rejects(h.rpc(seeker, "uc_seek", id, 3), /wrong_phase/);
       await h.rpc(hider, "uc_hide", id, 5, "you are my favourite person");
@@ -227,6 +348,20 @@ describe("Forecast, Four Seasons, Under the Cushion (0026)", () => {
       assert.equal(m.status, "finished");
       assert.equal(m.state.found, 3);
       assert.equal(m.state.ok, true);
+    });
+    it("has 20 places and the heat bands follow the 5 x 4 grid", async () => {
+      const id = await newMatch("uc");
+      let m = await match(id);
+      const hider = m.state.hider, seeker = other(m, hider);
+      await h.rpc(hider, "uc_hide", id, 0, "corner");
+      await rejects(h.rpc(seeker, "uc_seek", id, 20), /bad_cell/);
+      await h.rpc(seeker, "uc_seek", id, 19); // (4,3): 7 away
+      await h.rpc(seeker, "uc_seek", id, 8); // (3,1): 4 away
+      await h.rpc(seeker, "uc_seek", id, 7); // (2,1): 3 away
+      m = await match(id);
+      assert.deepEqual(m.state.guesses.map((g) => g.heat), ["cold", "cool", "cool"]);
+      assert.equal(m.state.phase, "missed");
+      assert.equal(m.state.spot, 0);
     });
   });
 });

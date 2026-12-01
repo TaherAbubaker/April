@@ -122,6 +122,13 @@ const server = http.createServer(async (req, res) => {
   const log = (s) => process.env.FAKE_SB_LOG && console.log(req.method, url.pathname + url.search, s);
 
   try {
+    // Test-only peek into the database (never exists on real Supabase): POST /__sql {"sql": "..."}.
+    if (url.pathname === "/__sql" && req.method === "POST") {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      const { sql } = JSON.parse(Buffer.concat(chunks).toString() || "{}");
+      return send(res, 200, (await db.query(sql)).rows);
+    }
     // ------------------------------------------------------------------ GoTrue
     if (url.pathname === "/auth/v1/health") return send(res, 200, { ok: true });
     if (url.pathname === "/auth/v1/signup" && req.method === "POST") {

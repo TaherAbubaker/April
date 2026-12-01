@@ -123,6 +123,8 @@ export interface DtState {
 }
 
 export interface SlState {
+  /** Which of the three boards this match uses. */
+  map?: number;
   pos: Record<string, number>;
   last: { kind?: "start" | "move" | "ladder" | "snake" | "bounce"; by?: string; roll?: number; from?: number; land?: number; to?: number };
   xp?: Xp;
@@ -144,23 +146,44 @@ export interface BgState {
   xp?: Xp;
 }
 
-export type Weather = "clear" | "cloudy" | "rain" | "snow" | "breeze";
+export type Weather = "clear" | "cloudy" | "rain" | "storm" | "snow" | "fog" | "breeze" | "heat" | "frost" | "rainbow";
+export type ClueKind = "scene" | "sense" | "critter" | "emoji" | "riddle" | "cipher" | "math";
+export interface FsClueFull {
+  kind: ClueKind;
+  text: string;
+  answer: string | null;
+  fits: Weather[];
+}
+export interface FsDay {
+  weather: Weather;
+  stars: number;
+  attempt: number;
+  picks: Record<string, Weather>;
+  /** [player_a's clue, player_b's clue] */
+  clues: FsClueFull[];
+  bonus: FsClueFull | null;
+}
 export interface FsState {
   round: number;
   rounds: number;
   phase: "pick" | "reveal";
+  attempt: number;
+  umbrellas: number;
+  stars: number;
+  streak: number;
   picked: Record<string, boolean>;
-  score: number;
-  days: { weather: Weather; picks: Record<string, Weather>; right: number }[];
-  last: { kind?: "start" | "reveal" | "day" | "end"; weather?: Weather; right?: number };
+  leans: Record<string, Weather>;
+  clashes: number;
+  days: FsDay[];
+  out?: boolean;
+  last: { kind?: "start" | "locked" | "clash" | "miss" | "solved" | "failed" | "day" | "end"; by?: string; picks?: Record<string, Weather>; stars?: number; streak?: number; rainbow?: boolean; weather?: Weather };
   ok?: boolean;
   xp?: Xp;
 }
-export interface FsClue {
-  sky?: string;
-  wind?: string;
-  air?: string;
-  temp?: string;
+/** What the server shows one player about the current case. */
+export interface FsClueView {
+  mine: { kind: ClueKind; text: string };
+  bonus: { kind: ClueKind; text: string } | null;
 }
 
 export interface SnState {
@@ -267,6 +290,8 @@ const ERRORS: Record<string, string> = {
   bad_name: "Give it a name first.",
   wall: "A wall.",
   not_yet: "Not yet! You don't have a full line.",
+  not_called: "That number has not been called yet.",
+  not_on_card: "That number is not on your card.",
   too_far: "Summer plants grow next to your own.",
   bad_note: "Write a short note first.",
 };

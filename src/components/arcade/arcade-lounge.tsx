@@ -386,7 +386,7 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
           <li>
             <GameCard
               title="Forecast"
-              blurb="Half the clues each. Talk it out. Call the weather."
+              blurb="Riddles, scenes and puzzles. Each holds half. Call the weather together."
               bg="#101c2e"
               art={FS_ART}
               record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
@@ -412,7 +412,7 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
           <li>
             <GameCard
               title="Under the Cushion"
-              blurb="Hide a note. Hot, warm, cold. Find it."
+              blurb="Hide a note among 20 places. Hot, warm, cold. Find it."
               bg="#231520"
               art={UC_ART}
               record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
