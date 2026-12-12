@@ -423,6 +423,45 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Runner"
+              blurb="Same course, same moment. Dodge, jump, slide. Out-run them."
+              bg="#101a30"
+              art={RN_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "rn" ? gamePath(activeMatchId, "rn") : null}
+              invited={Boolean(invite) && inviteGame === "rn"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "rn")}
+              onPlay={() => void deal("rn")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Duet"
+              blurb="Each play half a song. Hit your notes. Make music together."
+              bg="#1c1030"
+              art={DU_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "du" ? gamePath(activeMatchId, "du") : null}
+              invited={Boolean(invite) && inviteGame === "du"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "du")}
+              onPlay={() => void deal("du")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Pool"
+              blurb="8-ball, real rolling balls. Call your shots. Sink the 8."
+              bg="#0f1f1a"
+              art={PL_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "pl" ? gamePath(activeMatchId, "pl") : null}
+              invited={Boolean(invite) && inviteGame === "pl"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "pl")}
+              onPlay={() => void deal("pl")}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -652,6 +691,43 @@ const SN_ART = (
         return <rect key={`${r}-${c}`} x={6 + c * 6} y={5 + r * 6} width="5" height="5" fill={on === 0 ? "#f0a3b5" : on === 2 ? "#f2c36b" : on === 4 ? "#bfe4ff" : "#2f5a3f"} />;
       }),
     )}
+  </>
+);
+
+const RN_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#101a30" />
+    <polygon points="20,10 28,10 44,40 4,40" fill="#2d3f66" />
+    <rect x="22" y="12" width="1" height="28" fill="#6f86b8" />
+    <rect x="26" y="12" width="1" height="28" fill="#6f86b8" />
+    <rect x="21" y="22" width="6" height="3" fill="#e0627a" />
+    <rect x="22" y="26" width="5" height="9" fill="#f2c36b" />
+    <rect x="23" y="20" width="3" height="3" fill="#f2d0a8" />
+    <rect x="8" y="30" width="4" height="4" fill="#f6d24a" />
+  </>
+);
+
+const DU_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#1c1030" />
+    <rect x="8" y="8" width="8" height="5" fill="#f0a3b5" />
+    <rect x="20" y="16" width="8" height="5" fill="#f2c36b" />
+    <rect x="32" y="24" width="8" height="5" fill="#8fd3c0" />
+    <rect x="8" y="30" width="32" height="3" fill="#7a5ab0" />
+    <rect x="14" y="6" width="2" height="22" fill="#4a3870" />
+  </>
+);
+
+const PL_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#0f1f1a" />
+    <rect x="4" y="8" width="40" height="26" fill="#2f7a55" />
+    <rect x="4" y="8" width="40" height="3" fill="#6b4a2a" />
+    <rect x="4" y="31" width="40" height="3" fill="#6b4a2a" />
+    <circle cx="14" cy="20" r="3" fill="#fff7ea" />
+    <circle cx="30" cy="18" r="3" fill="#e0627a" />
+    <circle cx="35" cy="22" r="3" fill="#f2c36b" />
+    <circle cx="30" cy="26" r="3" fill="#111" />
   </>
 );
 

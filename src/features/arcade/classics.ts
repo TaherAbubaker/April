@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -246,6 +246,40 @@ export type LmView =
   | { role: "walk"; w: number; seen: string; burnt: number[] }
   | { role: "nav"; w: number; grid: string; key: number | null; exit: number; traps: number[]; burnt: number[]; seen: string };
 
+export interface RnLive { d: number; l: number; h: number; c: number; at: number }
+export interface RnState {
+  seed: number;
+  phase: "ready" | "run" | "done";
+  ready: Record<string, boolean>;
+  start_at: number | null;
+  limit: number;
+  live: Record<string, RnLive>;
+  done: Record<string, { dist: number; coins: number; score: number }>;
+  xp?: Xp;
+}
+export interface DuLive { s: number; c: number; h: number; m: number; at: number }
+export interface DuState {
+  song: number;
+  parts: Record<string, 0 | 1>;
+  phase: "ready" | "run" | "done";
+  ready: Record<string, boolean>;
+  start_at: number | null;
+  live: Record<string, DuLive>;
+  done: Record<string, { score: number; hits: number; miss: number; perfect: number; maxc: number; total: number }>;
+  ok?: boolean;
+  xp?: Xp;
+}
+export interface PlState {
+  balls: Record<string, [number, number]>;
+  groups: Record<string, "solid" | "stripe">;
+  inhand: boolean;
+  shots: number;
+  first: string;
+  potted: Record<string, number[]>;
+  last: { kind?: string; by?: string; vx?: number; vy?: number; first?: number; pocketed?: number[]; foul?: boolean; reason?: string | null; from?: Record<string, [number, number]>; seq?: number };
+  xp?: Xp;
+}
+
 export interface ClassicMatchRow<S> {
   id: string;
   game: ClassicGame;
@@ -294,6 +328,10 @@ const ERRORS: Record<string, string> = {
   not_on_card: "That number is not on your card.",
   too_far: "Summer plants grow next to your own.",
   bad_note: "Write a short note first.",
+  not_running: "The run is over.",
+  bad_shot: "That shot didn't go through. Try again.",
+  place_cue: "Place the white ball first.",
+  bad_cue: "The white ball can't go there.",
 };
 
 export function classicErrorText(message: string): string {

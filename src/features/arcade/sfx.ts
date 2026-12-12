@@ -2,6 +2,8 @@
 
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
+/** When set, tone() and click() play into this node (so a game can mute everything it scheduled at once). */
+let bus: AudioNode | null = null;
 
 export function sfxOn(): boolean {
   try {
@@ -44,7 +46,7 @@ function tone(c: AudioContext, t: number, freq: number, dur: number, type: Oscil
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(c.destination);
+  o.connect(g).connect(bus ?? c.destination);
   o.start(t);
   o.stop(t + dur + 0.02);
 }
@@ -59,7 +61,7 @@ function click(c: AudioContext, t: number, freq: number, vol: number) {
   const g = c.createGain();
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-  s.connect(f).connect(g).connect(c.destination);
+  s.connect(f).connect(g).connect(bus ?? c.destination);
   s.start(t);
   s.stop(t + 0.06);
 }
@@ -96,6 +98,25 @@ export const sfx = {
   miss: () => play((c, t) => [392, 330, 262].forEach((f, i) => tone(c, t + i * 0.14, f, 0.2, "triangle", 0.12))),
   sparkle: () => play((c, t) => [1568, 1976, 2349, 2637, 3136].forEach((f, i) => tone(c, t + i * 0.05, f, 0.12, "sine", 0.07))),
   reveal: () => play((c, t) => tone(c, t, 220, 0.35, "sawtooth", 0.06, 880)),
+  coin: () => play((c, t) => [988, 1319].forEach((f, i) => tone(c, t + i * 0.06, f, 0.12, "square", 0.06))),
+  hit: () => play((c, t) => { tone(c, t, 160, 0.25, "sawtooth", 0.18, 50); click(c, t, 500, 0.4); }),
+  jump: () => play((c, t) => tone(c, t, 300, 0.18, "square", 0.06, 760)),
+  whoosh: () => play((c, t) => click(c, t, 900, 0.2)),
+  count: () => play((c, t) => tone(c, t, 660, 0.12, "square", 0.1)),
+  go: () => play((c, t) => tone(c, t, 1320, 0.35, "square", 0.12)),
+  /** Two balls meeting: a hard click whose loudness follows the speed (0..1). */
+  clack: (v: number) => play((c, t) => { click(c, t, 2600, 0.15 + 0.5 * Math.min(1, v)); tone(c, t, 900, 0.03, "sine", 0.05 + 0.1 * Math.min(1, v)); }),
+  rail: (v: number) => play((c, t) => tone(c, t, 110, 0.08, "sine", 0.06 + 0.2 * Math.min(1, v), 70)),
+  pocket: () => play((c, t) => { tone(c, t, 220, 0.2, "sine", 0.2, 90); click(c, t + 0.12, 700, 0.15); }),
+  strike: (v: number) => play((c, t) => { click(c, t, 1800, 0.2 + 0.5 * Math.min(1, v)); tone(c, t, 260, 0.06, "sine", 0.1 + 0.15 * Math.min(1, v), 120); }),
+};
+
+/** Lower-level pieces for games that schedule their own sound (the rhythm game). */
+export const synth = {
+  ctx: (): AudioContext | null => audio(),
+  tone,
+  click,
+  setBus: (n: AudioNode | null) => { bus = n; },
 };
 
 export function buzz(ms: number | number[]) {
