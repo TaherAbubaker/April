@@ -118,7 +118,8 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
               rows: partner ? [{ name: me.displayName, wins: myWins }, { name: partnerName, wins: theirWins }] : [{ name: "No rival yet", wins: 0 }],
               note: myWins + theirWins === 0 ? "First game's free" : streak || (myWins === theirWins ? "All square" : `${myWins > theirWins ? me.displayName : partnerName} leads`),
             }}
-            onUno={partner ? () => (activeMatchId ? router.push(gamePath(activeMatchId)) : invite ? setMessage("Your invite is already waiting.") : void deal()) : undefined}
+            cabinetHint={activeMatchId ? "Back to the game" : undefined}
+            onUno={partner ? () => (activeMatchId ? router.push(gamePath(activeMatchId, activeGame ?? "uno")) : invite ? setMessage("Your invite is already waiting.") : void deal()) : undefined}
             scores={
               <div>
                 {scoreBlock}

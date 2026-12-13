@@ -44,6 +44,7 @@ export function CushionBody({ match, me, partner, busy, act, reduceMotion }: Bod
   const hiderName = iHide ? "You" : partner.displayName;
   const [pick, setPick] = useState<number | null>(null);
   const [note, setNote] = useState("");
+  const [hint, setHint] = useState("");
   const reveal = s.phase === "found" || s.phase === "missed";
   const guessAt = (i: number) => s.guesses.find((g) => g.spot === i);
   const canSeek = s.phase === "seek" && !iHide && !over;
@@ -85,6 +86,12 @@ export function CushionBody({ match, me, partner, busy, act, reduceMotion }: Bod
         })}
       </div>
 
+      {s.phase === "seek" && s.hint ? (
+        <p className="w-full rounded-xl bg-[#fff7e8] px-3 py-2 text-center text-sm font-semibold text-[#2b2233]">
+          <span className="text-xs font-bold uppercase tracking-wider opacity-60">Hint · </span>{s.hint}
+        </p>
+      ) : null}
+
       {canHide ? (
         <div className="flex w-full flex-col gap-2">
           <textarea
@@ -95,10 +102,17 @@ export function CushionBody({ match, me, partner, busy, act, reduceMotion }: Bod
             aria-label="Your note"
             className="w-full resize-none rounded-xl bg-[#fff7e8] p-3 text-[#2b2233] placeholder:text-[#2b2233]/50"
           />
+          <input
+            value={hint}
+            onChange={(e) => setHint(e.target.value.slice(0, 80))}
+            placeholder="A hint for them, if you want (optional)"
+            aria-label="Optional hint"
+            className="w-full rounded-xl bg-[#fff7e8] px-3 py-2 text-sm text-[#2b2233] placeholder:text-[#2b2233]/50"
+          />
           <button
             type="button"
             disabled={busy || pick === null || !note.trim()}
-            onClick={() => void act("uc_hide", { p_spot: pick, p_note: note.trim() }).then(() => { setNote(""); setPick(null); })}
+            onClick={() => void act("uc_hide", { p_spot: pick, p_note: note.trim(), p_hint: hint.trim() || null }).then(() => { setNote(""); setHint(""); setPick(null); })}
             className="self-center rounded-full bg-rose px-6 py-2.5 text-sm font-bold text-white hover:bg-rose-deep disabled:opacity-50"
           >
             Hide it{pick !== null ? ` under the ${SPOTS[pick].name.toLowerCase()}` : ""}

@@ -44,6 +44,8 @@ interface Props {
   area?: "home" | "arcade";
   /** The UNO cabinet: deal the other player in. */
   onUno?: () => void;
+  /** When a game is already on the table the cabinet says so. */
+  cabinetHint?: string;
   /** What the Arcade scoreboard panel shows. */
   scores?: ReactNode;
   /** Chalk on the Arcade board: who is winning. */
@@ -65,7 +67,7 @@ type PanelId = "window" | "jukebox" | "lucky" | "scores";
 const BUTTON =
   "inline-flex items-center gap-1.5 rounded-full border border-linen-deep bg-paper px-3.5 py-1.5 text-sm font-bold text-ink-soft shadow-soft transition-colors hover:border-blossom hover:bg-petal hover:text-rose-deep disabled:opacity-50";
 
-export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onUno, scores, board }: Props) {
+export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onUno, cabinetHint, scores, board }: Props) {
   const arcade = area === "arcade";
   const router = useRouter();
   const requests = useRequests();
@@ -434,7 +436,7 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
                 <p className="text-sm font-bold leading-tight text-cream">
                   {hover.label}
                 </p>
-                <p className="text-xs leading-tight text-petal">{hover.hint}</p>
+                <p className="text-xs leading-tight text-petal">{cabinetHint && hover.label === "UNO cabinet" ? cabinetHint : hover.hint}</p>
               </div>
             ) : null}
 

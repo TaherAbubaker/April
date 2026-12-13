@@ -59,3 +59,4 @@ Each game gets its own look, sound and moments of play, not a generic board:
 
 - 0028: Runner (live race with ghost), Duet (co-op rhythm, three original songs, chart derived from the notes), Pool (8-ball, deterministic physics on the shooter's phone). Awaiting his test (run 0028). Remaining: Dungeon Tales, new trust/trend games, Memories & Studio.
 - 0029: Ludo leaves the yard on a 1 or 6; Minefield (duel and co-op); achievements post a Steam-style card in chat plus a toast; chat scene has a border and Dua rests in her idle face. Run 0029. Next free migration: 0030. Remaining: Dungeon Tales, new trust/trend games, Memories & Studio.
+- 0030: Under the Cushion optional hint; chat GIFs/stickers via GIPHY (needs GIPHY_API_KEY in Vercel env); cabinet in the Arcade room says "Back to the game" and opens the right game. Run 0030. Next free migration: 0031.

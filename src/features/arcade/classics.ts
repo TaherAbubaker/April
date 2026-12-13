@@ -207,6 +207,7 @@ export interface UcState {
   found: number;
   spot?: number;
   note?: string;
+  hint?: string | null;
   last: { kind?: "start" | "hidden" | "guess" | "round" | "end"; heat?: Heat };
   ok?: boolean;
   xp?: Xp;

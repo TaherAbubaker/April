@@ -1,3 +1,5 @@
+export type MessageKind = "text" | "achievement" | "gif" | "sticker";
+
 export interface ChatMessage {
   id: string;
   clientId: string;
@@ -5,7 +7,7 @@ export interface ChatMessage {
   body: string;
   createdAt: string;
   /** "achievement" messages are posted by the server when something is earned; they show as a card. */
-  kind: "text" | "achievement";
+  kind: MessageKind;
   meta?: { key?: string; title?: string; hint?: string } | null;
   /** Only ever set on this device's own, not-yet-confirmed messages. */
   state?: "sending" | "failed";
@@ -17,7 +19,7 @@ export interface MessageRow {
   sender_id: string;
   body: string;
   created_at: string;
-  kind?: "text" | "achievement";
+  kind?: MessageKind;
   meta?: { key?: string; title?: string; hint?: string } | null;
 }
 

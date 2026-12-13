@@ -1,11 +1,13 @@
 "use client";
 
-import { Send, Trophy } from "lucide-react";
+import { Send, Smile, Trophy } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GifPicker } from "@/components/chat/gif-picker";
 import { LivingScene, type ScenePerson } from "@/components/chat/living-scene";
 import { cn } from "@/lib/cn";
 import { createClient } from "@/lib/supabase/client";
-import { chatErrorText, fromRow, MAX_MESSAGE_LENGTH, mergeMessages, type ChatMessage, type MessageRow } from "@/features/chat/types";
+import type { GifResult } from "@/features/chat/gifs";
+import { chatErrorText, fromRow, MAX_MESSAGE_LENGTH, mergeMessages, type ChatMessage, type MessageKind, type MessageRow } from "@/features/chat/types";
 
 interface Props {
   roomId: string;
@@ -112,14 +114,17 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
   }, [messages, typing]);
 
   const send = useCallback(
-    async (body: string, clientId: string) => {
+    async (body: string, clientId: string, kind: MessageKind = "text", title = "") => {
       setMessages((cur) =>
         mergeMessages(
           cur.filter((m) => m.clientId !== clientId),
           [],
-        ).concat([{ id: `pending-${clientId}`, clientId, senderId: me.id, body, createdAt: new Date().toISOString(), kind: "text", state: "sending" }]),
+        ).concat([{ id: `pending-${clientId}`, clientId, senderId: me.id, body, createdAt: new Date().toISOString(), kind, meta: title ? { title } : null, state: "sending" }]),
       );
-      const { error } = await supabase.rpc("chat_send", { p_body: body, p_client_id: clientId });
+      const { error } =
+        kind === "text"
+          ? await supabase.rpc("chat_send", { p_body: body, p_client_id: clientId })
+          : await supabase.rpc("chat_send_media", { p_kind: kind, p_url: body, p_title: title, p_client_id: clientId });
       if (error) {
         setNotice(chatErrorText(error.message));
         setMessages((cur) => cur.map((m) => (m.clientId === clientId ? { ...m, state: "failed" } : m)));
@@ -130,6 +135,13 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
     },
     [supabase, me.id, refresh],
   );
+
+  const [picking, setPicking] = useState(false);
+  function sendMedia(kind: "gif" | "sticker", g: GifResult) {
+    setPicking(false);
+    stickToBottom.current = true;
+    void send(g.url, crypto.randomUUID(), kind, g.title);
+  }
 
   function submit() {
     const body = draft.trim();
@@ -200,16 +212,22 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
               <button
                 type="button"
                 disabled={m.state !== "failed"}
-                onClick={() => void send(m.body, m.clientId)}
+                onClick={() => void send(m.body, m.clientId, m.kind, m.meta?.title ?? "")}
                 title={m.state === "failed" ? "Tap to retry" : undefined}
                 className={cn(
-                  "max-w-[82%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-left leading-snug",
-                  mine ? "rounded-br-md bg-rose text-white" : "rounded-bl-md bg-cream text-ink shadow-inset",
+                  "max-w-[82%] whitespace-pre-wrap break-words text-left leading-snug",
+                  m.kind === "sticker" ? "p-0" : m.kind === "gif" ? "rounded-2xl p-1" : "rounded-2xl px-3.5 py-2",
+                  m.kind === "sticker" ? "" : mine ? "rounded-br-md bg-rose text-white" : "rounded-bl-md bg-cream text-ink shadow-inset",
                   m.state === "sending" && "opacity-60",
                   m.state === "failed" && "ring-2 ring-danger",
                 )}
               >
-                {m.body}
+                {m.kind === "gif" || m.kind === "sticker" ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={m.body} alt={m.meta?.title || (m.kind === "gif" ? "GIF" : "Sticker")} loading="lazy" referrerPolicy="no-referrer" className="max-h-52 max-w-full rounded-lg" />
+                ) : (
+                  m.body
+                )}
               </button>
               {newGroup || m.state ? (
                 <span className="mt-0.5 px-1 text-xs text-ink-faint">
@@ -223,6 +241,7 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
         {seen ? <p className="text-right text-xs font-bold text-ink-faint">Seen</p> : null}
       </div>
 
+      {picking ? <GifPicker onPick={sendMedia} onClose={() => setPicking(false)} /> : null}
       <form
         className="flex items-end gap-2 border-t border-linen-deep bg-cream/60 p-3"
         onSubmit={(e) => {
@@ -248,6 +267,15 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
           placeholder={partner ? `Message ${partner.name}` : "Message"}
           className="max-h-32 min-h-[2.75rem] flex-1 resize-none rounded-lg border border-linen-deep bg-paper px-3.5 py-2.5 outline-none focus:border-blossom"
         />
+        <button
+          type="button"
+          onClick={() => setPicking((v) => !v)}
+          aria-label="GIFs and stickers"
+          aria-expanded={picking}
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-paper text-ink-soft shadow-soft hover:bg-petal"
+        >
+          <Smile size={20} aria-hidden="true" />
+        </button>
         <button
           type="submit"
           disabled={!draft.trim()}

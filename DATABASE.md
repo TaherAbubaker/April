@@ -120,3 +120,8 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - `messages.kind` (`text`|`achievement`) and `messages.meta` (`{key,title,hint}`). `trg_xp_chat` only pays for `text`.
 - `room_achievements(room_id,key,unlocked_at)`: members can read; written only by `ach_check`. `ach_check` mirrors the 14 rules in `features/progression/overview.ts`, posts one chat card per unlock, runs after a game finishes (`ach_match_done`) and after a lamp night (`ach_after_lamp`). A silent backfill ran for existing rooms.
 - Minefield `ms`: `ms_secrets(match_id, mines)` (RLS, no grants; mines never reach clients), `ms_create(room,a,b,mode)`, `ms_reveal`, `ms_flag`. Duel: 9x9, 10 mines, turn-based, hitting a mine loses; first click and its neighbours are safe. Co-op: 12 mines, 3 lives, either player clicks any time. Invite payload carries `mode`.
+
+## 0030 — Cushion hint, chat GIFs and stickers
+- `uc_hide(match, spot, note, hint default null)`: optional hint (max 80) stored in `state.hint`, shown to the seeker; cleared by `uc_next`.
+- `messages.kind` also allows `gif` and `sticker`. `chat_send_media(kind, url, title, client_id)` accepts only `https://media*.giphy.com` / `i.giphy.com` URLs. `trg_xp_chat` pays for everything except achievement cards.
+- `/api/gifs?type=gifs|stickers&q=` (signed-in only) proxies GIPHY with `GIPHY_API_KEY` (server env; 503 `not_configured` without it).
