@@ -45,6 +45,7 @@ describe("Ludo board", () => {
   });
   it("legal moves follow the rules", () => {
     assert.deepEqual(ludoLegal([-1, -1, -1, -1], 3), []);
+    assert.deepEqual(ludoLegal([-1, -1, -1, -1], 1), [0, 1, 2, 3]);
     assert.deepEqual(ludoLegal([-1, 5, 56, 57], 6), [0, 1]);
     assert.deepEqual(ludoLegal([55, 50, 57, -1], 2), [0, 1]);
   });

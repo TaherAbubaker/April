@@ -50,7 +50,7 @@ export function GameChat({ roomId, me, partner }: Props) {
     if (!open) return;
     let live = true;
     void Promise.all([
-      supabase.from("messages").select("id, client_id, sender_id, body, created_at").eq("room_id", roomId).order("created_at", { ascending: false }).limit(50),
+      supabase.from("messages").select("id, client_id, sender_id, body, created_at, kind, meta").eq("room_id", roomId).order("created_at", { ascending: false }).limit(50),
       supabase.from("room_members").select("chat_read_at").eq("user_id", partner.id).maybeSingle(),
     ]).then(([msgs, member]) => {
       if (!live) return;

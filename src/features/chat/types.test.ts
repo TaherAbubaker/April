@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mergeMessages, type ChatMessage } from "./types.ts";
 
 const m = (clientId: string, createdAt: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({
-  id: extra.id ?? clientId, clientId, senderId: "a", body: clientId, createdAt, ...extra,
+  id: extra.id ?? clientId, clientId, senderId: "a", body: clientId, createdAt, kind: "text", ...extra,
 });
 
 test("optimistic message is replaced by the confirmed one, not duplicated", () => {

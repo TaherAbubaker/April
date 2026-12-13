@@ -50,7 +50,7 @@ export function LudoBody({ match, me, partner, act, reduceMotion }: BodyProps<Ld
     last.kind === "nomove" ? `${who(last.by)} rolled a ${last.roll}. No move.` :
     last.kind === "rolled" ? `${who(last.by)} rolled a ${last.roll}.${last.by === me.id ? " Pick a token." : ""}` :
     last.kind === "moved" ? `${who(last.by)} moved ${last.roll}${last.captured ? ` and sent ${last.captured > 1 ? "tokens" : "a token"} home!` : last.to === LUDO_HOME ? " and got a token home!" : "."}${last.roll === 6 && !over ? " A six: roll again." : ""}` :
-    "Roll a six to bring a token out.";
+    "Roll a one or a six to bring a token out.";
 
   // Sounds for the happy and sad moments (the steps themselves are made by the walking tokens).
   const seenSeq = useRef(match.seq);

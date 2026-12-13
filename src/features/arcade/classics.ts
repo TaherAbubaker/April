@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -280,6 +280,21 @@ export interface PlState {
   xp?: Xp;
 }
 
+export interface MsState {
+  mode: "duel" | "coop";
+  w: number;
+  h: number;
+  mines: number;
+  /** One character per square: "." hidden, "0".."8" open, "*" a mine that went off, "x" a mine shown at the end. */
+  cells: string;
+  /** "F" where a flag stands. */
+  flags: string;
+  lives: number | null;
+  last: { kind?: string; by?: string; cell?: number; opened?: number };
+  ok?: boolean;
+  xp?: Xp;
+}
+
 export interface ClassicMatchRow<S> {
   id: string;
   game: ClassicGame;
@@ -314,7 +329,7 @@ const ERRORS: Record<string, string> = {
   bad_fleet: "That fleet doesn't fit. Check the ships.",
   already_ready: "You are already ready.",
   cell_taken: "You already shot there.",
-  bad_cell: "Pick a square.",
+  bad_cell: "That square can't be picked right now.",
   wrong_phase: "Not right now.",
   already_asked: "You already asked that.",
   bad_question: "Write a short yes/no question.",

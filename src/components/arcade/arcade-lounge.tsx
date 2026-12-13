@@ -49,6 +49,7 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
   const board = useScoreboard(initialScoreboard, activeMatchId);
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
+  const [mineMode, setMineMode] = useState<"duel" | "coop">("duel");
 
   const partnerName = partner?.displayName ?? "Your person";
   const myWins = board.wins[me.id] ?? 0;
@@ -58,9 +59,9 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
   const names: Record<string, string> = { [me.id]: me.displayName, ...(partner ? { [partner.id]: partner.displayName } : {}) };
 
   const deal = useCallback(
-    async (game: GameKey = "uno") => {
+    async (game: GameKey = "uno", extra: Record<string, string> = {}) => {
       setMessage(null);
-      const error = await send("game_invite", { game });
+      const error = await send("game_invite", { game, ...extra });
       if (error) setMessage(error);
     },
     [send],
@@ -462,6 +463,26 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Minefield"
+              blurb={mineMode === "duel" ? "Minesweeper for two. Take turns. Hit a mine and you lose." : "Minesweeper for two. Same board, three shared lives. Clear it together."}
+              bg="#151c24"
+              art={MS_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "ms" ? gamePath(activeMatchId, "ms") : null}
+              invited={Boolean(invite) && inviteGame === "ms"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "ms")}
+              onPlay={() => void deal("ms", { mode: mineMode })}
+              extra={
+                <div className="mt-2 inline-flex rounded-full bg-black/10 p-0.5 text-xs font-bold" role="group" aria-label="Minefield mode">
+                  {(["duel", "coop"] as const).map((m) => (
+                    <button key={m} type="button" aria-pressed={mineMode === m} onClick={() => setMineMode(m)} className={`rounded-full px-3 py-1 ${mineMode === m ? "bg-rose text-white" : "text-ink-soft"}`}>{m === "duel" ? "Duel" : "Co-op"}</button>
+                  ))}
+                </div>
+              }
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -487,7 +508,7 @@ function Score({ name, wins, lead }: { name: string; wins: number; lead: boolean
 type CardProps = { record: string | null; activeHref: string | null; invited: boolean; canPlay: boolean; onPlay(): void };
 
 /** A cabinet card: pixel poster on the left, name, blurb and a Play button on the right. */
-function GameCard({ title, blurb, bg, art, record, activeHref, invited, canPlay, onPlay }: CardProps & { title: string; blurb: string; bg: string; art: ReactNode }) {
+function GameCard({ title, blurb, bg, art, record, activeHref, invited, canPlay, onPlay, extra }: CardProps & { title: string; blurb: string; bg: string; art: ReactNode; extra?: ReactNode }) {
   return (
     <article className="flex h-full gap-4 rounded-xl border border-linen bg-paper/80 p-3.5 shadow-soft">
       <div className="grid w-28 shrink-0 place-items-center overflow-hidden rounded-lg sm:w-32" style={{ background: bg }} aria-hidden="true">
@@ -500,6 +521,7 @@ function GameCard({ title, blurb, bg, art, record, activeHref, invited, canPlay,
         <h3 className="font-display text-xl font-semibold">{title}</h3>
         <p className="text-sm text-ink-soft">{blurb}</p>
         {record ? <p className="mt-1.5 font-pixel text-sm text-rose-deep">{record}</p> : null}
+        {extra}
         <div className="mt-auto pt-3">
           {activeHref ? (
             <Link href={activeHref} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-rose px-4 py-2 text-sm font-bold text-white hover:bg-rose-deep">
@@ -691,6 +713,17 @@ const SN_ART = (
         return <rect key={`${r}-${c}`} x={6 + c * 6} y={5 + r * 6} width="5" height="5" fill={on === 0 ? "#f0a3b5" : on === 2 ? "#f2c36b" : on === 4 ? "#bfe4ff" : "#2f5a3f"} />;
       }),
     )}
+  </>
+);
+
+const MS_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#151c24" />
+    {[0, 1, 2, 3].map((r) => [0, 1, 2, 3, 4].map((c) => <rect key={`${r}-${c}`} x={5 + c * 8} y={4 + r * 8} width="7" height="7" fill={(r + c) % 3 === 0 ? "#efe6d6" : "#7a8aa2"} />))}
+    <rect x="21" y="12" width="3" height="3" fill="#d8362f" />
+    <rect x="29" y="20" width="3" height="3" fill="#2f5fd0" />
+    <circle cx="14.5" cy="27.5" r="2.6" fill="#161616" />
+    <rect x="38" y="28" width="2" height="5" fill="#e0627a" />
   </>
 );
 

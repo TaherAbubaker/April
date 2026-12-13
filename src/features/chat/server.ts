@@ -15,7 +15,7 @@ export async function getChatSnapshot(roomId: string, partnerId: string | null):
   const [msgs, members] = await Promise.all([
     supabase
       .from("messages")
-      .select("id, client_id, sender_id, body, created_at")
+      .select("id, client_id, sender_id, body, created_at, kind, meta")
       .eq("room_id", roomId)
       .order("created_at", { ascending: false })
       .limit(INITIAL_MESSAGES),

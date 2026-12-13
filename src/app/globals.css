@@ -131,3 +131,25 @@ html[data-motion="reduced"] *::after {
   25% { transform: translateX(-4px); }
   75% { transform: translateX(4px); }
 }
+
+@keyframes ms-pop {
+  from { transform: scale(0.55); opacity: 0.1; }
+  60% { transform: scale(1.08); opacity: 1; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes ms-boom {
+  0% { transform: scale(0.6); }
+  40% { transform: scale(1.5); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-pop, .ms-boom { animation: none !important; }
+}
+
+@keyframes toast-in {
+  from { transform: translateY(24px) scale(0.92); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="toast-in"] { animation: none !important; }
+}

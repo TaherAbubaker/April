@@ -4,6 +4,9 @@ export interface ChatMessage {
   senderId: string;
   body: string;
   createdAt: string;
+  /** "achievement" messages are posted by the server when something is earned; they show as a card. */
+  kind: "text" | "achievement";
+  meta?: { key?: string; title?: string; hint?: string } | null;
   /** Only ever set on this device's own, not-yet-confirmed messages. */
   state?: "sending" | "failed";
 }
@@ -14,12 +17,14 @@ export interface MessageRow {
   sender_id: string;
   body: string;
   created_at: string;
+  kind?: "text" | "achievement";
+  meta?: { key?: string; title?: string; hint?: string } | null;
 }
 
 export const MAX_MESSAGE_LENGTH = 2000;
 
 export function fromRow(row: MessageRow): ChatMessage {
-  return { id: row.id, clientId: row.client_id, senderId: row.sender_id, body: row.body, createdAt: row.created_at };
+  return { id: row.id, clientId: row.client_id, senderId: row.sender_id, body: row.body, createdAt: row.created_at, kind: row.kind ?? "text", meta: row.meta ?? null };
 }
 
 /** Merges server messages into a list: dedupes by client id (so an optimistic message becomes the real one) and sorts by time. */

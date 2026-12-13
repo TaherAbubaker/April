@@ -209,8 +209,9 @@ export function LivingScene({ me, partner, meTyping, partnerTyping, lastMessage,
       if (typing) return Math.floor(now / 230) % 2 === 0 ? "talk" : "happy";
       if (l.lastMessage && l.lastMessage.senderId === id && now - l.lastMessage.at < TALK_AFTER_MESSAGE_MS) return Math.floor(now / 230) % 2 === 0 ? "talk" : "happy";
       if (hour < 6 || hour >= 23) return "sleep";
-      // content, with a slow blink
+      // Taher is content with a slow blink; Dua rests in her idle face and only blinks into a smile
       const cycle = (now / 1000 + seed * 2) % 6;
+      if (seed === 1) return cycle > 5.8 ? "happy" : "open";
       return cycle > 5.8 ? "open" : "happy";
     };
 
@@ -289,7 +290,7 @@ export function LivingScene({ me, partner, meTyping, partnerTyping, lastMessage,
   return (
     <div
       ref={wrapRef}
-      className="flex w-full justify-center overflow-hidden rounded-xl border border-linen-deep shadow-soft"
+      className="flex w-full justify-center overflow-hidden rounded-xl border-[3px] border-[#3b2c30] shadow-soft ring-1 ring-black/10"
       role="img"
       aria-label={partner ? `${me.name} and ${partner.name} cuddled up under a blanket on the sofa` : `${me.name} on the sofa under a blanket`}
     >

@@ -78,7 +78,7 @@ export function ludoPoint(side: number, prog: number, slot: number): Pt {
 export function ludoLegal(tokens: number[], roll: number): number[] {
   const out: number[] = [];
   tokens.forEach((t, i) => {
-    if ((t === -1 && roll === 6) || (t >= 0 && t < LUDO_HOME && t + roll <= LUDO_HOME)) out.push(i);
+    if ((t === -1 && (roll === 6 || roll === 1)) || (t >= 0 && t < LUDO_HOME && t + roll <= LUDO_HOME)) out.push(i);
   });
   return out;
 }

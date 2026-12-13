@@ -1,6 +1,6 @@
 "use client";
 
-import { Send } from "lucide-react";
+import { Send, Trophy } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LivingScene, type ScenePerson } from "@/components/chat/living-scene";
 import { cn } from "@/lib/cn";
@@ -49,7 +49,7 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
   /** Pull anything newer than what we have (used by polling and after reconnects). */
   const refresh = useCallback(async () => {
     const [msgs, members] = await Promise.all([
-      supabase.from("messages").select("id, client_id, sender_id, body, created_at").eq("room_id", roomId).order("created_at", { ascending: false }).limit(50),
+      supabase.from("messages").select("id, client_id, sender_id, body, created_at, kind, meta").eq("room_id", roomId).order("created_at", { ascending: false }).limit(50),
       partner ? supabase.from("room_members").select("chat_read_at").eq("user_id", partner.id).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     if (msgs.data) setMessages((cur) => mergeMessages(cur, (msgs.data as MessageRow[]).map(fromRow)));
@@ -117,7 +117,7 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
         mergeMessages(
           cur.filter((m) => m.clientId !== clientId),
           [],
-        ).concat([{ id: `pending-${clientId}`, clientId, senderId: me.id, body, createdAt: new Date().toISOString(), state: "sending" }]),
+        ).concat([{ id: `pending-${clientId}`, clientId, senderId: me.id, body, createdAt: new Date().toISOString(), kind: "text", state: "sending" }]),
       );
       const { error } = await supabase.rpc("chat_send", { p_body: body, p_client_id: clientId });
       if (error) {
@@ -180,6 +180,21 @@ export function ChatView({ roomId, me, partner, initialMessages, initialPartnerR
           const mine = m.senderId === me.id;
           const prev = messages[i - 1];
           const newGroup = !prev || prev.senderId !== m.senderId || Date.parse(m.createdAt) - Date.parse(prev.createdAt) > 5 * 60_000;
+          if (m.kind === "achievement") {
+            return (
+              <div key={m.clientId} className="my-3 flex justify-center">
+                <div className="flex w-full max-w-xs items-center gap-3 rounded-xl border-2 border-[#3b2c30] bg-gradient-to-br from-[#fff1c4] to-[#f2c36b] px-3 py-2.5 text-[#3b2c30] shadow-soft">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#3b2c30] text-[#f6d24a]"><Trophy size={24} aria-hidden="true" /></span>
+                  <span className="min-w-0">
+                    <span className="block text-[0.7rem] font-bold uppercase tracking-wider opacity-70">Achievement unlocked</span>
+                    <span className="block truncate font-display text-base font-bold leading-tight">{m.meta?.title ?? m.body}</span>
+                    {m.meta?.hint ? <span className="block text-xs leading-snug opacity-80">{m.meta.hint}</span> : null}
+                    <span className="mt-0.5 block text-[0.7rem] opacity-60">{timeLabel(m.createdAt)}</span>
+                  </span>
+                </div>
+              </div>
+            );
+          }
           return (
             <div key={m.clientId} className={cn("flex flex-col", mine ? "items-end" : "items-start", newGroup && i > 0 && "mt-3")}>
               <button

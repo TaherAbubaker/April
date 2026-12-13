@@ -78,16 +78,23 @@ describe("Snakes and Ladders, Ludo, Bingo (0025)", () => {
       await rejects(h.rpc(p, "ld_move", id, 0), /wrong_phase/);
       await rejects(h.rpc(q, "ld_roll", id), /not_your_turn/);
     });
-    it("a roll with no legal move passes the turn; a six brings a token out and keeps the turn", async () => {
-      let sawPass = false, sawSix = false;
-      for (let i = 0; i < 200 && !(sawPass && sawSix); i++) {
+    it("a roll with no legal move passes the turn; a one or a six brings a token out (a six keeps the turn)", async () => {
+      let sawPass = false, sawSix = false, sawOne = false;
+      for (let i = 0; i < 300 && !(sawPass && sawSix && sawOne); i++) {
         await setTokens(id, p, q, [-1, -1, -1, -1], [-1, -1, -1, -1], p);
         await h.rpc(p, "ld_roll", id);
         let m = await match(id);
-        if (m.state.last.kind === "nomove") { sawPass = true; assert.equal(m.turn, q); assert.notEqual(m.state.last.roll, 6); }
-        else { assert.equal(m.state.roll, 6); await h.rpc(p, "ld_move", id, 2); m = await match(id); assert.deepEqual(m.state.tokens[p], [-1, -1, 0, -1]); assert.equal(m.turn, p); sawSix = true; }
+        if (m.state.last.kind === "nomove") { sawPass = true; assert.equal(m.turn, q); assert.ok(![1, 6].includes(m.state.last.roll)); }
+        else {
+          const roll = m.state.roll;
+          assert.ok(roll === 6 || roll === 1);
+          await h.rpc(p, "ld_move", id, 2); m = await match(id);
+          assert.deepEqual(m.state.tokens[p], [-1, -1, 0, -1]);
+          assert.equal(m.turn, roll === 6 ? p : q);
+          if (roll === 6) sawSix = true; else sawOne = true;
+        }
       }
-      assert.ok(sawPass && sawSix);
+      assert.ok(sawPass && sawSix && sawOne);
     });
     it("captures on a normal square, but not on a safe one", async () => {
       // p's token at progress 3 (cell 3); rolling 4 lands on cell 7. q's token (side 1) at progress 33 sits on cell (26+33)%52 = 7.
@@ -107,7 +114,7 @@ describe("Snakes and Ladders, Ludo, Bingo (0025)", () => {
     it("rejects illegal tokens and overshooting the home", async () => {
       await setTokens(id, p, q, [55, -1, 20, 57], [-1, -1, -1, -1], p, "move", 3);
       await rejects(h.rpc(p, "ld_move", id, 0), /no_fit/);   // 55 + 3 = 58 > 57
-      await rejects(h.rpc(p, "ld_move", id, 1), /no_fit/);   // in the yard without a six
+      await rejects(h.rpc(p, "ld_move", id, 1), /no_fit/);   // in the yard without a one or a six
       await rejects(h.rpc(p, "ld_move", id, 3), /no_fit/);   // already home
       await h.rpc(p, "ld_move", id, 2);
       assert.equal((await match(id)).state.tokens[p][2], 23);

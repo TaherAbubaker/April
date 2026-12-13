@@ -8,6 +8,7 @@ import {
   SidebarLinks,
 } from "@/components/navigation/nav-links";
 import { MotionPreference } from "@/components/navigation/motion-preference";
+import { AchievementToast } from "@/components/layout/achievement-toast";
 import { ArcadeProvider } from "@/components/arcade/arcade-provider";
 import { GameChat } from "@/components/arcade/game-chat";
 import {
@@ -93,6 +94,7 @@ export function AppShell({
             partnerId={partner?.id ?? null}
           >
             <MainFrame>{children}</MainFrame>
+            <AchievementToast roomId={viewer.roomId} />
             {partner ? <GameChat roomId={viewer.roomId} me={{ id: viewer.id, name: viewer.displayName }} partner={{ id: partner.id, name: partner.displayName }} /> : null}
           </MusicProvider>
         </ArcadeProvider>

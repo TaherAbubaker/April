@@ -52,6 +52,7 @@ export const GAME_NAMES: Record<string, string> = {
   rn: "Runner",
   du: "Duet",
   pl: "Pool",
+  ms: "Minefield",
 };
 export const gameName = (g: string) => GAME_NAMES[g] ?? g;
 
