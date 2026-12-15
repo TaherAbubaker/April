@@ -2,11 +2,12 @@
 
 import { MessageCircle, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { isGamePath } from "@/components/arcade/arcade-provider";
 import { ChatView } from "@/components/chat/chat-view";
 import { fromRow, type ChatMessage, type MessageRow } from "@/features/chat/types";
 import { createClient } from "@/lib/supabase/client";
+import { getQuiet, subscribeQuiet } from "@/features/arcade/quiet";
 
 interface Props {
   roomId: string;
@@ -17,6 +18,7 @@ interface Props {
 /** The same chat as the Chat page, as a button and a sheet you can open in the middle of a game. */
 export function GameChat({ roomId, me, partner }: Props) {
   const pathname = usePathname();
+  const quiet = useSyncExternalStore(subscribeQuiet, getQuiet, () => false);
   const inGame = isGamePath(pathname);
   const supabase = useMemo(() => createClient(), []);
   const [open, setOpen] = useState(false);
@@ -68,7 +70,7 @@ export function GameChat({ roomId, me, partner }: Props) {
     setOpen((o) => !o);
   };
 
-  if (!inGame) return null;
+  if (!inGame || quiet) return null;
   return (
     <>
       <button type="button" onClick={toggle} aria-label={unread ? `Chat with ${partner.name} (new message)` : `Chat with ${partner.name}`} aria-expanded={open} className="fixed right-14 top-2 z-50 grid size-10 place-items-center rounded-full bg-white/10 text-cream backdrop-blur hover:bg-white/20">

@@ -484,6 +484,19 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Harbor Lights"
+              blurb="Fog. One of you sees the boats, the other runs the harbour. Talk only in lamp flashes. Invent a language."
+              bg="#0e1830"
+              art={HL_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "hl" ? gamePath(activeMatchId, "hl") : null}
+              invited={Boolean(invite) && inviteGame === "hl"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "hl")}
+              onPlay={() => void deal("hl")}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -714,6 +727,19 @@ const SN_ART = (
         return <rect key={`${r}-${c}`} x={6 + c * 6} y={5 + r * 6} width="5" height="5" fill={on === 0 ? "#f0a3b5" : on === 2 ? "#f2c36b" : on === 4 ? "#bfe4ff" : "#2f5a3f"} />;
       }),
     )}
+  </>
+);
+
+const HL_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#0e1830" />
+    <rect x="0" y="26" width="48" height="14" fill="#1d4468" />
+    <rect x="36" y="8" width="5" height="20" fill="#efe6d6" />
+    <rect x="35" y="5" width="7" height="4" fill="#f6d24a" />
+    <polygon points="35,7 8,3 8,12" fill="#f6d24a" opacity="0.35" />
+    <rect x="10" y="22" width="12" height="4" fill="#c46a3a" />
+    <rect x="14" y="16" width="2" height="6" fill="#efe6d6" />
+    <rect x="16" y="17" width="5" height="4" fill="#efe6d6" />
   </>
 );
 

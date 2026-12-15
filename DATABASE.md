@@ -125,3 +125,10 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - `uc_hide(match, spot, note, hint default null)`: optional hint (max 80) stored in `state.hint`, shown to the seeker; cleared by `uc_next`.
 - `messages.kind` also allows `gif` and `sticker`. `chat_send_media(kind, url, title, client_id)` accepts only `https://media*.giphy.com` / `i.giphy.com` URLs. `trg_xp_chat` pays for everything except achievement cards.
 - `/api/gifs?type=gifs|stickers&q=` (signed-in only) proxies GIPHY with `GIPHY_API_KEY` (server env; 503 `not_configured` without it).
+
+## 0031 — Harbor Lights
+- `game_matches.game` accepts `hl`. One match = one night of 8 ships; night number = finished-ok HL matches in the room + 1. Roles Watcher/Pilot swap each night.
+- `hl_secrets(match_id, plan)`: the hidden ship plan. RLS on, no grants (only security-definer functions read it).
+- `hl_codes(room_id, signal, meaning, hits, misses, name, first_at, last_at)`: the couple's Codebook. Meaning is `k0..k5`, `k2:oil`, `k2:water` or `ghost`. Members can select; writes only via functions. Agreed = hits >= 2 and hits > misses.
+- Functions: `hl_create`, `hl_ready`, `hl_view` (Watcher only sees the ship), `hl_signal` (1-3 flashes of a/r/t/w, sets `lamp_until` so the Pilot waits for the lamp), `hl_again` (max 2 per ship, costs 2 s), `hl_act`, `hl_tick` (lazy timeout/advance, called by either client), `hl_name_code`. `game_accept_invite` routes `hl` to `hl_create`.
+- Night clears at 6 of 8 correct; failed night repeats. Tests: `supabase/tests/harbor-lights.test.mjs`.

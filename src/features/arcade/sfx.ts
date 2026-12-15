@@ -97,6 +97,12 @@ export const sfx = {
     }),
   miss: () => play((c, t) => [392, 330, 262].forEach((f, i) => tone(c, t + i * 0.14, f, 0.2, "triangle", 0.12))),
   sparkle: () => play((c, t) => [1568, 1976, 2349, 2637, 3136].forEach((f, i) => tone(c, t + i * 0.05, f, 0.12, "sine", 0.07))),
+  /** One flash of a signal lamp: a soft bell at the lamp's own pitch. */
+  lamp: (freq: number) => play((c, t) => { tone(c, t, freq, 0.6, "sine", 0.1); tone(c, t, freq * 2, 0.3, "sine", 0.03); }),
+  /** A ship's horn when it docks safely. */
+  horn: () => play((c, t) => { tone(c, t, 196, 0.5, "sawtooth", 0.05); tone(c, t, 247, 0.5, "sawtooth", 0.04); }),
+  /** The fog bell when a ship is lost. */
+  fog: () => play((c, t) => { tone(c, t, 330, 0.7, "sine", 0.08); tone(c, t + 0.35, 330, 0.7, "sine", 0.05); }),
   reveal: () => play((c, t) => tone(c, t, 220, 0.35, "sawtooth", 0.06, 880)),
   coin: () => play((c, t) => [988, 1319].forEach((f, i) => tone(c, t + i * 0.06, f, 0.12, "square", 0.06))),
   hit: () => play((c, t) => { tone(c, t, 160, 0.25, "sawtooth", 0.18, 50); click(c, t, 500, 0.4); }),

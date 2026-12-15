@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -296,6 +296,67 @@ export interface MsState {
   xp?: Xp;
 }
 
+export interface HlReveal {
+  ship: number;
+  kind: number;
+  trouble: number;
+  ghost: boolean;
+  ok: boolean;
+  timeout: boolean;
+  signal: string | null;
+  chosen: { kind: number; buoy: boolean; bell: boolean };
+}
+export interface HlState {
+  night: number;
+  watcher: string;
+  pilot: string;
+  phase: "huddle" | "sea" | "done";
+  ready: Record<string, boolean>;
+  /** The ship now at sea (-1 before the first). */
+  ship: number;
+  ships: number;
+  /** How many kinds of boat are in play tonight (the first N of the six). */
+  kinds: number;
+  trouble: boolean;
+  ghosts: boolean;
+  /** Lamp colours: "art" (amber, rose, teal) or "artw" (plus white). */
+  palette: "art" | "artw";
+  secs: number;
+  /** The order the docks are laid out on the Pilot's board (kind numbers). */
+  dock_order: number[];
+  ship_at: number;
+  deadline: number;
+  signal: { seq: string; at: number; n: number } | null;
+  lamp_until: number;
+  again: number;
+  again_used?: number;
+  reveal: HlReveal | null;
+  reveal_until: number;
+  correct: number;
+  len_sum: number;
+  log: { i: number; signal: string | null; meaning: string; ok: boolean }[];
+  last: { kind?: string };
+  brevity?: boolean;
+  ok?: boolean;
+  xp?: Xp;
+}
+/** What the Watcher's telescope shows. The Pilot gets only the role. */
+export interface HlView {
+  role: "watcher" | "pilot";
+  ship?: number;
+  kind?: number;
+  trouble?: number;
+  ghost?: boolean;
+}
+export interface HlCode {
+  signal: string;
+  meaning: string;
+  hits: number;
+  misses: number;
+  name: string | null;
+  first_at: string;
+}
+
 export interface ClassicMatchRow<S> {
   id: string;
   game: ClassicGame;
@@ -331,6 +392,12 @@ const ERRORS: Record<string, string> = {
   already_ready: "You are already ready.",
   cell_taken: "You already shot there.",
   bad_cell: "That square can't be picked right now.",
+  not_watcher: "Only the Watcher works the lamp.",
+  not_pilot: "Only the Pilot sends the ships in.",
+  no_ship: "There's no ship to deal with right now.",
+  not_yet: "Not yet. Hold on a moment.",
+  lamp_busy: "Wait for the lamp to finish flashing.",
+  bad_signal: "That can't be done now.",
   wrong_phase: "Not right now.",
   already_asked: "You already asked that.",
   bad_question: "Write a short yes/no question.",
@@ -339,7 +406,6 @@ const ERRORS: Record<string, string> = {
   bad_pixels: "Something went wrong with the drawing. Try again.",
   bad_name: "Give it a name first.",
   wall: "A wall.",
-  not_yet: "Not yet! You don't have a full line.",
   not_called: "That number has not been called yet.",
   not_on_card: "That number is not on your card.",
   too_far: "Summer plants grow next to your own.",
