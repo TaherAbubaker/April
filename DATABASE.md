@@ -132,3 +132,9 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - `hl_codes(room_id, signal, meaning, hits, misses, name, first_at, last_at)`: the couple's Codebook. Meaning is `k0..k5`, `k2:oil`, `k2:water` or `ghost`. Members can select; writes only via functions. Agreed = hits >= 2 and hits > misses.
 - Functions: `hl_create`, `hl_ready`, `hl_view` (Watcher only sees the ship), `hl_signal` (1-3 flashes of a/r/t/w, sets `lamp_until` so the Pilot waits for the lamp), `hl_again` (max 2 per ship, costs 2 s), `hl_act`, `hl_tick` (lazy timeout/advance, called by either client), `hl_name_code`. `game_accept_invite` routes `hl` to `hl_create`.
 - Night clears at 6 of 8 correct; failed night repeats. Tests: `supabase/tests/harbor-lights.test.mjs`.
+
+## 0032 — The Other Side of the Story
+- `game_matches.game` accepts `os`. `os_stories(id, data jsonb)` holds the story content (RLS on, no grants). `os_secrets(match_id, truth, picks)` holds the roll: culprit `k`, the decoy sharing the first clue `x`, the decoy sharing the second `y`, the innocent `z`, the same four for motives (`mk, mx, my, mz`), and `aw` (the player who saw the first clue). No client access.
+- Functions: `os_create` (picks the story the room has seen least), `os_view` (returns only the caller's slice: where they were, who had the clue, an unreliable hunch aimed at an innocent, two half-heard motives), `os_accuse` (lock; both locks must match, else both unlock and the picks are shown; judged on agreement; 3 tries; `coop_finish` for XP), `os_unlock`. `game_accept_invite` routes `os` to `os_create`.
+- Add a story: insert a row in `os_stories` (see 0032 for the fields). The app only needs a scene picture for new ids.
+- Tests: `supabase/tests/other-side.test.mjs`.

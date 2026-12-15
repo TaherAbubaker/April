@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -348,6 +348,35 @@ export interface HlView {
   trouble?: number;
   ghost?: boolean;
 }
+/** The Other Side of the Story: the public scene. Your own slice comes from os_view. */
+export interface OsSuspect {
+  name: string;
+  look: string;
+  blurb: string;
+}
+export interface OsState {
+  story: number;
+  title: string;
+  intro: string;
+  suspects: OsSuspect[];
+  motives: { name: string; text: string }[];
+  evidence: string[];
+  attempt: number;
+  max: number;
+  locked: Record<string, boolean>;
+  history: { c: number; m: number; cok: boolean; mok: boolean }[];
+  last: { kind: string; picks?: Record<string, { c: number; m: number }>; by?: string };
+  phase?: "done";
+  reveal?: { culprit: number; motive: number; text: string; first: number; second: number };
+  ok?: boolean;
+  xp?: Xp;
+}
+export interface OsView {
+  where: string;
+  saw: string[];
+  think: string;
+  heard: { idx: number; line: string }[];
+}
 export interface HlCode {
   signal: string;
   meaning: string;
@@ -379,7 +408,7 @@ const ERRORS: Record<string, string> = {
   bad_column: "Pick a column.",
   edge_taken: "That line is already drawn.",
   bad_edge: "Pick a line.",
-  bad_pick: "Pick rock, paper or scissors.",
+  bad_pick: "That pick does not work. Choose again.",
   not_in_hand: "That tile isn't in your hand.",
   no_fit: "That tile doesn't fit there.",
   must_play: "You can play a tile, so no drawing.",

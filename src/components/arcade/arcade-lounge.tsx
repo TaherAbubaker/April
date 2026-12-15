@@ -497,6 +497,19 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="The Other Side of the Story"
+              blurb="A little mystery. You each saw a different half. Compare notes, name who did it and why."
+              bg="#1c1630"
+              art={OS_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "os" ? gamePath(activeMatchId, "os") : null}
+              invited={Boolean(invite) && inviteGame === "os"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "os")}
+              onPlay={() => void deal("os")}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -740,6 +753,18 @@ const HL_ART = (
     <rect x="10" y="22" width="12" height="4" fill="#c46a3a" />
     <rect x="14" y="16" width="2" height="6" fill="#efe6d6" />
     <rect x="16" y="17" width="5" height="4" fill="#efe6d6" />
+  </>
+);
+
+const OS_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#1c1630" />
+    <circle cx="19" cy="18" r="9" fill="none" stroke="#f6d24a" strokeWidth="2.5" />
+    <rect x="25" y="24" width="3" height="10" fill="#f6d24a" transform="rotate(-40 26 28)" />
+    <rect x="30" y="8" width="10" height="3" fill="#e0627a" />
+    <rect x="30" y="14" width="8" height="2" fill="#efe6d6" />
+    <rect x="9" y="28" width="12" height="3" fill="#6a4a8a" />
+    <rect x="16" y="14" width="3" height="3" fill="#efe6d6" />
   </>
 );
 
