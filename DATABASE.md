@@ -138,3 +138,10 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - Functions: `os_create` (picks the story the room has seen least), `os_view` (returns only the caller's slice: where they were, who had the clue, an unreliable hunch aimed at an innocent, two half-heard motives), `os_accuse` (lock; both locks must match, else both unlock and the picks are shown; judged on agreement; 3 tries; `coop_finish` for XP), `os_unlock`. `game_accept_invite` routes `os` to `os_create`.
 - Add a story: insert a row in `os_stories` (see 0032 for the fields). The app only needs a scene picture for new ids.
 - Tests: `supabase/tests/other-side.test.mjs`.
+
+## 0033 — Memories, phase A: the Scrapbook
+- `memories` (kind game|note, `source_id` = the finished match, server-built frozen `snapshot`, `stamp`, `pinned`, soft `deleted_at`), `memory_captions` (one per author, 280 chars, optional mood: your own caption only), `memory_suggestions` (the "Maybe keep" tray). All RLS read-only for room members; every write is a security-definer function.
+- Functions: `memory_keep(match, caption?, mood?)` (finished matches only; keeping twice returns the same memory and brings a removed one back), `memory_note(title, caption?, mood?, day?)`, `memory_caption`, `memory_pin` (either of you), `memory_delete` / `memory_restore` (30-day recovery), `memories_purge()` (runs when the Scrapbook opens; deletes things removed over 30 days ago and old suggestions), `memory_suggestion_dismiss`.
+- Stamps picked by the server: `first` (first kept memory of that game), `teamwork` / `never_give_up` (co-op won / not), `phew` (draw), `gg`, `hello` (notes).
+- Tray: trigger on `game_matches` finishing. Reasons: first time playing that game, co-op win, draw, third win in a row. Budget: 4 a day per room, 10-minute pause (the first time of a game is exempt), tray holds 10, 7-day expiry. The trigger swallows its own errors so it can never stop a game from finishing.
+- Later phases add photos (Storage bucket), timeline, trophies, museum area, capsules, Studio.

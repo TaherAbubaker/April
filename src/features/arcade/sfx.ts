@@ -87,6 +87,13 @@ export const sfx = {
   slide: () => play((c, t) => tone(c, t, 700, 0.6, "sawtooth", 0.1, 90)),
   lock: () => play((c, t) => tone(c, t, 660, 0.08, "triangle", 0.15)),
   clash: () => play((c, t) => [0, 1].forEach((i) => tone(c, t + i * 0.12, 300, 0.1, "square", 0.08))),
+  /** A tiny camera: two clicks and a happy chirp. */
+  shutter: () =>
+    play((c, t) => {
+      click(c, t, 2200, 0.35);
+      click(c, t + 0.06, 1500, 0.25);
+      [1568, 2093].forEach((f, i) => tone(c, t + 0.15 + i * 0.07, f, 0.1, "sine", 0.06));
+    }),
   pop: () => play((c, t) => tone(c, t, 880, 0.1, "sine", 0.18, 220)),
   tick: () => play((c, t) => tone(c, t, 1000, 0.04, "square", 0.04)),
   cheer: () => play((c, t) => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(c, t + i * 0.08, f, 0.22, "square", 0.09))),

@@ -153,3 +153,19 @@ html[data-motion="reduced"] *::after {
 @media (prefers-reduced-motion: reduce) {
   [class*="toast-in"] { animation: none !important; }
 }
+
+/* Memories: Lucky's sleepy z, and a Polaroid fading in as it develops. */
+@keyframes zzz {
+  0% { transform: translate(0, 4px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(6px, -10px); opacity: 0; }
+}
+.april-zzz { animation: zzz 3s ease-in-out infinite; }
+@keyframes develop {
+  from { opacity: 0.15; filter: grayscale(1) brightness(1.6); }
+  to { opacity: 1; filter: none; }
+}
+.april-develop { animation: develop 1s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .april-zzz, .april-develop { animation: none !important; }
+}

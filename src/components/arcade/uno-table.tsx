@@ -1,5 +1,6 @@
 "use client";
 
+import { KeepMemoryButton } from "@/components/memories/keep-button";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Flag, Music, Pause } from "lucide-react";
 import Link from "next/link";
@@ -418,6 +419,7 @@ export function UnoTable({ me, partner, initialMatch, initialHand, initialScoreb
               {me.displayName} {myWins} – {theirWins} {partner.displayName}
             </p>
             <div className="mt-5 flex flex-col gap-2">
+              {match.status === "finished" ? <KeepMemoryButton matchId={match.id} /> : null}
               <button type="button" disabled={rematchSent} onClick={() => void rematch()} className="rounded-full bg-rose px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-deep disabled:opacity-60">
                 {rematchSent ? `Waiting for ${partner.displayName}…` : "Play again"}
               </button>

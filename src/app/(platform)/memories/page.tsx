@@ -1,18 +1,28 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/ui/coming-soon";
+import { Suspense } from "react";
+import { ScrapbookView } from "@/components/memories/scrapbook";
 import { PageHeader } from "@/components/ui/page-header";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { getAppContext } from "@/features/identity/server";
+import { getScrapbook } from "@/features/memories/server";
 
 export const metadata: Metadata = { title: "Memories" };
 
-export default function MemoriesPage() {
+async function MemoriesContent() {
+  const { viewer, partner } = await getAppContext();
+  const data = await getScrapbook();
   return (
     <>
       <PageHeader title="Memories" subtitle="Keep the moments that matter." />
-      <ComingSoon
-        milestone={8}
-        summary="Your scrapbook, timeline and time capsules. The bookshelf, photo wall and calendar in your room will open this."
-        planned={["Shared scrapbook", "Timeline", "Time capsules", "Monthly recaps"]}
-      />
+      <ScrapbookView data={data} meId={viewer.id} partnerName={partner?.displayName ?? "Your partner"} />
     </>
+  );
+}
+
+export default function MemoriesPage() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <MemoriesContent />
+    </Suspense>
   );
 }

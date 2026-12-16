@@ -1,5 +1,6 @@
 "use client";
 
+import { KeepMemoryButton } from "@/components/memories/keep-button";
 import { motion } from "framer-motion";
 import { ArrowLeft, Flag } from "lucide-react";
 import Link from "next/link";
@@ -188,6 +189,7 @@ export function XoTable({ me, partner, initialMatch, initialScoreboard, reduceMo
           <div className="flex flex-col items-center gap-3 text-center">
             {myXp && !abandoned ? <p className="text-sm font-bold text-sun">{myXp.got > 0 ? `+${myXp.got} XP for your Home (${myXp.night}/${myXp.cap} tonight)` : "You are full of XP for tonight. Back tomorrow!"}</p> : null}
             {abandoned ? null : !draw ? <p className="text-sm text-cream/75">+1 point for {iWon ? "you" : partner.displayName}</p> : <p className="text-sm text-cream/75">No point for a draw.</p>}
+            {match.status === "finished" ? <KeepMemoryButton matchId={match.id} /> : null}
             <div className="flex gap-2">
               <button type="button" disabled={rematchSent} onClick={() => void rematch()} className="rounded-full bg-rose px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-deep disabled:opacity-60">
                 {rematchSent ? `Waiting for ${partner.displayName}…` : "Play again"}
