@@ -21,6 +21,7 @@ export function MemoryCard({ memory, meId, partnerName, index = 0, dimmed = fals
   const headline = memoryHeadline(memory, meId);
   const caption = memory.captions.find((c) => c.author === meId) ?? memory.captions[0];
   const MoodIcon = caption?.mood ? MOOD_ICONS[caption.mood] : null;
+  const cover = memory.photos[0]?.thumbUrl ?? null;
   const tilt = ((index % 3) - 1) * 0.9;
   return (
     <Link
@@ -29,14 +30,26 @@ export function MemoryCard({ memory, meId, partnerName, index = 0, dimmed = fals
       style={{ transform: `rotate(${tilt}deg)` }}
     >
       <span aria-hidden="true" className={cn("absolute -top-2 left-1/2 h-4 w-16 -translate-x-1/2 -rotate-2 rounded-sm", TAPES[index % TAPES.length])} />
-      <div className="relative flex h-20 items-end overflow-hidden rounded-md p-2" style={{ background: tint(memory.snapshot.game ?? memory.title ?? memory.kind) }}>
-        <p className="font-pixel text-lg leading-none text-ink">{memoryTitle(memory)}</p>
-        <span className="absolute right-1.5 top-1.5 rotate-6 rounded-sm border-2 border-rose px-1.5 py-0.5 font-pixel text-[0.7rem] uppercase leading-none tracking-wide text-rose">
-          {stampText(memory.stamp)}
-        </span>
-      </div>
+      {cover ? (
+        <div className="relative overflow-hidden rounded-md border-4 border-white bg-white shadow-sm">
+          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed Storage link */}
+          <img src={cover} alt="" className="april-develop aspect-[4/3] w-full object-cover" loading="lazy" />
+          <span className="absolute right-1.5 top-1.5 rotate-6 rounded-sm border-2 border-rose bg-paper/90 px-1.5 py-0.5 font-pixel text-[0.7rem] uppercase leading-none tracking-wide text-rose">
+            {stampText(memory.stamp)}
+          </span>
+          {memory.photos.length > 1 ? <span className="absolute bottom-1.5 right-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">{memory.photos.length} photos</span> : null}
+        </div>
+      ) : (
+        <div className="relative flex h-20 items-end overflow-hidden rounded-md p-2" style={{ background: tint(memory.snapshot.game ?? memory.title ?? memory.kind) }}>
+          <p className="font-pixel text-lg leading-none text-ink">{memoryTitle(memory)}</p>
+          <span className="absolute right-1.5 top-1.5 rotate-6 rounded-sm border-2 border-rose px-1.5 py-0.5 font-pixel text-[0.7rem] uppercase leading-none tracking-wide text-rose">
+            {stampText(memory.stamp)}
+          </span>
+        </div>
+      )}
       <div className="mt-2.5 flex items-start justify-between gap-2">
         <div className="min-w-0">
+          {cover ? <p className="font-pixel text-base leading-none text-ink">{memoryTitle(memory)}</p> : null}
           {headline ? <p className="font-display text-base font-semibold leading-tight text-ink">{headline}</p> : null}
           <p className="text-xs text-ink-faint">{niceDate(memory.occurredAt)}</p>
         </div>

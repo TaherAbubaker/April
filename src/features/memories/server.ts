@@ -1,7 +1,8 @@
 import "server-only";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { asMood, daysLeft, EMPTY_SCRAPBOOK, type Caption, type Memory, type Scrapbook } from "./types";
+import { BUCKET } from "./photo";
+import { asMood, daysLeft, EMPTY_SCRAPBOOK, type Caption, type Memory, type Photo, type Scrapbook } from "./types";
 
 interface MemoryRow {
   id: string;
@@ -15,16 +16,20 @@ interface MemoryRow {
   deleted_at: string | null;
 }
 interface CaptionRow { memory_id: string; author: string; body: string; mood: string | null; updated_at: string }
+interface PhotoRow { id: string; memory_id: string; path: string; thumb_path: string; width: number; height: number; position: number }
 interface SuggestionRow { id: string; source_id: string; reason: string; created_at: string; expires_at: string; dismissed_at: string | null }
 
 /** Everything the Scrapbook shows. The 30-day clock runs first, so removed things go when they are due. */
-export async function getScrapbook(): Promise<Scrapbook> {
+export async function getScrapbook(opts: { fullFor?: string } = {}): Promise<Scrapbook> {
   await connection();
   const supabase = await createClient();
-  await supabase.rpc("memories_purge");
-  const [mem, cap, sug] = await Promise.all([
+  const purge = await supabase.rpc("memories_purge");
+  const gone = (purge.data as { paths?: string[] } | null)?.paths ?? [];
+  if (gone.length) await supabase.storage.from(BUCKET).remove(gone); // a failure leaves a private, unreferenced file
+  const [mem, cap, pho, sug] = await Promise.all([
     supabase.from("memories").select("id, kind, title, occurred_at, snapshot, stamp, pinned, kept_by, deleted_at").order("occurred_at", { ascending: false }),
     supabase.from("memory_captions").select("memory_id, author, body, mood, updated_at"),
+    supabase.from("memory_photos").select("id, memory_id, path, thumb_path, width, height, position").order("position", { ascending: true }),
     supabase.from("memory_suggestions").select("id, source_id, reason, created_at, expires_at, dismissed_at").order("created_at", { ascending: false }),
   ]);
   if (mem.error || !mem.data) return EMPTY_SCRAPBOOK;
@@ -34,6 +39,20 @@ export async function getScrapbook(): Promise<Scrapbook> {
     const list = captions.get(c.memory_id) ?? [];
     list.push({ author: c.author, body: c.body, mood: asMood(c.mood), updatedAt: c.updated_at });
     captions.set(c.memory_id, list);
+  }
+  // Short-lived signed links: thumbnails for everything, the big picture only for the memory being opened.
+  const photoRows = (pho.data ?? []) as PhotoRow[];
+  const wanted = photoRows.flatMap((p) => [p.thumb_path, ...(p.memory_id === opts.fullFor ? [p.path] : [])]);
+  const signed = new Map<string, string>();
+  if (wanted.length) {
+    const { data } = await supabase.storage.from(BUCKET).createSignedUrls(wanted, 3600);
+    for (const d of data ?? []) if (d.path && d.signedUrl) signed.set(d.path, d.signedUrl);
+  }
+  const photos = new Map<string, Photo[]>();
+  for (const p of photoRows) {
+    const list = photos.get(p.memory_id) ?? [];
+    list.push({ id: p.id, path: p.path, thumbPath: p.thumb_path, width: p.width, height: p.height, thumbUrl: signed.get(p.thumb_path) ?? null, url: signed.get(p.path) ?? null });
+    photos.set(p.memory_id, list);
   }
   const memories: Memory[] = (mem.data as MemoryRow[]).map((m) => ({
     id: m.id,
@@ -47,6 +66,7 @@ export async function getScrapbook(): Promise<Scrapbook> {
     deletedAt: m.deleted_at,
     daysLeft: m.deleted_at ? daysLeft(m.deleted_at, Date.now()) : null,
     captions: captions.get(m.id) ?? [],
+    photos: photos.get(m.id) ?? [],
   }));
 
   // The match's game, so a suggestion can say what it was without another query.

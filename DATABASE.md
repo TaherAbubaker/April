@@ -145,3 +145,9 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - Stamps picked by the server: `first` (first kept memory of that game), `teamwork` / `never_give_up` (co-op won / not), `phew` (draw), `gg`, `hello` (notes).
 - Tray: trigger on `game_matches` finishing. Reasons: first time playing that game, co-op win, draw, third win in a row. Budget: 4 a day per room, 10-minute pause (the first time of a game is exempt), tray holds 10, 7-day expiry. The trigger swallows its own errors so it can never stop a game from finishing.
 - Later phases add photos (Storage bucket), timeline, trophies, museum area, capsules, Studio.
+
+## 0034 — Memories, phase B: photos
+- Private Storage bucket `memory-photos` (8 MB limit, jpeg/png/webp). Files live at `<room id>/<memory id>/<name>.jpg` plus `<name>_t.jpg` (thumbnail). Storage RLS (`memory_photo_path_ok`) lets room members read, add and delete only inside a real memory folder of their room; strangers and odd paths are refused.
+- `memory_photos` (RLS read-only). `memory_add_photo` checks the memory is yours and not removed, both files exist, paths are in its folder, and there are fewer than 4. `memory_remove_photo` returns the file paths for the app to delete. `memories_purge()` now returns `{removed, paths}`; the app deletes those files through the Storage API (SQL cannot delete stored bytes; a failed delete leaves a private, unreferenced file).
+- The browser resizes (2000 px / 480 px thumb) and re-encodes as JPEG, which also strips location/camera data. Pictures are shown through 1-hour signed links.
+- Local dev: `scripts/dev/storage-stub.sql` is a stand-in `storage` schema (tests + fake Supabase only); fake Supabase also serves a minimal Storage API. NOT tested against real Supabase Storage.

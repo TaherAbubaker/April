@@ -36,6 +36,17 @@ export interface GameSnapshot {
   ok?: boolean | null;
 }
 
+export interface Photo {
+  id: string;
+  path: string;
+  thumbPath: string;
+  width: number;
+  height: number;
+  /** Short-lived signed links; null if signing failed. */
+  thumbUrl: string | null;
+  url: string | null;
+}
+
 export interface Memory {
   id: string;
   kind: "game" | "note";
@@ -49,6 +60,7 @@ export interface Memory {
   /** Days left to bring a removed memory back; null while it is kept. */
   daysLeft: number | null;
   captions: Caption[];
+  photos: Photo[];
 }
 
 export interface Suggestion {

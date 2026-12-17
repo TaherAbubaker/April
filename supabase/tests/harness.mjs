@@ -28,6 +28,7 @@ export async function createDb({ upTo } = {}) {
     grant execute on function auth.uid() to anon, authenticated;
   `);
   await db.exec(`create extension if not exists pgcrypto schema extensions;`).catch(() => {});
+  await db.exec(fs.readFileSync(path.join(root, "scripts/dev/storage-stub.sql"), "utf8"));
   for (const f of migrations) {
     if (upTo && f > upTo) break;
     await applyMigration(db, f);

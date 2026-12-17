@@ -11,10 +11,10 @@ export const metadata: Metadata = { title: "Memory" };
 async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { viewer, partner } = await getAppContext();
-  const { memories } = await getScrapbook();
+  const { memories } = await getScrapbook({ fullFor: id });
   const memory = memories.find((m) => m.id === id);
   if (!memory) notFound();
-  return <MemoryDetail memory={memory} meId={viewer.id} partnerName={partner?.displayName ?? "Your partner"} />;
+  return <MemoryDetail memory={memory} meId={viewer.id} roomId={viewer.roomId} partnerName={partner?.displayName ?? "Your partner"} />;
 }
 
 export default function MemoryPage({ params }: { params: Promise<{ id: string }> }) {

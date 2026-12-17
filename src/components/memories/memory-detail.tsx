@@ -9,10 +9,12 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
 import { sfx } from "@/features/arcade/sfx";
 import { captionOf, memoryHeadline, memoryTitle, niceDate, type Memory, type Mood } from "@/features/memories/types";
+import { BUCKET } from "@/features/memories/photo";
 import { MemoryCard, MOOD_ICONS } from "./memory-card";
+import { AddPhotos } from "./photo-upload";
 import { MoodPicker } from "./scrapbook";
 
-export function MemoryDetail({ memory, meId, partnerName }: { memory: Memory; meId: string; partnerName: string }) {
+export function MemoryDetail({ memory, meId, roomId, partnerName }: { memory: Memory; meId: string; roomId: string; partnerName: string }) {
   const router = useRouter();
   const mine = captionOf(memory, meId);
   const hers = memory.captions.find((c) => c.author !== meId);
@@ -32,6 +34,19 @@ export function MemoryDetail({ memory, meId, partnerName }: { memory: Memory; me
     if (err) setError("That didn't work. Try again in a moment.");
     else router.refresh();
     return !err;
+  };
+
+  const removePhoto = async (id: string) => {
+    setBusy(true);
+    setError(null);
+    const supabase = createClient();
+    const { data, error: err } = await supabase.rpc("memory_remove_photo", { p_photo: id });
+    if (err) setError("That photo wouldn't come off. Try again in a moment.");
+    else {
+      if (Array.isArray(data) && data.length) await supabase.storage.from(BUCKET).remove(data as string[]);
+      router.refresh();
+    }
+    setBusy(false);
   };
 
   const headline = memoryHeadline(memory, meId);
@@ -58,6 +73,32 @@ export function MemoryDetail({ memory, meId, partnerName }: { memory: Memory; me
           <Button className="mt-3" disabled={busy} onClick={() => void rpc("memory_restore", { p_memory: memory.id })}>
             <RotateCcw size={16} aria-hidden="true" /> Bring it back
           </Button>
+        </Card>
+      ) : null}
+
+      {memory.photos.length || !removed ? (
+        <Card>
+          <CardTitle>Photos</CardTitle>
+          {memory.photos.length ? (
+            <ul className="mt-3 grid grid-cols-2 gap-3">
+              {memory.photos.map((p) => (
+                <li key={p.id} className="relative">
+                  <a href={p.url ?? p.thumbUrl ?? "#"} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border-4 border-white bg-white shadow-sm">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed Storage link */}
+                    <img src={p.url ?? p.thumbUrl ?? ""} alt="A photo on this page" className="april-develop aspect-[4/3] w-full object-cover" />
+                  </a>
+                  {removed ? null : (
+                    <button type="button" aria-label="Remove this photo" disabled={busy} onClick={() => void removePhoto(p.id)} className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-ink/70 text-white hover:bg-ink">
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-ink-faint">No photos yet. Pictures of the two of you belong here.</p>
+          )}
+          {removed ? null : <div className="mt-3"><AddPhotos roomId={roomId} memoryId={memory.id} have={memory.photos.length} onDone={() => router.refresh()} /></div>}
         </Card>
       ) : null}
 

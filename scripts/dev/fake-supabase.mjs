@@ -35,6 +35,7 @@ await db.exec(`
   grant execute on function auth.uid() to anon, authenticated;
 `);
 await db.exec(`create extension if not exists pgcrypto schema extensions;`).catch(() => {});
+await db.exec(fs.readFileSync(path.join(root, "scripts/dev/storage-stub.sql"), "utf8"));
 const migDir = path.join(root, "supabase/migrations");
 for (const f of fs.readdirSync(migDir).filter((n) => n.endsWith(".sql")).sort()) {
   try { await db.exec(fs.readFileSync(path.join(migDir, f), "utf8")); console.log("applied", f); }
@@ -76,6 +77,7 @@ const sessionFor = (user) => {
 };
 const publicUser = async (id) => (await db.query(`select id, email, raw_user_meta_data, created_at from auth.users where id=$1`, [id])).rows[0];
 
+const files = new Map(); // storage bytes, keyed bucket/name (memory only)
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 async function asRole(claims, fn) {
   return queue(async () => {
@@ -167,6 +169,70 @@ const server = http.createServer(async (req, res) => {
       return u ? send(res, 200, { id: u.id, aud: "authenticated", role: "authenticated", email: u.email, app_metadata: {}, user_metadata: u.raw_user_meta_data, created_at: u.created_at }) : send(res, 401, { msg: "user not found" });
     }
     if (url.pathname === "/auth/v1/logout") return send(res, 204, undefined);
+
+    // --------------------------------------------------------------- Storage (just enough for private photos)
+    const storageErr = (res, status, message) => send(res, status, { statusCode: String(status), error: status === 403 ? "Unauthorized" : "Error", message });
+    const rawBody = (r) => new Promise((ok) => { const chunks = []; r.on("data", (c) => chunks.push(c)); r.on("end", () => ok(Buffer.concat(chunks))); });
+    const sto = /^\/storage\/v1\/object\/(?:(sign)\/)?([a-z0-9-]+)(?:\/(.+))?$/.exec(url.pathname);
+    if (sto) {
+      const [, signed, bucket, objPath] = sto;
+      const key = (n) => `${bucket}/${decodeURIComponent(n)}`;
+      if (!signed && objPath && req.method === "POST") {
+        let bytes = await rawBody(req);
+        let type = req.headers["content-type"] ?? "application/octet-stream";
+        const boundary = /boundary=(.+)$/.exec(type)?.[1]; // supabase-js sends files as multipart/form-data
+        if (boundary) {
+          // The file is the part with a filename (supabase-js also sends a small cacheControl field first).
+          const marker = Buffer.from(`--${boundary}`);
+          let from = 0;
+          for (;;) {
+            const at = bytes.indexOf(marker, from);
+            const next = at < 0 ? -1 : bytes.indexOf(marker, at + marker.length);
+            if (at < 0 || next < 0) break;
+            const part = bytes.subarray(at + marker.length + 2, next - 2); // drop CRLF either side
+            const split = part.indexOf("\r\n\r\n");
+            const head = part.subarray(0, split).toString("latin1");
+            if (/filename=/i.test(head)) {
+              type = /content-type:\s*([^\r\n]+)/i.exec(head)?.[1] ?? "image/jpeg";
+              bytes = part.subarray(split + 4);
+              break;
+            }
+            from = next;
+          }
+        }
+        try {
+          await asRole(claims, async () => db.query(`insert into storage.objects (bucket_id, name) values ($1, $2)`, [bucket, decodeURIComponent(objPath)]));
+        } catch (e) {
+          return e.code === "23505" ? storageErr(res, 409, "The resource already exists") : storageErr(res, 403, "new row violates row-level security policy");
+        }
+        files.set(key(objPath), { bytes, type });
+        return send(res, 200, { Id: key(objPath), Key: key(objPath) });
+      }
+      if (signed === "sign" && !objPath && req.method === "POST") {
+        const { paths = [] } = await readBody(req);
+        const out = [];
+        for (const pth of paths) {
+          const ok = await asRole(claims, async () => (await db.query(`select 1 from storage.objects where bucket_id = $1 and name = $2`, [bucket, pth])).rows.length > 0);
+          out.push(ok ? { error: null, path: pth, signedURL: `/object/sign/${bucket}/${pth}?token=fake` } : { error: "Object not found", path: pth, signedURL: null });
+        }
+        return send(res, 200, out);
+      }
+      if (signed === "sign" && objPath && req.method === "GET") {
+        const f = files.get(key(objPath));
+        if (!f) return storageErr(res, 404, "Object not found");
+        res.writeHead(200, { "Content-Type": f.type, "Access-Control-Allow-Origin": "*", "Cache-Control": "private, max-age=60" });
+        return res.end(f.bytes);
+      }
+      if (!signed && !objPath && req.method === "DELETE") {
+        const { prefixes = [] } = await readBody(req);
+        const gone = [];
+        for (const pth of prefixes) {
+          const rows = await asRole(claims, async () => (await db.query(`delete from storage.objects where bucket_id = $1 and name = $2 returning name`, [bucket, pth])).rows);
+          if (rows.length) { files.delete(key(pth)); gone.push({ name: pth, bucket_id: bucket }); }
+        }
+        return send(res, 200, gone);
+      }
+    }
 
     // --------------------------------------------------------------- PostgREST
     const rpc = /^\/rest\/v1\/rpc\/([a-z_][a-z0-9_]*)$/.exec(url.pathname);

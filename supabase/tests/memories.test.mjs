@@ -131,8 +131,8 @@ describe("Memories: the Scrapbook (0033)", () => {
     await h.rpc(a, "memory_delete", old);
     await h.rpc(a, "memory_delete", recent);
     await db.query(`update public.memories set deleted_at = now() - interval '31 days' where id = $1`, [old]);
-    const n = await h.rpc(b, "memories_purge");
-    assert.equal(n, 1);
+    const out = await h.rpc(b, "memories_purge");
+    assert.equal(out.removed, 1);
     const ids = (await q(`select id from public.memories`)).map((r) => r.id);
     assert.ok(!ids.includes(old));
     assert.ok(ids.includes(recent) && ids.includes(live));

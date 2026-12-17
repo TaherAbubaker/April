@@ -14,7 +14,7 @@ async function MemoriesContent() {
   return (
     <>
       <PageHeader title="Memories" subtitle="Keep the moments that matter." />
-      <ScrapbookView data={data} meId={viewer.id} partnerName={partner?.displayName ?? "Your partner"} />
+      <ScrapbookView data={data} meId={viewer.id} roomId={viewer.roomId} partnerName={partner?.displayName ?? "Your partner"} />
     </>
   );
 }

@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { sfx } from "@/features/arcade/sfx";
+import { MAX_PHOTOS } from "@/features/memories/photo";
+import { uploadPhotos } from "./photo-upload";
 import { gameName } from "@/features/progression/overview";
 import { MOODS, memoryTitle, SUGGESTION_WORDS, type Mood, type Scrapbook } from "@/features/memories/types";
 import { LuckyNap } from "./lucky-nap";
@@ -24,7 +26,7 @@ const LATER: Record<Exclude<Tab, "Scrapbook">, { summary: string; planned: strin
   Capsules: { summary: "Letters and photos sealed until a day you choose.", planned: ["Sealed for both of you", "Opens on its day, together", "Kept as a memory"] },
 };
 
-export function ScrapbookView({ data, meId, partnerName }: { data: Scrapbook; meId: string; partnerName: string }) {
+export function ScrapbookView({ data, meId, roomId, partnerName }: { data: Scrapbook; meId: string; roomId: string; partnerName: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("Scrapbook");
   const [writing, setWriting] = useState(false);
@@ -100,7 +102,7 @@ export function ScrapbookView({ data, meId, partnerName }: { data: Scrapbook; me
           <AnimatePresence initial={false}>
             {writing ? (
               <motion.div initial={reduce ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-                <NoteForm onDone={() => { setWriting(false); router.refresh(); }} />
+                <NoteForm roomId={roomId} onDone={() => { setWriting(false); router.refresh(); }} />
               </motion.div>
             ) : null}
           </AnimatePresence>
@@ -163,7 +165,8 @@ function Grid({ children }: { children: React.ReactNode }) {
   return <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{children}</div>;
 }
 
-function NoteForm({ onDone }: { onDone: () => void }) {
+function NoteForm({ roomId, onDone }: { roomId: string; onDone: () => void }) {
+  const [files, setFiles] = useState<File[]>([]);
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [when, setWhen] = useState("");
@@ -175,7 +178,11 @@ function NoteForm({ onDone }: { onDone: () => void }) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error: err } = await createClient().rpc("memory_note", { p_title: title, p_caption: text || null, p_mood: mood, p_when: when || null });
+    const { data: id, error: err } = await createClient().rpc("memory_note", { p_title: title, p_caption: text || null, p_mood: mood, p_when: when || null });
+    if (!err && typeof id === "string" && files.length) {
+      const out = await uploadPhotos(roomId, id, files, MAX_PHOTOS);
+      if (out.notes.length) window.alert(`Your note is kept, but:\n${out.notes.join("\n")}`);
+    }
     setBusy(false);
     if (err) return setError(err.message.includes("future_date") ? "That day hasn't happened yet." : "Give it a short title first.");
     sfx.pop();
@@ -193,6 +200,10 @@ function NoteForm({ onDone }: { onDone: () => void }) {
           What happened? <span className="font-normal text-ink-faint">(your voice, you can add hers later)</span>
           <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={280} rows={3} className="mt-1 w-full rounded-md border border-linen bg-cream px-3 py-2 font-normal" />
         </label>
+        <label className="block text-sm font-semibold text-ink">
+          Photos <span className="font-normal text-ink-faint">(up to {MAX_PHOTOS}, 8 MB each)</span>
+          <input type="file" accept="image/*" multiple onChange={(e) => setFiles([...(e.target.files ?? [])].slice(0, MAX_PHOTOS))} className="mt-1 block w-full text-sm font-normal" />
+        </label>
         <div className="flex flex-wrap items-end gap-4">
           <label className="text-sm font-semibold text-ink">
             Which day?
@@ -201,7 +212,7 @@ function NoteForm({ onDone }: { onDone: () => void }) {
           <MoodPicker value={mood} onChange={setMood} />
         </div>
         {error ? <p role="alert" className="text-sm font-semibold text-danger">{error}</p> : null}
-        <Button type="submit" disabled={busy || !title.trim()}>Keep this note</Button>
+        <Button type="submit" disabled={busy || !title.trim()}>{busy && files.length ? "Developing…" : "Keep this note"}</Button>
       </form>
     </Card>
   );
