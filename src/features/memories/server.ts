@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { BUCKET } from "./photo";
 import type { TimelineEvent } from "./timeline";
+import type { CatalogRow, EarnedRow } from "./trophies";
 import { asMood, daysLeft, EMPTY_SCRAPBOOK, type Caption, type Memory, type Photo, type Scrapbook } from "./types";
 
 interface MemoryRow {
@@ -91,4 +92,24 @@ export async function getTimeline(): Promise<{ events: TimelineEvent[]; nowIso: 
   const supabase = await createClient();
   const { data } = await supabase.rpc("timeline_get");
   return { events: Array.isArray(data) ? (data as TimelineEvent[]) : [], nowIso: new Date().toISOString() };
+}
+
+/** Every trophy in the catalog and which of them you have earned, with the story of how. */
+export async function getTrophies(): Promise<{ catalog: CatalogRow[]; earned: EarnedRow[] }> {
+  await connection();
+  const supabase = await createClient();
+  const [cat, got] = await Promise.all([
+    supabase.from("trophy_catalog").select("key, name, hint, category, rarity, scope, hidden, sort").order("sort", { ascending: true }),
+    supabase.from("room_achievements").select("key, unlocked_at, context, earned_by, match_id"),
+  ]);
+  return {
+    catalog: (cat.data ?? []) as CatalogRow[],
+    earned: ((got.data ?? []) as { key: string; unlocked_at: string; context: EarnedRow["context"] | null; earned_by: string | null; match_id: string | null }[]).map((e) => ({
+      key: e.key,
+      unlockedAt: e.unlocked_at,
+      context: e.context ?? {},
+      earnedBy: e.earned_by,
+      matchId: e.match_id,
+    })),
+  };
 }

@@ -16,18 +16,19 @@ import { gameName } from "@/features/progression/overview";
 import { MOODS, memoryTitle, SUGGESTION_WORDS, type Mood, type Scrapbook } from "@/features/memories/types";
 import type { TimelineEvent } from "@/features/memories/timeline";
 import { LuckyNap } from "./lucky-nap";
+import type { CatalogRow, EarnedRow } from "@/features/memories/trophies";
 import { TimelineView } from "./timeline-view";
+import { TrophyShelf } from "./trophy-shelf";
 import { MemoryCard, MOOD_ICONS } from "./memory-card";
 
 const TABS = ["Scrapbook", "Timeline", "Trophies", "Capsules"] as const;
 type Tab = (typeof TABS)[number];
 
-const LATER: Record<"Trophies" | "Capsules", { summary: string; planned: string[] }> = {
-  Trophies: { summary: "Every trophy with the story of how you earned it.", planned: ["Rarity and hints", "Who earned it, and when", "A cabinet in the Museum"] },
+const LATER: Record<"Capsules", { summary: string; planned: string[] }> = {
   Capsules: { summary: "Letters and photos sealed until a day you choose.", planned: ["Sealed for both of you", "Opens on its day, together", "Kept as a memory"] },
 };
 
-export function ScrapbookView({ data, timeline, names, meId, roomId, partnerName }: { data: Scrapbook; timeline: { events: TimelineEvent[]; nowIso: string }; names: Record<string, string>; meId: string; roomId: string; partnerName: string }) {
+export function ScrapbookView({ data, timeline, trophies, names, meId, roomId, partnerName }: { data: Scrapbook; timeline: { events: TimelineEvent[]; nowIso: string }; trophies: { catalog: CatalogRow[]; earned: EarnedRow[] }; names: Record<string, string>; meId: string; roomId: string; partnerName: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("Scrapbook");
   const [writing, setWriting] = useState(false);
@@ -66,8 +67,10 @@ export function ScrapbookView({ data, timeline, names, meId, roomId, partnerName
 
       {tab === "Timeline" ? (
         <TimelineView events={timeline.events} nowIso={timeline.nowIso} memories={data.memories} names={names} />
+      ) : tab === "Trophies" ? (
+        <TrophyShelf catalog={trophies.catalog} earned={trophies.earned} names={names} />
       ) : tab !== "Scrapbook" ? (
-        <ComingSoon milestone={8} summary={LATER[tab as "Trophies" | "Capsules"].summary} planned={LATER[tab as "Trophies" | "Capsules"].planned} />
+        <ComingSoon milestone={8} summary={LATER.Capsules.summary} planned={LATER.Capsules.planned} />
       ) : (
         <div className="space-y-6">
           {data.suggestions.length ? (

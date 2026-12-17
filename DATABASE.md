@@ -155,3 +155,8 @@ Data-only. Profiles still wearing the original default look are updated to the s
 ## 0035 — Memories, phase C: the Timeline
 - No new table. `timeline_get()` (security definer, read-only, room members only) builds the story from what already happened: the day April began, the first finished match of each game, one "night" per UTC day with finished games (count, games, wins per player), trophies, kept memories (not removed ones), past Calendar days. Newest first, max 600. Because it is computed, it includes everything from before it existed and cannot drift.
 - Chapters are northern-hemisphere seasons (December starts that winter). "Today in April" = monthly anniversary of the day April began plus "a year ago" entries; decided on the server's clock.
+
+## 0036 — Memories, phase D: trophies with their stories
+- `trophy_catalog` (key, name, hint, category, rarity common|uncommon|rare|legendary, scope together|person, hidden, sort): the one source for the 14 achievements' names and hints. Read-only for signed-in users.
+- `room_achievements` gains `context` ({game} or {source: "lamplight"}), `earned_by` (set for personal trophies: first win, streaks, levels) and `match_id`. Older rows keep empty context.
+- `ach_check` now takes the triggering match and reads names/hints from the catalog; chat cards are unchanged. FIX: "The full arcade" counted 23 games but there are 25; `arcade_game_count()` is now the one number to bump when a game is added, and `trophies.test.mjs` fails if it falls behind the games the database accepts.
