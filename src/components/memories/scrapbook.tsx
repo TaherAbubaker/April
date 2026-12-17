@@ -14,19 +14,20 @@ import { MAX_PHOTOS } from "@/features/memories/photo";
 import { uploadPhotos } from "./photo-upload";
 import { gameName } from "@/features/progression/overview";
 import { MOODS, memoryTitle, SUGGESTION_WORDS, type Mood, type Scrapbook } from "@/features/memories/types";
+import type { TimelineEvent } from "@/features/memories/timeline";
 import { LuckyNap } from "./lucky-nap";
+import { TimelineView } from "./timeline-view";
 import { MemoryCard, MOOD_ICONS } from "./memory-card";
 
 const TABS = ["Scrapbook", "Timeline", "Trophies", "Capsules"] as const;
 type Tab = (typeof TABS)[number];
 
-const LATER: Record<Exclude<Tab, "Scrapbook">, { summary: string; planned: string[] }> = {
-  Timeline: { summary: "Your whole story as a line of paw prints, grouped by season.", planned: ["Seasons as chapters", "Games, trophies and big days", "Today in April"] },
+const LATER: Record<"Trophies" | "Capsules", { summary: string; planned: string[] }> = {
   Trophies: { summary: "Every trophy with the story of how you earned it.", planned: ["Rarity and hints", "Who earned it, and when", "A cabinet in the Museum"] },
   Capsules: { summary: "Letters and photos sealed until a day you choose.", planned: ["Sealed for both of you", "Opens on its day, together", "Kept as a memory"] },
 };
 
-export function ScrapbookView({ data, meId, roomId, partnerName }: { data: Scrapbook; meId: string; roomId: string; partnerName: string }) {
+export function ScrapbookView({ data, timeline, names, meId, roomId, partnerName }: { data: Scrapbook; timeline: { events: TimelineEvent[]; nowIso: string }; names: Record<string, string>; meId: string; roomId: string; partnerName: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("Scrapbook");
   const [writing, setWriting] = useState(false);
@@ -63,8 +64,10 @@ export function ScrapbookView({ data, meId, roomId, partnerName }: { data: Scrap
         ))}
       </div>
 
-      {tab !== "Scrapbook" ? (
-        <ComingSoon milestone={8} summary={LATER[tab].summary} planned={LATER[tab].planned} />
+      {tab === "Timeline" ? (
+        <TimelineView events={timeline.events} nowIso={timeline.nowIso} memories={data.memories} names={names} />
+      ) : tab !== "Scrapbook" ? (
+        <ComingSoon milestone={8} summary={LATER[tab as "Trophies" | "Capsules"].summary} planned={LATER[tab as "Trophies" | "Capsules"].planned} />
       ) : (
         <div className="space-y-6">
           {data.suggestions.length ? (

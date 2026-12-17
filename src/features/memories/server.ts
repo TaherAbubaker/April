@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { BUCKET } from "./photo";
+import type { TimelineEvent } from "./timeline";
 import { asMood, daysLeft, EMPTY_SCRAPBOOK, type Caption, type Memory, type Photo, type Scrapbook } from "./types";
 
 interface MemoryRow {
@@ -83,3 +84,11 @@ export async function getScrapbook(opts: { fullFor?: string } = {}): Promise<Scr
   };
 }
 
+
+/** The whole story so far, newest first, with the current time so "Today in April" is decided on the server. */
+export async function getTimeline(): Promise<{ events: TimelineEvent[]; nowIso: string }> {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("timeline_get");
+  return { events: Array.isArray(data) ? (data as TimelineEvent[]) : [], nowIso: new Date().toISOString() };
+}

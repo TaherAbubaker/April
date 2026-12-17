@@ -151,3 +151,7 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - `memory_photos` (RLS read-only). `memory_add_photo` checks the memory is yours and not removed, both files exist, paths are in its folder, and there are fewer than 4. `memory_remove_photo` returns the file paths for the app to delete. `memories_purge()` now returns `{removed, paths}`; the app deletes those files through the Storage API (SQL cannot delete stored bytes; a failed delete leaves a private, unreferenced file).
 - The browser resizes (2000 px / 480 px thumb) and re-encodes as JPEG, which also strips location/camera data. Pictures are shown through 1-hour signed links.
 - Local dev: `scripts/dev/storage-stub.sql` is a stand-in `storage` schema (tests + fake Supabase only); fake Supabase also serves a minimal Storage API. NOT tested against real Supabase Storage.
+
+## 0035 — Memories, phase C: the Timeline
+- No new table. `timeline_get()` (security definer, read-only, room members only) builds the story from what already happened: the day April began, the first finished match of each game, one "night" per UTC day with finished games (count, games, wins per player), trophies, kept memories (not removed ones), past Calendar days. Newest first, max 600. Because it is computed, it includes everything from before it existed and cannot drift.
+- Chapters are northern-hemisphere seasons (December starts that winter). "Today in April" = monthly anniversary of the day April began plus "a year ago" entries; decided on the server's clock.
