@@ -1,3 +1,4 @@
+import type { RoomArea } from "../types.ts";
 /**
  * Shared-world data model on the client. Mirrors the `room_actors` table
  * (supabase/migrations/0003_shared_world.sql). Kept free of framework imports so it can be tested
@@ -52,7 +53,7 @@ export interface Actor {
   activity: string;
   activityUntil: number | null;
   seatId: string | null;
-  area: "home" | "arcade";
+  area: RoomArea;
   /** An emote bubble shown above the head until `bubbleUntil` (server clock). */
   bubble?: string | null;
   bubbleUntil?: number | null;
@@ -82,7 +83,7 @@ export function parseActor(row: ActorRow): Actor {
     activity: row.activity,
     activityUntil: row.activity_until ? toMs(row.activity_until) : null,
     seatId: row.seat_id,
-    area: row.area === "arcade" ? "arcade" : "home",
+    area: row.area === "arcade" || row.area === "museum" ? row.area : "home",
     bubble: row.bubble ?? null,
     bubbleUntil: row.bubble_until ? toMs(row.bubble_until) : null,
     seq: Number(row.seq),

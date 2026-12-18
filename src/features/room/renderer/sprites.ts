@@ -7,6 +7,7 @@
  */
 import { C, ellipse, rect, type Ctx } from "./palette";
 import { ARCADE_SPRITES } from "./sprites-arcade";
+import { MUSEUM_SPRITES } from "./sprites-museum";
 
 export interface SpriteDef {
   width: number;
@@ -390,6 +391,7 @@ export const SPRITES: Record<string, SpriteDef> = {
   desk_setup: deskSetup,
   calendar,
   ...ARCADE_SPRITES,
+  ...MUSEUM_SPRITES,
 };
 
 /** Visible stand-in for an item whose artwork doesn't exist yet. Loud on purpose. */

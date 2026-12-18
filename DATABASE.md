@@ -160,3 +160,9 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - `trophy_catalog` (key, name, hint, category, rarity common|uncommon|rare|legendary, scope together|person, hidden, sort): the one source for the 14 achievements' names and hints. Read-only for signed-in users.
 - `room_achievements` gains `context` ({game} or {source: "lamplight"}), `earned_by` (set for personal trophies: first win, streaks, levels) and `match_id`. Older rows keep empty context.
 - `ach_check` now takes the triggering match and reads names/hints from the catalog; chat cards are unchanged. FIX: "The full arcade" counted 23 games but there are 25; `arcade_game_count()` is now the one number to bump when a game is added, and `trophies.test.mjs` fails if it falls behind the games the database accepts.
+
+## 0037 — Memories, phase E: the Museum
+- `room_actors.area` / `room_furniture.area` now allow `'museum'`; `world_enter('museum')` puts you just inside its door. Interactions `frame` and `cabinet` added to the catalog check.
+- Catalog: `museum_frame`, `museum_cabinet`, `museum_bench`, `museum_rug`, `museum_cushion` (sleeping Lucky, static), `museum_door`. `seed_museum_room()` hangs 6 frames, the cabinet, bench, cushion, plant, window and door; new rooms get it via `seed_starter_room`.
+- `exhibits (room_id, slot, kind memory|trophy, memory_id, trophy_key, placed_by)`: frame slot = the `room_furniture.id` of a `museum_frame`; cabinet slots `cabinet-1..6`. Read-only for members, in the realtime publication.
+- RPCs: `exhibit_set(slot, kind, id)` (memory must be kept and in the room, trophy must be earned; hanging something again moves it), `exhibit_clear(slot)`. Deleting a memory takes it off the wall (restoring does not re-hang it).

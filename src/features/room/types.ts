@@ -27,6 +27,8 @@ export const ROOM_INTERACTIONS = [
   "door",
   "uno",
   "scores",
+  "frame",
+  "cabinet",
 ] as const;
 export type RoomInteraction = (typeof ROOM_INTERACTIONS)[number];
 
@@ -64,7 +66,7 @@ export interface RoomLife {
   xp: number;
 }
 
-export type RoomArea = "home" | "arcade";
+export type RoomArea = "home" | "arcade" | "museum";
 
 export interface RoomState {
   id: string;

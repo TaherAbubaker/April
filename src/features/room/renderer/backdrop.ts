@@ -1,5 +1,6 @@
 /** Wall and floor painters for the full 320x180 room backdrop. Keyed by shared_rooms.wall_key / floor_key. */
 import { C, rect, type Ctx } from "./palette";
+import { paintMuseumFloor, paintMuseumWall } from "./sprites-museum";
 import { paintArcadeFloor, paintArcadeWall } from "./sprites-arcade";
 import { FLOOR_LINE, ROOM_HEIGHT, ROOM_WIDTH } from "../types";
 
@@ -7,6 +8,7 @@ type Painter = (ctx: Ctx) => void;
 
 const WALLS: Record<string, Painter> = {
   arcade_wall: paintArcadeWall,
+  museum_wall: paintMuseumWall,
   blossom_stripes(ctx) {
     rect(ctx, "#f8dde0", 0, 0, ROOM_WIDTH, FLOOR_LINE);
     for (let x = 0; x < ROOM_WIDTH; x += 16) rect(ctx, "#f4cdd4", x, 0, 8, FLOOR_LINE);
@@ -32,6 +34,7 @@ const WALLS: Record<string, Painter> = {
 
 const FLOORS: Record<string, Painter> = {
   arcade_floor: paintArcadeFloor,
+  museum_floor: paintMuseumFloor,
   oak_planks(ctx) {
     const tones = ["#c98b57", "#cf935f", "#c4854f"];
     const rows = Math.ceil((ROOM_HEIGHT - FLOOR_LINE) / 10);

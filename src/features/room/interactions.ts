@@ -12,6 +12,7 @@ export type InteractionAction =
   | { kind: "sit" }
   | { kind: "panel"; panel: "window" | "jukebox" | "lucky" | "scores" }
   | { kind: "uno" }
+  | { kind: "exhibit" }
   | { kind: "lamp" }
   | { kind: "water" }
   | { kind: "route"; href: string }
@@ -60,6 +61,8 @@ export const INTERACTIONS: Record<RoomInteraction, InteractionDef> = {
   door: { label: "Door", hint: "Back to your room", action: { kind: "route", href: "/home" }, ready: true },
   uno: { label: "UNO cabinet", hint: "Deal them in", action: { kind: "uno" }, ready: true },
   scores: { label: "Scoreboard", hint: "Who's winning?", action: { kind: "panel", panel: "scores" }, ready: true },
+  frame: { label: "Picture frame", hint: "Hang a memory here", action: { kind: "exhibit" }, ready: true },
+  cabinet: { label: "Trophy cabinet", hint: "Show off your favourites", action: { kind: "exhibit" }, ready: true },
   games: {
     label: "Computer",
     hint: "Games and Studio",

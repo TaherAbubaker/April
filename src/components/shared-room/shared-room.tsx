@@ -23,6 +23,7 @@ import {
   ROOM_WIDTH,
   type PlacedItem,
   type Person,
+  type RoomArea,
   type RoomState,
 } from "@/features/room/types";
 import { levelForXp } from "@/features/progression/room-level";
@@ -41,7 +42,11 @@ interface Props {
   /** The user's saved "reduce motion" setting (the OS preference is also respected). */
   reduceMotion: boolean;
   /** Which room this is. The Arcade is a second room in the same world. */
-  area?: "home" | "arcade";
+  area?: RoomArea;
+  /** Museum: a frame or the cabinet was used. */
+  onExhibit?: (item: PlacedItem) => void;
+  /** Museum: what hangs in the frames, drawn over the room (positioned in room percentages). */
+  overlay?: ReactNode;
   /** The UNO cabinet: deal the other player in. */
   onUno?: () => void;
   /** When a game is already on the table the cabinet says so. */
@@ -67,8 +72,9 @@ type PanelId = "window" | "jukebox" | "lucky" | "scores";
 const BUTTON =
   "inline-flex items-center gap-1.5 rounded-full border border-linen-deep bg-paper px-3.5 py-1.5 text-sm font-bold text-ink-soft shadow-soft transition-colors hover:border-blossom hover:bg-petal hover:text-rose-deep disabled:opacity-50";
 
-export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onUno, cabinetHint, scores, board }: Props) {
-  const arcade = area === "arcade";
+export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onExhibit, overlay, onUno, cabinetHint, scores, board }: Props) {
+  const arcade = area !== "home"; // away from Home: no Lucky, and the partner label names the room
+  const otherRoom = "another room";
   const router = useRouter();
   const requests = useRequests();
   const { life, lifeRef, setLamp, waterFern, setCatAccessory } = useRoomLife(
@@ -185,6 +191,8 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
           const nearX = Math.min(308, Math.max(12, item.x + (item.x > 160 ? -16 : 16)));
           const nearY = Math.min(172, Math.max(138, item.y));
           void run(() => w.moveThen(nearX, nearY, () => router.push(action.href)));
+        } else if (action.kind === "exhibit") {
+          onExhibit?.(item);
         } else if (action.kind === "uno") {
           onUno?.();
         } else {
@@ -205,7 +213,7 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
         });
       },
     };
-  }, [router, run, showToast, setLamp, waterFern, lifeRef, onUno]);
+  }, [router, run, showToast, setLamp, waterFern, lifeRef, onUno, onExhibit]);
 
   // The shared world: one WorldClient per open room, fed by Supabase Realtime.
   useEffect(() => {
@@ -411,6 +419,8 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
               </div>
             ) : null}
 
+            {overlay}
+
             {wheel ? (
               <EmoteWheel
                 x={wheel.x}
@@ -584,7 +594,7 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onU
             ? partnerHere
               ? `${partner.displayName} is here`
               : partnerOnline
-                ? `${partner.displayName} is in ${arcade ? "your room" : "the Arcade"}`
+                ? `${partner.displayName} is in ${otherRoom}`
                 : `${partner.displayName} isn't here right now`
             : "Waiting for your person"}
         </p>

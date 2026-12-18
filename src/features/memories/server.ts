@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { BUCKET } from "./photo";
 import type { TimelineEvent } from "./timeline";
+import type { ExhibitRow } from "./museum";
 import type { CatalogRow, EarnedRow } from "./trophies";
 import { asMood, daysLeft, EMPTY_SCRAPBOOK, type Caption, type Memory, type Photo, type Scrapbook } from "./types";
 
@@ -112,4 +113,12 @@ export async function getTrophies(): Promise<{ catalog: CatalogRow[]; earned: Ea
       matchId: e.match_id,
     })),
   };
+}
+
+/** What hangs on the Museum walls and sits in the cabinet. */
+export async function getExhibits(): Promise<ExhibitRow[]> {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.from("exhibits").select("slot, kind, memory_id, trophy_key");
+  return (data ?? []).map((r) => ({ slot: r.slot, kind: r.kind as ExhibitRow["kind"], memoryId: r.memory_id, trophyKey: r.trophy_key }));
 }

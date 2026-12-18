@@ -10,6 +10,7 @@
  *  - If Realtime is down the client polls; when it recovers (or the tab wakes) it re-fetches everything.
  *  - Clock skew between devices is corrected with a server-time offset.
  */
+import type { RoomArea } from "../types.ts";
 import { distance, isWalking, positionAt } from "./motion.ts";
 import {
   parseActor,
@@ -40,7 +41,7 @@ export interface WorldTransport {
 export interface WorldClientOptions {
   selfUserId: string;
   /** Which room this view shows. People in the other room are hidden, and Lucky only lives at home. */
-  area?: "home" | "arcade";
+  area?: RoomArea;
   /** Local clock; injectable for tests. */
   clock?: () => number;
   /** Poll interval while Realtime is not live. */
@@ -65,7 +66,7 @@ export class WorldClient implements WorldView {
   private readonly byId = new Map<string, Actor>();
   private list: Actor[] = [];
   private all: Actor[] = [];
-  private area: "home" | "arcade";
+  private area: RoomArea;
   private offset = 0;
   private status: ConnectionStatus = "connecting";
   private online: ReadonlySet<string> = new Set();
@@ -301,7 +302,7 @@ export class WorldClient implements WorldView {
   }
 
   /** Walk through a door: the database puts me in that room (and leaves me alone if I'm already there). */
-  async enter(area: "home" | "arcade"): Promise<void> {
+  async enter(area: RoomArea): Promise<void> {
     await this.call("world_enter", { p_area: area });
   }
 

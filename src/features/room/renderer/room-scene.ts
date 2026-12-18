@@ -5,6 +5,7 @@ import {
   ROOM_WIDTH,
   type Person,
   type PlacedItem,
+  type RoomArea,
   type RoomLife,
   type RoomState,
 } from "../types";
@@ -54,7 +55,7 @@ export interface RoomSceneInit {
   /** My own user id: only my character reacts to clicks. */
   meId?: string;
   /** The Arcade is always dark: dim, bluish light with the machines glowing. */
-  area?: "home" | "arcade";
+  area?: RoomArea;
   /** Everyone who can appear in the room (for avatar colours). */
   people: Person[];
   world: WorldView;

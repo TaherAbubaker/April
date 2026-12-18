@@ -10,7 +10,7 @@ export const MOOD_ICONS: Record<Mood, LucideIcon> = { heart: Heart, star: Star, 
 const TAPES = ["bg-blossom/70", "bg-sky/70", "bg-sun/70", "bg-leaf/60"];
 
 /** A pastel from the game's name, so every game keeps its own colour. */
-function tint(key: string): string {
+export function tint(key: string): string {
   let h = 0;
   for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) % 360;
   return `hsl(${h} 70% 88%)`;
