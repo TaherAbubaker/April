@@ -2,6 +2,8 @@
 
 import { Droplet, Heart, Moon, Pin, Smile, Star, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { PageView } from "@/components/studio/page-view";
+import { PixelArt } from "@/components/studio/pixel-art";
 import { cn } from "@/lib/cn";
 import { memoryHeadline, memoryTitle, niceDate, stampText, type Memory, type Mood } from "@/features/memories/types";
 
@@ -30,7 +32,15 @@ export function MemoryCard({ memory, meId, partnerName, index = 0, dimmed = fals
       style={{ transform: `rotate(${tilt}deg)` }}
     >
       <span aria-hidden="true" className={cn("absolute -top-2 left-1/2 h-4 w-16 -translate-x-1/2 -rotate-2 rounded-sm", TAPES[index % TAPES.length])} />
-      {cover ? (
+      {!cover && (memory.snapshot.art || memory.snapshot.page) ? (
+        <div className="relative overflow-hidden rounded-md border-4 border-white bg-white p-1 shadow-sm">
+          {memory.snapshot.art ? <PixelArt art={memory.snapshot.art} label={memoryTitle(memory)} className="mx-auto aspect-square max-h-44 w-full object-contain" /> : null}
+          {memory.snapshot.page ? <PageView page={memory.snapshot.page} /> : null}
+          <span className="absolute right-1.5 top-1.5 rotate-6 rounded-sm border-2 border-rose bg-paper/90 px-1.5 py-0.5 font-pixel text-[0.7rem] uppercase leading-none tracking-wide text-rose">
+            {stampText(memory.stamp)}
+          </span>
+        </div>
+      ) : cover ? (
         <div className="relative overflow-hidden rounded-md border-4 border-white bg-white shadow-sm">
           {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed Storage link */}
           <img src={cover} alt="" className="april-develop aspect-[4/3] w-full object-cover" loading="lazy" />
@@ -49,7 +59,7 @@ export function MemoryCard({ memory, meId, partnerName, index = 0, dimmed = fals
       )}
       <div className="mt-2.5 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          {cover ? <p className="font-pixel text-base leading-none text-ink">{memoryTitle(memory)}</p> : null}
+          {cover || memory.snapshot.art || memory.snapshot.page ? <p className="font-pixel text-base leading-none text-ink">{memoryTitle(memory)}</p> : null}
           {headline ? <p className="font-display text-base font-semibold leading-tight text-ink">{headline}</p> : null}
           <p className="text-xs text-ink-faint">{niceDate(memory.occurredAt)}</p>
         </div>

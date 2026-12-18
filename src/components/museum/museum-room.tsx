@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CapsulePanel } from "@/components/museum/capsule-panel";
+import { PageView } from "@/components/studio/page-view";
+import { PixelArt } from "@/components/studio/pixel-art";
 import { tint } from "@/components/memories/memory-card";
 import { SharedRoom } from "@/components/shared-room/shared-room";
 import {
@@ -154,6 +156,10 @@ export function MuseumRoom({ room, me, partner, reduceMotion, memories, trophies
               {cover ? (
                 // eslint-disable-next-line @next/next/no-img-element -- short-lived signed Storage link
                 <img src={cover} alt="" className="april-develop h-full w-full object-cover" />
+              ) : m.snapshot.art ? (
+                <PixelArt art={m.snapshot.art} className="h-full w-full bg-paper object-contain" />
+              ) : m.snapshot.page ? (
+                <PageView page={m.snapshot.page} className="h-full rounded-none" />
               ) : (
                 <div className="flex h-full w-full flex-col justify-between p-[0.6cqw]" style={{ background: tint(m.snapshot.game ?? m.title ?? m.kind) }}>
                   <span className="self-end rotate-6 border border-rose px-[0.5cqw] font-pixel uppercase leading-none text-rose" style={{ fontSize: "1.9cqw" }}>

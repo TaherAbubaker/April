@@ -131,3 +131,4 @@ export async function getCapsules(): Promise<{ capsules: Capsule[]; today: strin
   const { data } = await supabase.rpc("capsule_list");
   return { capsules: mapCapsules(data), today: new Date().toISOString().slice(0, 10) };
 }
+

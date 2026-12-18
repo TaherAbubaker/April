@@ -37,6 +37,12 @@ export interface GameSnapshot {
   /** Set on the memory an opened time capsule leaves behind. */
   capsule?: string;
   notes?: number;
+  /** A Studio creation kept as a memory: the finished picture (or page) is frozen inside. */
+  ckind?: string;
+  creation?: string;
+  art?: { w: number; h: number; px: string };
+  page?: { bg: string; items: { id: string; art: { w: number; h: number; px: string }; x: number; y: number; s: number }[]; notes: { t: string; x: number; y: number }[] };
+  message?: string;
 }
 
 export interface Photo {
@@ -90,6 +96,7 @@ export function memoryTitle(m: Pick<Memory, "kind" | "title" | "snapshot">): str
 /** One warm line about how it went, written from the viewer's side. */
 export function memoryHeadline(m: Pick<Memory, "kind" | "snapshot">, meId: string): string | null {
   if (m.snapshot.capsule) return "A time capsule, opened";
+  if (m.snapshot.creation) return m.snapshot.message ? `A postcard: “${m.snapshot.message.slice(0, 80)}”` : "Made in the Studio";
   if (m.kind !== "game") return null;
   const s = m.snapshot;
   if (s.coop) return s.ok ? "You did it together" : "Not this time, but together";
