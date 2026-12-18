@@ -29,6 +29,7 @@ export const ROOM_INTERACTIONS = [
   "scores",
   "frame",
   "cabinet",
+  "capsules",
 ] as const;
 export type RoomInteraction = (typeof ROOM_INTERACTIONS)[number];
 

@@ -65,6 +65,12 @@ export function MemoryDetail({ memory, meId, roomId, partnerName }: { memory: Me
       <h1 className="sr-only">{memoryTitle(memory)}</h1>
       <p className="text-sm text-ink-soft">
         {headline ? `${headline} · ` : ""}{niceDate(memory.occurredAt)}
+        {memory.snapshot.capsule ? (
+          <>
+            {" · "}
+            <Link href="/museum" className="font-bold text-rose-deep underline">Read it on the capsule shelf</Link>
+          </>
+        ) : null}
       </p>
 
       {removed ? (

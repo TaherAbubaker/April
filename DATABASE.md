@@ -166,3 +166,8 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - Catalog: `museum_frame`, `museum_cabinet`, `museum_bench`, `museum_rug`, `museum_cushion` (sleeping Lucky, static), `museum_door`. `seed_museum_room()` hangs 6 frames, the cabinet, bench, cushion, plant, window and door; new rooms get it via `seed_starter_room`.
 - `exhibits (room_id, slot, kind memory|trophy, memory_id, trophy_key, placed_by)`: frame slot = the `room_furniture.id` of a `museum_frame`; cabinet slots `cabinet-1..6`. Read-only for members, in the realtime publication.
 - RPCs: `exhibit_set(slot, kind, id)` (memory must be kept and in the room, trophy must be earned; hanging something again moves it), `exhibit_clear(slot)`. Deleting a memory takes it off the wall (restoring does not re-hang it).
+
+## 0038 — Memories, phase F: time capsules
+- `capsules` (title, unlock_on UTC day, created_by, opened_at/by, memory_id) and `capsule_items` (author, body up to 1000). RLS on, NO policies and NO grants: nothing is readable by clients. While a capsule is sealed nobody can read its notes, not even the author.
+- RPCs: `capsule_create(title, unlock_on)` (future day, at most ~5 years, 12 sealed per room), `capsule_add(capsule, body)` (30 per capsule, only before the day), `capsule_open(capsule)` (needs the unlock day to have arrived; either person; idempotent; leaves a note memory with snapshot `{capsule, sealed_on, notes}`), `capsule_list()` (metadata for all; bodies only for opened ones). No edit, no delete, no burning.
+- New catalog item `museum_shelf` (interaction `capsules`) on the Museum wall under the cabinet; existing rooms get it in this migration.

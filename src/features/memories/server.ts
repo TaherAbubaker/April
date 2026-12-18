@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { BUCKET } from "./photo";
 import type { TimelineEvent } from "./timeline";
+import { mapCapsules, type Capsule } from "./capsules";
 import type { ExhibitRow } from "./museum";
 import type { CatalogRow, EarnedRow } from "./trophies";
 import { asMood, daysLeft, EMPTY_SCRAPBOOK, type Caption, type Memory, type Photo, type Scrapbook } from "./types";
@@ -121,4 +122,12 @@ export async function getExhibits(): Promise<ExhibitRow[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("exhibits").select("slot, kind, memory_id, trophy_key");
   return (data ?? []).map((r) => ({ slot: r.slot, kind: r.kind as ExhibitRow["kind"], memoryId: r.memory_id, trophyKey: r.trophy_key }));
+}
+
+/** The capsule shelf. Bodies are only ever returned by the database for capsules that have been opened. */
+export async function getCapsules(): Promise<{ capsules: Capsule[]; today: string }> {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("capsule_list");
+  return { capsules: mapCapsules(data), today: new Date().toISOString().slice(0, 10) };
 }

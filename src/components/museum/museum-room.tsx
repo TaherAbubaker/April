@@ -4,6 +4,7 @@ import { Trophy as TrophyIcon, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CapsulePanel } from "@/components/museum/capsule-panel";
 import { tint } from "@/components/memories/memory-card";
 import { SharedRoom } from "@/components/shared-room/shared-room";
 import {
@@ -16,10 +17,11 @@ import {
   toExhibits,
   type ExhibitRow,
 } from "@/features/memories/museum";
+import { friendlyCapsuleError, mapCapsules, shelfCapsules, type Capsule } from "@/features/memories/capsules";
 import { RARITY_LABEL, type Rarity, type Trophy } from "@/features/memories/trophies";
 import { memoryTitle, niceDate, stampText, type Memory } from "@/features/memories/types";
 import { ROOM_HEIGHT, ROOM_WIDTH, type PlacedItem, type Person, type RoomState } from "@/features/room/types";
-import { CABINET_SLOTS as CABINET_POS, FRAME_INNER } from "@/features/room/renderer/sprites-museum";
+import { CABINET_SLOTS as CABINET_POS, FRAME_INNER, SHELF_SLOTS } from "@/features/room/renderer/sprites-museum";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 
@@ -33,16 +35,21 @@ interface Props {
   memories: Memory[];
   trophies: Trophy[];
   initialExhibits: ExhibitRow[];
+  initialCapsules: Capsule[];
+  names: Record<string, string>;
+  /** Today's UTC day, decided on the server. */
+  today: string;
 }
 
-type Picker = { kind: "frame"; item: PlacedItem } | { kind: "cabinet" } | null;
+type Picker = { kind: "frame"; item: PlacedItem } | { kind: "cabinet" } | { kind: "capsules" } | null;
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
-export function MuseumRoom({ room, me, partner, reduceMotion, memories, trophies, initialExhibits }: Props) {
+export function MuseumRoom({ room, me, partner, reduceMotion, memories, trophies, initialExhibits, initialCapsules, names, today }: Props) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [rows, setRows] = useState(initialExhibits);
+  const [capsules, setCapsules] = useState(initialCapsules);
   const [picker, setPicker] = useState<Picker>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,10 +87,30 @@ export function MuseumRoom({ room, me, partner, reduceMotion, memories, trophies
     if (picker) sheet.current?.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
   }, [picker, reduceMotion]);
 
+  const reloadCapsules = useCallback(async () => {
+    const { data } = await supabase.rpc("capsule_list");
+    if (data) setCapsules(mapCapsules(data));
+  }, [supabase]);
+
+  const capsuleCall = useCallback(
+    async (fn: string, args: Record<string, unknown>) => {
+      setBusy(true);
+      setNote(null);
+      const { error } = await supabase.rpc(fn, args);
+      if (error) setNote(friendlyCapsuleError(error.message));
+      await reloadCapsules();
+      setBusy(false);
+      if (!error && fn === "capsule_open") router.refresh(); // the memory it leaves behind
+      return !error;
+    },
+    [supabase, reloadCapsules, router],
+  );
+
   const onExhibit = useCallback((item: PlacedItem) => {
     setNote(null);
-    setPicker(item.interaction === "cabinet" ? { kind: "cabinet" } : { kind: "frame", item });
-  }, []);
+    setPicker(item.interaction === "cabinet" ? { kind: "cabinet" } : item.interaction === "capsules" ? { kind: "capsules" } : { kind: "frame", item });
+    if (item.interaction === "capsules") void reloadCapsules();
+  }, [reloadCapsules]);
 
   const call = useCallback(
     async (fn: "exhibit_set" | "exhibit_clear", args: Record<string, string>) => {
@@ -141,6 +168,27 @@ export function MuseumRoom({ room, me, partner, reduceMotion, memories, trophies
           );
         })}
       {room.furniture
+        .filter((i) => i.key === "museum_shelf")
+        .flatMap((shelf) =>
+          shelfCapsules(capsules).map((c, i) => (
+            <span
+              key={`${shelf.id}:${c.id}`}
+              className={cn("absolute rounded-full", c.state === "ready" && !reduceMotion && "animate-pulse")}
+              style={{
+                left: pct(shelf.x - shelf.width / 2 + SHELF_SLOTS[i] - 5, ROOM_WIDTH),
+                top: pct(shelf.y - 14 - 1, ROOM_HEIGHT),
+                width: pct(10, ROOM_WIDTH),
+                height: pct(14, ROOM_HEIGHT),
+                background:
+                  c.state === "ready" ? "linear-gradient(#fbe29a 50%, #f2c24f 50%)" : c.state === "opened" ? "linear-gradient(#cfe5c9 50%, #a9d198 50%)" : "linear-gradient(#f0a3b5 50%, #c9587a 50%)",
+                boxShadow: c.state === "ready" ? "0 0 6px 1px #f5c46b" : "inset 0 -1px 0 rgba(0,0,0,.15)",
+              }}
+              role="img"
+              aria-label={`${c.title}: ${c.state === "opened" ? "opened" : c.state === "ready" ? "ready to open" : "sealed"}`}
+            />
+          )),
+        )}
+      {room.furniture
         .filter((i) => i.key === "museum_cabinet")
         .flatMap((cab) =>
           CABINET_SLOTS.map((slot, i) => {
@@ -179,14 +227,16 @@ export function MuseumRoom({ room, me, partner, reduceMotion, memories, trophies
       <SharedRoom room={room} me={me} partner={partner} reduceMotion={reduceMotion} area="museum" onExhibit={onExhibit} overlay={overlay} />
 
       {picker ? (
-        <div ref={sheet} role="dialog" aria-label={picker.kind === "frame" ? "Hang a memory" : "Trophy cabinet"} className="mt-4 rounded-xl bg-paper p-4 shadow-lift ring-1 ring-linen-deep">
+        <div ref={sheet} role="dialog" aria-label={picker.kind === "frame" ? "Hang a memory" : picker.kind === "capsules" ? "Capsule shelf" : "Trophy cabinet"} className="mt-4 rounded-xl bg-paper p-4 shadow-lift ring-1 ring-linen-deep">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="font-display text-xl font-semibold">{picker.kind === "frame" ? "Hang a memory" : "Trophy cabinet"}</p>
+              <p className="font-display text-xl font-semibold">{picker.kind === "frame" ? "Hang a memory" : picker.kind === "capsules" ? "Capsule shelf" : "Trophy cabinet"}</p>
               <p className="text-sm text-ink-soft">
                 {picker.kind === "frame"
                   ? "Pick something from your scrapbook. Either of you can change it any time."
-                  : `Up to ${CABINET_SLOTS.length} favourites. Tap a trophy to put it in, tap again to take it out.`}
+                  : picker.kind === "capsules"
+                    ? "Write to the two of you, seal it, and open it together on the day."
+                    : `Up to ${CABINET_SLOTS.length} favourites. Tap a trophy to put it in, tap again to take it out.`}
               </p>
             </div>
             <button type="button" onClick={() => setPicker(null)} aria-label="Close" className="rounded p-1 text-ink-soft hover:bg-petal">
@@ -194,13 +244,25 @@ export function MuseumRoom({ room, me, partner, reduceMotion, memories, trophies
             </button>
           </div>
 
-          {note ? (
+          {note && picker.kind !== "capsules" ? (
             <p role="status" className="mt-3 rounded-md bg-petal px-3 py-2 text-sm font-bold text-rose-deep">
               {note}
             </p>
           ) : null}
 
-          {picker.kind === "frame" ? (
+          {picker.kind === "capsules" ? (
+            <CapsulePanel
+              capsules={capsules}
+              names={names}
+              meId={me.id}
+              today={today}
+              busy={busy}
+              note={note}
+              onCreate={(title, date) => capsuleCall("capsule_create", { p_title: title, p_unlock_on: date })}
+              onAdd={(id, body) => capsuleCall("capsule_add", { p_capsule: id, p_body: body })}
+              onOpen={(id) => capsuleCall("capsule_open", { p_capsule: id })}
+            />
+          ) : picker.kind === "frame" ? (
             <>
               {frameMemory ? (
                 <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-linen/60 p-3 text-sm">

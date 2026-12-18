@@ -34,6 +34,9 @@ export interface GameSnapshot {
   winner?: string | null;
   coop?: boolean;
   ok?: boolean | null;
+  /** Set on the memory an opened time capsule leaves behind. */
+  capsule?: string;
+  notes?: number;
 }
 
 export interface Photo {
@@ -86,6 +89,7 @@ export function memoryTitle(m: Pick<Memory, "kind" | "title" | "snapshot">): str
 
 /** One warm line about how it went, written from the viewer's side. */
 export function memoryHeadline(m: Pick<Memory, "kind" | "snapshot">, meId: string): string | null {
+  if (m.snapshot.capsule) return "A time capsule, opened";
   if (m.kind !== "game") return null;
   const s = m.snapshot;
   if (s.coop) return s.ok ? "You did it together" : "Not this time, but together";

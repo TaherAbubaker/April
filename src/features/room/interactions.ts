@@ -63,6 +63,7 @@ export const INTERACTIONS: Record<RoomInteraction, InteractionDef> = {
   scores: { label: "Scoreboard", hint: "Who's winning?", action: { kind: "panel", panel: "scores" }, ready: true },
   frame: { label: "Picture frame", hint: "Hang a memory here", action: { kind: "exhibit" }, ready: true },
   cabinet: { label: "Trophy cabinet", hint: "Show off your favourites", action: { kind: "exhibit" }, ready: true },
+  capsules: { label: "Capsule shelf", hint: "Write to your future selves", action: { kind: "exhibit" }, ready: true },
   games: {
     label: "Computer",
     hint: "Games and Studio",

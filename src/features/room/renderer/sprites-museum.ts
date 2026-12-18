@@ -99,6 +99,23 @@ const museumCabinet: SpriteDef = {
   },
 };
 
+/** Slot centres on the capsule shelf (sprite pixels); a capsule is drawn about 11 x 14 around each. */
+export const SHELF_SLOTS: ReadonlyArray<number> = [9, 22, 35, 48, 61];
+
+const museumShelf: SpriteDef = {
+  width: 70,
+  height: 20,
+  paint(ctx) {
+    rect(ctx, C.woodDark, 0, 17, 70, 3);
+    rect(ctx, C.wood, 0, 16, 70, 2);
+    rect(ctx, C.woodLight, 0, 16, 70, 1);
+    // brackets
+    for (const x of [4, 62]) { rect(ctx, C.woodDark, x, 18, 3, 2); }
+    // little glow rings where capsules rest
+    for (const x of SHELF_SLOTS) ellipse(ctx, "rgba(0,0,0,0.12)", x, 16, 5, 1);
+  },
+};
+
 const museumBench: SpriteDef = {
   width: 64,
   height: 18,
@@ -176,6 +193,7 @@ const museumDoor: SpriteDef = {
 export const MUSEUM_SPRITES: Record<string, SpriteDef> = {
   museum_frame: museumFrame,
   museum_cabinet: museumCabinet,
+  museum_shelf: museumShelf,
   museum_bench: museumBench,
   museum_rug: museumRug,
   museum_cushion: museumCushion,

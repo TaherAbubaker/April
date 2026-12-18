@@ -4,7 +4,7 @@ import { MuseumRoom } from "@/components/museum/museum-room";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { getAppContext, getUserSettings } from "@/features/identity/server";
-import { getExhibits, getScrapbook, getTrophies } from "@/features/memories/server";
+import { getCapsules, getExhibits, getScrapbook, getTrophies } from "@/features/memories/server";
 import { shelf } from "@/features/memories/trophies";
 import { getRoomState } from "@/features/room/server";
 
@@ -12,11 +12,12 @@ export const metadata: Metadata = { title: "Museum" };
 
 async function MuseumContent() {
   const [{ viewer, partner }, settings] = await Promise.all([getAppContext(), getUserSettings()]);
-  const [room, scrapbook, trophies, exhibits] = await Promise.all([
+  const [room, scrapbook, trophies, exhibits, capsuleData] = await Promise.all([
     getRoomState(viewer.roomId, "museum"),
     getScrapbook(),
     getTrophies(),
     getExhibits(),
+    getCapsules(),
   ]);
   const names: Record<string, string> = { [viewer.id]: viewer.displayName, ...(partner ? { [partner.id]: partner.displayName } : {}) };
   return (
@@ -31,6 +32,9 @@ async function MuseumContent() {
           memories={scrapbook.memories}
           trophies={shelf(trophies.catalog, trophies.earned, names)}
           initialExhibits={exhibits}
+          initialCapsules={capsuleData.capsules}
+          today={capsuleData.today}
+          names={names}
         />
       </div>
     </>
