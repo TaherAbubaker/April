@@ -38,7 +38,15 @@ const SPECS: Spec[] = [
   { name: "Morning Walk", blurb: "Easy and bright. A song for the sofa.", bpm: 100, tonic: 60, minor: false, prog: [0, 4, 5, 3], bars: 24, seed: 11, mel: [0, 1, 2, 4, 7], har: [3, 4] },
   { name: "Rainy Window", blurb: "Slow and tender, with room to breathe.", bpm: 84, tonic: 57, minor: true, prog: [0, 5, 2, 6], bars: 22, seed: 29, mel: [3, 4, 7], har: [3, 4] },
   { name: "Dance Floor", blurb: "Quick and bouncy. Stay together!", bpm: 118, tonic: 67, minor: false, prog: [0, 3, 4, 3], bars: 26, seed: 47, mel: [0, 1, 5, 7, 2, 4], har: [1, 5, 4] },
+  { name: "Sunday Drive", blurb: "Windows down, an easy groove.", bpm: 108, tonic: 62, minor: false, prog: [0, 3, 4, 0], bars: 24, seed: 61, mel: [0, 2, 4, 7], har: [3, 4] },
+  { name: "Midnight Call", blurb: "Busier, and a little bittersweet.", bpm: 96, tonic: 59, minor: true, prog: [0, 3, 5, 4], bars: 28, seed: 73, mel: [0, 2, 3, 4, 7, 5], har: [1, 3, 4] },
+  { name: "Fireworks", blurb: "Fast. Everything at once. Hold on to each other.", bpm: 132, tonic: 64, minor: false, prog: [0, 4, 5, 3, 0, 4, 3, 4], bars: 30, seed: 89, mel: [0, 1, 2, 4, 5, 7], har: [1, 5, 4] },
 ];
+
+/** The order the songs open in (indexes into SONGS). The database uses the same order. Landing 60% together opens the next. */
+export const SONG_ORDER = [0, 1, 3, 2, 4, 5];
+export const UNLOCK_PCT = 60;
+export const TIER = ["Easy", "Gentle", "Bouncy", "Easy+", "Busy", "Fast"]; // by song index
 
 function compose(sp: Spec): Song {
   const scale = sp.minor ? MINOR : MAJOR;

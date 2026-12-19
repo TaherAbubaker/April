@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { BodyProps } from "@/components/arcade/sea-body";
 import type { DuState } from "@/features/arcade/classics";
-import { FALL_S, SONGS, applyHit, beatSec, chartFor, emptyTally, grade, midiHz, songLength, stars, type Grade, type Tally } from "@/features/arcade/duet";
+import { Lock } from "lucide-react";
+import { FALL_S, SONGS, SONG_ORDER, TIER, UNLOCK_PCT, applyHit, beatSec, chartFor, emptyTally, grade, midiHz, songLength, stars, type Grade, type Tally } from "@/features/arcade/duet";
 import { sfx, synth } from "@/features/arcade/sfx";
 
 const VW = 300;
@@ -187,6 +188,28 @@ export function DuetBody({ match, me, partner, act, supabase }: BodyProps<DuStat
   if (s.phase === "ready" && !finished) {
     return (
       <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
+        <ul className="grid w-full grid-cols-2 gap-2 text-left" aria-label="Songs">
+          {SONG_ORDER.map((idx) => {
+            const open = (s.unlocked ?? [0]).includes(idx);
+            const b = s.best?.[String(idx)];
+            const on = s.song === idx;
+            const locked = !open;
+            const anyReady = Object.values(s.ready ?? {}).some(Boolean);
+            return (
+              <li key={idx}>
+                <button type="button" disabled={locked || anyReady} aria-pressed={on} onClick={() => { void act("du_pick", { p_song: idx }); }}
+                  className={`flex h-full w-full flex-col rounded-2xl px-3 py-2 ring-1 transition ${on ? "bg-white/20 ring-sun" : "bg-[#2b2142] ring-white/10"} ${locked ? "opacity-55" : "hover:bg-white/10"}`}>
+                  <span className="flex items-center justify-between text-sm font-bold">
+                    <span>{SONGS[idx].name}</span>
+                    {locked ? <Lock className="size-3.5 text-cream/70" aria-label="Locked" /> : <span className="text-sun" aria-label={`${b?.stars ?? 0} of 3 stars`}>{[0, 1, 2].map((i) => (i < (b?.stars ?? 0) ? "★" : "☆")).join("")}</span>}
+                  </span>
+                  <span className="text-[11px] text-cream/60">{TIER[idx]} · {SONGS[idx].bpm} bpm{b ? ` · best ${b.pct}%` : ""}</span>
+                  {locked ? <span className="text-[11px] text-cream/60">Land {UNLOCK_PCT}% on the one before it.</span> : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
         <p className="font-display text-xl font-semibold">{song.name}</p>
         <p className="text-sm text-cream/75">{song.blurb}</p>
         <p className="rounded-2xl bg-[#2b2142] px-4 py-3 text-sm ring-1 ring-white/10">
@@ -216,7 +239,13 @@ export function DuetBody({ match, me, partner, act, supabase }: BodyProps<DuStat
             </div>
           ))}
         </div>
-        <p className="text-sm text-cream/75">{finished ? `Together you landed ${hits} of ${total} notes. ${s.ok ? "You made music!" : "Needed 60%. One more go?"}` : `Waiting for ${partner.displayName} to finish…`}</p>
+        <p className="text-sm text-cream/75">{finished ? `Together you landed ${hits} of ${total} notes${s.pct !== undefined ? ` (${s.pct}%)` : ""}. ${s.ok ? "You made music!" : `Needed ${UNLOCK_PCT}% to open the next song. One more go?`}` : `Waiting for ${partner.displayName} to finish…`}</p>
+        {finished && s.new_best ? <p className="rounded-full bg-sun/90 px-4 py-1 text-sm font-bold text-night">New best for {song.name}!</p> : null}
+        {finished && s.unlock !== undefined && s.unlock !== null ? (
+          <p className="rounded-2xl bg-rose/80 px-4 py-3 text-sm font-bold text-white ring-1 ring-white/30">
+            🔓 Unlocked: {SONGS[s.unlock]?.name}<span className="block text-xs font-normal">{SONGS[s.unlock]?.blurb}</span>
+          </p>
+        ) : null}
       </div>
     );
   }

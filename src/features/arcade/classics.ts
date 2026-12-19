@@ -267,6 +267,13 @@ export interface DuState {
   start_at: number | null;
   live: Record<string, DuLive>;
   done: Record<string, { score: number; hits: number; miss: number; perfect: number; maxc: number; total: number }>;
+  /** The room's progress when the round was made: which songs are open and the best marks. */
+  unlocked?: number[];
+  best?: Record<string, { pct: number; stars: number; plays: number }>;
+  /** After the round: the share landed, whether it beat the best, and a song it just opened. */
+  pct?: number;
+  new_best?: boolean;
+  unlock?: number | null;
   ok?: boolean;
   xp?: Xp;
 }

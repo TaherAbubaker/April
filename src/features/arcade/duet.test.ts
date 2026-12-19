@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { SONGS, chartFor, grade, applyHit, emptyTally, multiplier, stars, songLength, beatSec } from "./duet.ts";
+import { SONG_ORDER, SONGS, chartFor, grade, applyHit, emptyTally, multiplier, stars, songLength, beatSec } from "./duet.ts";
 
 describe("duet songs", () => {
-  it("has three playable songs of 40 to 75 seconds", () => {
-    assert.equal(SONGS.length, 3);
+  it("has six playable songs of 40 to 75 seconds", () => {
+    assert.equal(SONGS.length, 6);
     for (const s of SONGS) {
       const len = songLength(s);
       assert.ok(len > 40 && len < 75, `${s.name} ${len}`);
@@ -64,5 +64,17 @@ describe("duet scoring", () => {
     assert.equal(stars(80, 100), 2);
     assert.equal(stars(60, 100), 1);
     assert.equal(stars(50, 100), 0);
+  });
+});
+
+describe("duet unlock order", () => {
+  it("lists every song once, easiest first, starting with Morning Walk", () => {
+    assert.deepEqual([...SONG_ORDER].sort(), [0, 1, 2, 3, 4, 5]);
+    assert.equal(SONGS[SONG_ORDER[0]].name, "Morning Walk");
+    assert.equal(SONGS[SONG_ORDER[5]].name, "Fireworks");
+  });
+  it("gets harder along the chain: more notes a second", () => {
+    const density = (i: number) => (SONGS[i].melody.length + SONGS[i].harmony.length) / songLength(SONGS[i]);
+    assert.ok(density(SONG_ORDER[5]) > density(SONG_ORDER[0]));
   });
 });

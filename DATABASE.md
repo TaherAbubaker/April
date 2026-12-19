@@ -181,3 +181,8 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - `pl_set_mode(match, 'normal'|'april')`: either player, only before the first shot. April's seeds `state.orbs` (a "?" orb), `held` (power-ups per player), `streak`, `bomb` (a ball with a lit fuse), `slow`, and `perks` from the room's `room_achievements` count (1: Lucky start, 4: Wide pockets, 8: Eagle eye, 12: Double start).
 - `pl_shoot` gains defaulted params `p_use, p_sx, p_sy, p_got, p_burst`. The shooter still runs the physics; the server checks that the power-up is held, the orbs exist, the bomb matches, enforces the Freeze speed cap, rolls every prize itself, runs streaks, Shield, Second chance, the bomb re-arm and orb spawns, and stores `last.fx` so the partner's replay matches.
 - `rt_create_match('pl')` now starts in `mode: 'normal'`. Helper `pl_remove_one`.
+
+## 0041 — Duet: six songs and unlocks
+- `duet_progress (room_id, song, best_pct, best_stars, plays)`: read-only RLS for room members; written only by `du_record`.
+- `du_order()` is the unlock chain (song indexes 0,1,3,2,4,5). Landing 60% of the notes together on a song opens the next. `du_progress(room)` returns `{unlocked, best, default}`; new Duet matches snapshot it into their state and start on the newest open song.
+- `du_pick(match, song)`: either player, before anyone is ready, open songs only. `du_done` and `du_settle` now call `du_record`, which keeps the best mark once per round and stores `pct`, `new_best`, `unlock` in the match state.
