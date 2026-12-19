@@ -277,8 +277,27 @@ export interface PlState {
   shots: number;
   first: string;
   potted: Record<string, number[]>;
-  last: { kind?: string; by?: string; vx?: number; vy?: number; first?: number; pocketed?: number[]; foul?: boolean; reason?: string | null; from?: Record<string, [number, number]>; seq?: number };
+  last: {
+    kind?: string; by?: string; vx?: number; vy?: number; first?: number; pocketed?: number[]; foul?: boolean; reason?: string | null;
+    from?: Record<string, [number, number]>; seq?: number;
+    /** April's mode: what was switched on for the shot, so the partner's replay matches. */
+    fx?: PlFx;
+    gain?: string[]; streak?: number;
+  };
+  /** "normal" (older matches have none) or "april". The rest is only there in April's mode. */
+  mode?: "normal" | "april";
+  orbs?: { id: number; x: number; y: number }[];
+  held?: Record<string, string[]>;
+  streak?: Record<string, number>;
+  bomb?: number;
+  slow?: string | null;
+  perks?: string[];
   xp?: Xp;
+}
+
+export interface PlFx {
+  use: string | null; sx: number; sy: number; pb: number; bomb: number;
+  orbs: { id: number; x: number; y: number }[]; got: number[]; burst: number;
 }
 
 export interface MsState {

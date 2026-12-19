@@ -28,7 +28,7 @@ const MAX_STEPS = 240 * 14;
 
 export type Balls = Record<string, [number, number]>;
 export interface Frame { t: number; balls: Balls }
-export interface Hit { t: number; kind: "clack" | "rail" | "pocket" | "strike"; v: number; ball?: number }
+export interface Hit { t: number; kind: "clack" | "rail" | "pocket" | "strike" | "orb" | "boom"; v: number; ball?: number }
 export interface ShotResult {
   final: Balls;
   pocketed: number[];
@@ -36,7 +36,23 @@ export interface ShotResult {
   frames: Frame[]; // about 60 a second, for the animation
   hits: Hit[];
   steps: number;
+  /** April's mode: the bomb ball that went off (0 if none) and the orbs the white ball rolled over. */
+  burst: number;
+  got: number[];
 }
+
+/** April's mode tweaks for one shot. Every phone builds these from the same server state, so the replay matches. */
+export interface SimOpts {
+  ghost?: boolean; // the white ball passes through the first ball it meets
+  magnet?: boolean; // every pocket tugs on rolling balls that pass near it
+  bouncy?: boolean; // lively cushions: the rubber gives back almost everything
+  pocketBonus?: number; // the pockets are a little wider (a hot streak)
+  spin?: [number, number]; // [side, top(+)/back(-)] each from -1 to 1
+  bomb?: number; // the ball with the fuse lit (0 = none)
+  orbs?: { id: number; x: number; y: number }[];
+}
+export const ORB_R = 10;
+export const BOMB_REACH = 140;
 
 /** How much of its speed a ball keeps off a cushion: nearly all when it is soft, much less when it is hard. */
 const railE = (vn: number): number => RAIL_E_SLOW - (RAIL_E_SLOW - RAIL_E_FAST) * Math.min(1, vn / 1200);
@@ -44,7 +60,7 @@ const railE = (vn: number): number => RAIL_E_SLOW - (RAIL_E_SLOW - RAIL_E_FAST) 
 export const group = (n: number): "solid" | "stripe" | null => (n >= 1 && n <= 7 ? "solid" : n >= 9 && n <= 15 ? "stripe" : null);
 
 /** Run one shot to the end. `balls` is not modified. */
-export function simulate(start: Balls, vx: number, vy: number): ShotResult {
+export function simulate(start: Balls, vx: number, vy: number, opts: SimOpts = {}): ShotResult {
   const ids = Object.keys(start).map(Number).sort((a, b) => a - b);
   const n = ids.length;
   const px = new Array<number>(n), py = new Array<number>(n), qx = new Array<number>(n), qy = new Array<number>(n);
@@ -59,6 +75,14 @@ export function simulate(start: Balls, vx: number, vy: number): ShotResult {
   const hits: Hit[] = [];
   const pocketed: number[] = [];
   let first = 0;
+  const PR = POCKET_R + (opts.pocketBonus ?? 0);
+  const bombIx = opts.bomb ? ids.indexOf(opts.bomb) : -1;
+  let burst = 0;
+  const got: number[] = [];
+  let ghostIx = -1; // the ball the white one is passing through
+  let spinSide = opts.spin ? opts.spin[0] : 0;
+  let spinTop = opts.spin ? opts.spin[1] : 0;
+  let ballSeen = false; // side spin acts on the first cushion before any ball is touched
   const snap = (t: number) => {
     const b: Balls = {};
     for (let i = 0; i < n; i++) if (live[i]) b[String(ids[i])] = [px[i], py[i]];
@@ -86,6 +110,26 @@ export function simulate(start: Balls, vx: number, vy: number): ShotResult {
       for (let i = 0; i < n; i++) if (live[i] && (qx[i] !== 0 || qy[i] !== 0)) any = true;
       if (!any) break;
     }
+    if (opts.magnet) {
+      for (let i = 0; i < n; i++) {
+        if (!live[i] || (qx[i] === 0 && qy[i] === 0)) continue;
+        for (const [cx, cy] of POCKETS) {
+          const dx = cx - px[i], dy = cy - py[i];
+          const d2m = dx * dx + dy * dy;
+          if (d2m > 120 * 120 || d2m < 1) continue;
+          const d = Math.sqrt(d2m);
+          const pull = 420 * (1 - d / 120) * DT;
+          qx[i] += (dx / d) * pull; qy[i] += (dy / d) * pull;
+        }
+      }
+    }
+    if (cue >= 0 && live[cue] && opts.orbs) {
+      for (const o of opts.orbs) {
+        if (got.includes(o.id)) continue;
+        const dx = px[cue] - o.x, dy = py[cue] - o.y;
+        if (dx * dx + dy * dy < (R + ORB_R) * (R + ORB_R)) { got.push(o.id); hits.push({ t: steps * DT, kind: "orb", v: 1, ball: o.id }); }
+      }
+    }
     // pockets first, so a ball at a mouth drops instead of bouncing off the rail
     for (let i = 0; i < n; i++) {
       if (!live[i]) continue;
@@ -94,7 +138,7 @@ export function simulate(start: Balls, vx: number, vy: number): ShotResult {
         const d2p = dx * dx + dy * dy;
         const sp2 = qx[i] * qx[i] + qy[i] * qy[i];
         // deep in the mouth it always drops; near the edge only if it is not flying
-        if (d2p < POCKET_R * POCKET_R * 0.7 || (d2p < POCKET_R * POCKET_R && sp2 < DROP_SPEED * DROP_SPEED)) {
+        if (d2p < PR * PR * 0.7 || (d2p < PR * PR && sp2 < DROP_SPEED * DROP_SPEED)) {
           live[i] = false;
           pocketed.push(ids[i]);
           hits.push({ t: steps * DT, kind: "pocket", v: 1, ball: ids[i] });
@@ -106,11 +150,23 @@ export function simulate(start: Balls, vx: number, vy: number): ShotResult {
     for (let i = 0; i < n; i++) {
       if (!live[i]) continue;
       let hit = 0;
-      if (px[i] < R) { px[i] = R + (R - px[i]); if (qx[i] < 0) { hit = -qx[i]; qx[i] = -qx[i] * railE(hit); qy[i] *= RAIL_GRIP; } }
-      else if (px[i] > W - R) { px[i] = W - R - (px[i] - (W - R)); if (qx[i] > 0) { hit = qx[i]; qx[i] = -qx[i] * railE(hit); qy[i] *= RAIL_GRIP; } }
-      if (py[i] < R) { py[i] = R + (R - py[i]); if (qy[i] < 0) { hit = Math.max(hit, -qy[i]); qy[i] = -qy[i] * railE(-qy[i]); qx[i] *= RAIL_GRIP; } }
-      else if (py[i] > H - R) { py[i] = H - R - (py[i] - (H - R)); if (qy[i] > 0) { hit = Math.max(hit, qy[i]); qy[i] = -qy[i] * railE(qy[i]); qx[i] *= RAIL_GRIP; } }
-      if (hit > 30) hits.push({ t: steps * DT, kind: "rail", v: Math.min(1, hit / 700) });
+      const e = (v: number) => (opts.bouncy ? 0.97 : railE(v));
+      const grip = opts.bouncy ? 1 : RAIL_GRIP;
+      const vx0 = qx[i], vy0 = qy[i];
+      if (px[i] < R) { px[i] = R + (R - px[i]); if (qx[i] < 0) { hit = -qx[i]; qx[i] = -qx[i] * e(hit); qy[i] *= grip; } }
+      else if (px[i] > W - R) { px[i] = W - R - (px[i] - (W - R)); if (qx[i] > 0) { hit = qx[i]; qx[i] = -qx[i] * e(hit); qy[i] *= grip; } }
+      if (py[i] < R) { py[i] = R + (R - py[i]); if (qy[i] < 0) { hit = Math.max(hit, -qy[i]); qy[i] = -qy[i] * e(-qy[i]); qx[i] *= grip; } }
+      else if (py[i] > H - R) { py[i] = H - R - (py[i] - (H - R)); if (qy[i] > 0) { hit = Math.max(hit, qy[i]); qy[i] = -qy[i] * e(qy[i]); qx[i] *= grip; } }
+      if (hit > 30) {
+        hits.push({ t: steps * DT, kind: "rail", v: Math.min(1, hit / 700) });
+        if (i === cue && spinSide !== 0 && !ballSeen) {
+          // side spin bites the first cushion: the ball skids sideways off it
+          const s0 = Math.sqrt(vx0 * vx0 + vy0 * vy0) || 1;
+          qx[i] += (-vy0 / s0) * spinSide * 0.16 * s0;
+          qy[i] += (vx0 / s0) * spinSide * 0.16 * s0;
+          spinSide = 0;
+        }
+      }
       // the cushion tips at the pocket mouths
       for (const [kx, ky] of KNUCKLES) {
         const dx = px[i] - kx, dy = py[i] - ky;
@@ -135,16 +191,42 @@ export function simulate(start: Balls, vx: number, vy: number): ShotResult {
         const dx = px[j] - px[i], dy = py[j] - py[i];
         const d2 = dx * dx + dy * dy;
         if (d2 >= 4 * R * R || d2 === 0) continue;
+        const withCue = i === cue || j === cue;
+        const other = i === cue ? j : i;
+        if (withCue && other === ghostIx) continue;
+        if (withCue && opts.ghost && ghostIx < 0 && first === 0) {
+          ghostIx = other; first = ids[other]; ballSeen = true;
+          continue;
+        }
         const d = Math.sqrt(d2);
         const nx = dx / d, ny = dy / d;
         const push = (2 * R - d) / 2;
         px[i] -= nx * push; py[i] -= ny * push; px[j] += nx * push; py[j] += ny * push;
         const rv = (qx[i] - qx[j]) * nx + (qy[i] - qy[j]) * ny;
         if (rv > 0) {
+          const cvx = cue >= 0 ? qx[cue] : 0, cvy = cue >= 0 ? qy[cue] : 0;
           const imp = (rv * (1 + BALL_E)) / 2;
           qx[i] -= imp * nx; qy[i] -= imp * ny; qx[j] += imp * nx; qy[j] += imp * ny;
           if (rv > 25) hits.push({ t: steps * DT, kind: "clack", v: Math.min(1, rv / 900) });
-          if (first === 0 && (ids[i] === 0 || ids[j] === 0)) first = ids[i] === 0 ? ids[j] : ids[i];
+          if (first === 0 && withCue) first = ids[other];
+          if (withCue) {
+            ballSeen = true;
+            if (spinTop !== 0) { qx[cue] += cvx * spinTop * 0.4; qy[cue] += cvy * spinTop * 0.4; spinTop = 0; } // follow or draw
+          }
+          if (bombIx >= 0 && burst === 0 && (i === bombIx || j === bombIx) && rv > 420) {
+            burst = opts.bomb ?? 0;
+            live[bombIx] = false;
+            hits.push({ t: steps * DT, kind: "boom", v: 1, ball: burst });
+            for (let m = 0; m < n; m++) {
+              if (!live[m]) continue;
+              const ex = px[m] - px[bombIx], ey = py[m] - py[bombIx];
+              const e2 = ex * ex + ey * ey;
+              if (e2 >= BOMB_REACH * BOMB_REACH || e2 < 1) continue;
+              const ed = Math.sqrt(e2);
+              const kick = 160 + 520 * (1 - ed / BOMB_REACH);
+              qx[m] += (ex / ed) * kick; qy[m] += (ey / ed) * kick;
+            }
+          }
         }
       }
     }
@@ -155,7 +237,7 @@ export function simulate(start: Balls, vx: number, vy: number): ShotResult {
   snap(steps * DT);
   const final: Balls = {};
   for (let i = 0; i < n; i++) if (live[i]) final[String(ids[i])] = [Math.round(px[i] * 10) / 10, Math.round(py[i] * 10) / 10];
-  return { final, pocketed: pocketed.slice().sort((a, b) => a - b), first, frames, hits, steps };
+  return { final, pocketed: pocketed.slice().sort((a, b) => a - b), first, frames, hits, steps, burst, got };
 }
 
 /** Where the cue ball would first touch something along a direction (for the aiming guide). */

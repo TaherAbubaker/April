@@ -73,3 +73,41 @@ describe("pool feel", () => {
     }
   });
 });
+
+describe("April's mode physics", () => {
+  it("the white ball collects an orb it rolls over, and only that one", () => {
+    const r = simulate({ "0": [200, 200] }, 600, 0, { orbs: [{ id: 1, x: 320, y: 200 }, { id: 2, x: 320, y: 300 }] });
+    assert.deepEqual(r.got, [1]);
+  });
+  it("ghost: the white ball passes through the first ball and carries on", () => {
+    const start: Balls = { "0": [200, 200], "1": [300, 200] };
+    const at = (r: ReturnType<typeof simulate>, t: number) => r.frames.find((f) => f.t >= t)!.balls;
+    const solid = simulate(start, 700, 0);
+    const ghost = simulate(start, 700, 0, { ghost: true });
+    assert.equal(ghost.first, 1);
+    assert.ok(Math.abs(at(ghost, 0.3)["1"][0] - 300) < 0.5, "the ghosted ball is not moved");
+    assert.ok(at(ghost, 0.3)["0"][0] > 330, "the white ball is through");
+    assert.ok(at(solid, 0.3)["1"][0] > 330, "a normal hit does move it");
+  });
+  it("a hard hit sets the bomb off and blows nearby balls away; a gentle one does not", () => {
+    const start: Balls = { "0": [200, 200], "9": [300, 200], "3": [330, 240] };
+    const hard = simulate(start, 1300, 0, { bomb: 9 });
+    assert.equal(hard.burst, 9);
+    assert.ok(!("9" in hard.final));
+    const soft = simulate(start, 260, 0, { bomb: 9 });
+    assert.equal(soft.burst, 0);
+  });
+  it("bouncy cushions keep more speed, and spin is deterministic", () => {
+    const railsOf = (o?: { bouncy: boolean }) => simulate({ "0": [300, 200] }, 540, 720, o).hits.filter((h) => h.kind === "rail").length;
+    assert.ok(railsOf({ bouncy: true }) >= railsOf(), "the lively cushions keep it bouncing at least as long");
+    const s1 = simulate(rack(), 1300, 30, { spin: [0.5, -0.5] });
+    const s2 = simulate(rack(), 1300, 30, { spin: [0.5, -0.5] });
+    assert.deepEqual(s1.final, s2.final);
+  });
+  it("a hot streak widens the pockets", () => {
+    const start: Balls = { "0": [60, 40] };
+    const plain = simulate(start, -150, -90);
+    const wide = simulate(start, -150, -90, { pocketBonus: 6 });
+    assert.ok(wide.pocketed.length >= plain.pocketed.length);
+  });
+});

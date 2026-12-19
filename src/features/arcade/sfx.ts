@@ -178,6 +178,21 @@ export const sfx = {
       tone(c, t, 430, 0.06, "triangle", 0.1 + 0.22 * k, 230);
       tone(c, t, 2100, 0.02, "sine", 0.03 + 0.06 * k);
     }),
+  /** Rolling over a "?" orb: a bright little rising chime. */
+  orb: () =>
+    play((c, t) => {
+      [660, 880, 1320].forEach((f, i) => tone(c, t + i * 0.07, f, 0.22, "triangle", 0.14));
+    }),
+  /** A power-up is switched on. */
+  power: () => play((c, t) => { tone(c, t, 300, 0.25, "sawtooth", 0.08, 900); tone(c, t + 0.1, 900, 0.18, "sine", 0.12); }),
+  /** The bomb ball going off. */
+  boom: () =>
+    play((c, t) => {
+      click(c, t, 300, 0.6);
+      click(c, t, 120, 0.5);
+      tone(c, t, 140, 0.55, "sine", 0.45, 38);
+      click(c, t + 0.08, 700, 0.2);
+    }),
   /** The soft rumble of balls rolling on cloth. Set its level (0..1) every frame while they move, 0 to let it fade. */
   roll: (level: number) => setRoll(level),
 };
