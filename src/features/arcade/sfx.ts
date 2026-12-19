@@ -66,6 +66,31 @@ function click(c: AudioContext, t: number, freq: number, vol: number) {
   s.stop(t + 0.06);
 }
 
+let rollGain: GainNode | null = null;
+let rollSrc: AudioBufferSourceNode | null = null;
+function setRoll(level: number) {
+  const c = audio();
+  if (!c) return;
+  if (!rollSrc) {
+    const long = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = long.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) { last = last * 0.96 + (Math.random() * 2 - 1) * 0.04; d[i] = last * 6; } // brown-ish noise
+    const src = c.createBufferSource();
+    src.buffer = long;
+    src.loop = true;
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 380;
+    rollGain = c.createGain();
+    rollGain.gain.value = 0;
+    src.connect(lp).connect(rollGain).connect(c.destination);
+    src.start();
+    rollSrc = src;
+  }
+  rollGain?.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * 0.14, c.currentTime, 0.06);
+}
+
 const play = (fn: (c: AudioContext, t: number) => void) => {
   const c = audio();
   if (c) fn(c, c.currentTime + 0.01);
@@ -117,11 +142,44 @@ export const sfx = {
   whoosh: () => play((c, t) => click(c, t, 900, 0.2)),
   count: () => play((c, t) => tone(c, t, 660, 0.12, "square", 0.1)),
   go: () => play((c, t) => tone(c, t, 1320, 0.35, "square", 0.12)),
-  /** Two balls meeting: a hard click whose loudness follows the speed (0..1). */
-  clack: (v: number) => play((c, t) => { click(c, t, 2600, 0.15 + 0.5 * Math.min(1, v)); tone(c, t, 900, 0.03, "sine", 0.05 + 0.1 * Math.min(1, v)); }),
-  rail: (v: number) => play((c, t) => tone(c, t, 110, 0.08, "sine", 0.06 + 0.2 * Math.min(1, v), 70)),
-  pocket: () => play((c, t) => { tone(c, t, 220, 0.2, "sine", 0.2, 90); click(c, t + 0.12, 700, 0.15); }),
-  strike: (v: number) => play((c, t) => { click(c, t, 1800, 0.2 + 0.5 * Math.min(1, v)); tone(c, t, 260, 0.06, "sine", 0.1 + 0.15 * Math.min(1, v), 120); }),
+  /** Two balls meeting: a hard glassy click whose loudness and brightness follow the speed (0..1). */
+  clack: (v: number) =>
+    play((c, t) => {
+      const k = Math.min(1, v);
+      const pitch = 1 + (Math.random() - 0.5) * 0.12;
+      click(c, t, 3300 * pitch, 0.14 + 0.5 * k);
+      tone(c, t, 2350 * pitch, 0.05, "triangle", 0.04 + 0.12 * k);
+      tone(c, t, 4300 * pitch, 0.03, "sine", 0.02 + 0.07 * k);
+      tone(c, t, 1150 * pitch, 0.09, "sine", 0.02 + 0.05 * k);
+    }),
+  /** A ball on the cushion: a dull rubber thud with a little low body. */
+  rail: (v: number) =>
+    play((c, t) => {
+      const k = Math.min(1, v);
+      click(c, t, 320, 0.12 + 0.45 * k);
+      tone(c, t, 105, 0.14, "sine", 0.06 + 0.22 * k, 55);
+      tone(c, t + 0.015, 190, 0.05, "triangle", 0.02 + 0.05 * k);
+    }),
+  /** A ball dropping: it rattles through the jaws, runs down the chute and knocks into the others. */
+  pocket: () =>
+    play((c, t) => {
+      click(c, t, 2100, 0.16);
+      click(c, t + 0.05, 1600, 0.12);
+      tone(c, t + 0.04, 300, 0.32, "sine", 0.1, 95);
+      click(c, t + 0.15, 1100, 0.1);
+      click(c, t + 0.22, 800, 0.1);
+      tone(c, t + 0.3, 140, 0.16, "sine", 0.2, 70);
+    }),
+  /** The cue tip meeting the white ball: a short, woody "tock" that is harder for a harder shot. */
+  strike: (v: number) =>
+    play((c, t) => {
+      const k = Math.min(1, v);
+      click(c, t, 1500, 0.22 + 0.5 * k);
+      tone(c, t, 430, 0.06, "triangle", 0.1 + 0.22 * k, 230);
+      tone(c, t, 2100, 0.02, "sine", 0.03 + 0.06 * k);
+    }),
+  /** The soft rumble of balls rolling on cloth. Set its level (0..1) every frame while they move, 0 to let it fade. */
+  roll: (level: number) => setRoll(level),
 };
 
 /** Lower-level pieces for games that schedule their own sound (the rhythm game). */

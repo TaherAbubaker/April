@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { BodyProps } from "@/components/arcade/sea-body";
 import type { PlState } from "@/features/arcade/classics";
 import { H, MAX_SPEED, POCKETS, POCKET_R, R, W, aimGuide, cueSpotOk, simulate, type Balls, type ShotResult } from "@/features/arcade/pool";
+import { IDENTITY, paintBall, roll, startOrientation, toView, type Mat3 } from "@/features/arcade/pool-ball";
 import { sfx } from "@/features/arcade/sfx";
 
 const M = 38; // rail
@@ -127,16 +128,58 @@ export function PoolBody({ match, me, partner, busy, act, reduceMotion }: BodyPr
     cv.addEventListener("pointerup", up);
     cv.addEventListener("pointercancel", () => { aim.current = null; });
 
-    const ball = (id: number, x: number, y: number) => {
-      ctx.fillStyle = "rgba(0,0,0,0.28)"; ctx.beginPath(); ctx.arc(x + 2, y + 3, R, 0, 7); ctx.fill();
-      ctx.save();
-      ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.clip();
-      ctx.fillStyle = id > 8 ? "#fff7ea" : colorOf(id); ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
-      if (id > 8) { ctx.fillStyle = colorOf(id); ctx.fillRect(x - R, y - R * 0.55, 2 * R, R * 1.1); }
-      ctx.restore();
-      if (id > 0) { ctx.fillStyle = "#fff7ea"; ctx.beginPath(); ctx.arc(x, y, R * 0.45, 0, 7); ctx.fill(); ctx.fillStyle = "#161616"; ctx.font = "bold 8px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(id), x, y + 0.5); }
-      ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.beginPath(); ctx.arc(x - R * 0.35, y - R * 0.4, R * 0.22, 0, 7); ctx.fill();
+    // each ball rolls as it moves: it keeps an orientation, and is painted as a little shaded sphere
+    const orient = new Map<number, Mat3>();
+    const prev = new Map<number, [number, number]>();
+    const SZ = 44;
+    const sprite = document.createElement("canvas");
+    sprite.width = SZ;
+    sprite.height = SZ;
+    const sctx = sprite.getContext("2d");
+    const img = sctx?.createImageData(SZ, SZ);
+    const turn = (balls: Balls) => {
+      for (const key of Object.keys(balls)) {
+        const id = Number(key);
+        const [x, y] = balls[key];
+        const p = prev.get(id);
+        let m = orient.get(id) ?? (id === 0 ? IDENTITY : startOrientation(id));
+        if (p) {
+          const dx = x - p[0], dy = y - p[1];
+          if (dx * dx + dy * dy < 40 * 40) m = roll(m, dx, dy, R); // a jump (ball in hand, a reset) is not a roll
+        }
+        orient.set(id, m);
+        prev.set(id, [x, y]);
+      }
+      for (const id of [...prev.keys()]) if (!(String(id) in balls)) { prev.delete(id); }
     };
+    const ball = (id: number, x: number, y: number) => {
+      ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(x + 2.5, y + 3.5, R * 1.02, R * 0.92, 0, 0, 7); ctx.fill();
+      const m = orient.get(id) ?? (id === 0 ? IDENTITY : startOrientation(id));
+      if (sctx && img) {
+        paintBall(img, SZ, m, id, id > 8 ? colorOf(id) : colorOf(id));
+        sctx.putImageData(img, 0, 0);
+        ctx.drawImage(sprite, x - R, y - R, 2 * R, 2 * R);
+      }
+      if (id > 0) {
+        // the number rides on the white disc: show whichever end of the ball's axis is facing us
+        for (const dir of [1, -1]) {
+          const v = toView(m, 0, 0, dir);
+          if (v[2] < 0.35) continue;
+          ctx.save();
+          ctx.translate(x + v[0] * R * 0.92, y + v[1] * R * 0.92);
+          ctx.scale(v[2], 1);
+          ctx.fillStyle = "#161616";
+          ctx.font = "bold 8px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(id), 0, 0.5);
+          ctx.restore();
+        }
+      }
+    };
+    const prevSpeed = new Map<string, [number, number]>();
+    let lastNow = 0;
+    let rolling = false;
 
     const frame = (now: number) => {
       const L = live.current;
@@ -155,6 +198,18 @@ export function PoolBody({ match, me, partner, busy, act, reduceMotion }: BodyPr
       } else if (L.s.inhand && cue.current) {
         balls = { ...L.s.balls, "0": cue.current };
       }
+      turn(balls);
+      if (A || rolling) {
+        // the rumble follows the fastest ball
+        let fast = 0;
+        const dt = Math.max(0.001, (now - lastNow) / 1000);
+        if (A) for (const key of Object.keys(balls)) { const p0 = prevSpeed.get(key); if (p0) fast = Math.max(fast, Math.hypot(balls[key][0] - p0[0], balls[key][1] - p0[1]) / dt); }
+        sfx.roll(A ? Math.min(1, fast / 900) : 0);
+        rolling = !!A;
+      }
+      prevSpeed.clear();
+      for (const key of Object.keys(balls)) prevSpeed.set(key, [balls[key][0], balls[key][1]]);
+      lastNow = now;
       // table
       ctx.save();
       ctx.fillStyle = "#6b4a2a"; ctx.fillRect(-M, -M, VW, VH);
@@ -201,6 +256,7 @@ export function PoolBody({ match, me, partner, busy, act, reduceMotion }: BodyPr
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
+      sfx.roll(0);
       ro.disconnect();
       cv.removeEventListener("pointerdown", down);
       cv.removeEventListener("pointermove", move);

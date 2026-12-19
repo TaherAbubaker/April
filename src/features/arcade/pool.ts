@@ -7,11 +7,22 @@ export const H = 400;
 export const R = 11;
 export const POCKET_R = 23;
 export const POCKETS: [number, number][] = [[0, 0], [W / 2, -4], [W, 0], [0, H], [W / 2, H + 4], [W, H]];
+/** The cushion tips at each pocket mouth. A ball hugging the rail can catch one and rattle out. */
+export const KNUCKLES: [number, number][] = [
+  [30, 0], [0, 30], [W / 2 - 32, 0], [W / 2 + 32, 0], [W - 30, 0], [W, 30],
+  [30, H], [0, H - 30], [W / 2 - 32, H], [W / 2 + 32, H], [W - 30, H], [W, H - 30],
+];
 export const MAX_SPEED = 1500;
 export const DT = 1 / 240;
-const DECEL = 125; // rolling friction, units per second per second
+const DECEL = 70; // cloth friction, units per second per second, at a crawl
+const DRAG = 0.06; // extra friction that grows with speed, so a fast ball sheds speed quickly and then glides
 const BALL_E = 0.96;
-const RAIL_E = 0.74;
+const RAIL_E_SLOW = 0.84; // a soft hit keeps most of its speed off the cushion...
+const RAIL_E_FAST = 0.62; // ...a hard one is swallowed by the rubber
+const RAIL_GRIP = 0.985; // a cushion also scrubs a little speed off the along-rail part
+const KNUCKLE_R = 4.5; // the rounded tips of the cushions on either side of a pocket mouth
+const KNUCKLE_E = 0.55;
+const DROP_SPEED = 720; // faster than this, a ball at a pocket's edge can still jump out
 const STOP = 4;
 const MAX_STEPS = 240 * 14;
 
@@ -26,6 +37,9 @@ export interface ShotResult {
   hits: Hit[];
   steps: number;
 }
+
+/** How much of its speed a ball keeps off a cushion: nearly all when it is soft, much less when it is hard. */
+const railE = (vn: number): number => RAIL_E_SLOW - (RAIL_E_SLOW - RAIL_E_FAST) * Math.min(1, vn / 1200);
 
 export const group = (n: number): "solid" | "stripe" | null => (n >= 1 && n <= 7 ? "solid" : n >= 9 && n <= 15 ? "stripe" : null);
 
@@ -61,7 +75,7 @@ export function simulate(start: Balls, vx: number, vy: number): ShotResult {
       const s2 = qx[i] * qx[i] + qy[i] * qy[i];
       if (s2 > 0) {
         const s = Math.sqrt(s2);
-        const ns = s - DECEL * DT;
+        const ns = s - (DECEL + DRAG * s) * DT;
         if (ns <= STOP) { qx[i] = 0; qy[i] = 0; } else { qx[i] = (qx[i] / s) * ns; qy[i] = (qy[i] / s) * ns; moving = true; }
       }
       px[i] += qx[i] * DT;
@@ -77,7 +91,10 @@ export function simulate(start: Balls, vx: number, vy: number): ShotResult {
       if (!live[i]) continue;
       for (const [cx, cy] of POCKETS) {
         const dx = px[i] - cx, dy = py[i] - cy;
-        if (dx * dx + dy * dy < POCKET_R * POCKET_R) {
+        const d2p = dx * dx + dy * dy;
+        const sp2 = qx[i] * qx[i] + qy[i] * qy[i];
+        // deep in the mouth it always drops; near the edge only if it is not flying
+        if (d2p < POCKET_R * POCKET_R * 0.7 || (d2p < POCKET_R * POCKET_R && sp2 < DROP_SPEED * DROP_SPEED)) {
           live[i] = false;
           pocketed.push(ids[i]);
           hits.push({ t: steps * DT, kind: "pocket", v: 1, ball: ids[i] });
@@ -85,15 +102,30 @@ export function simulate(start: Balls, vx: number, vy: number): ShotResult {
         }
       }
     }
-    // rails
+    // rails: the rubber swallows more of a hard hit, and scrubs a little speed off the sliding part
     for (let i = 0; i < n; i++) {
       if (!live[i]) continue;
       let hit = 0;
-      if (px[i] < R) { px[i] = R + (R - px[i]); if (qx[i] < 0) { hit = -qx[i]; qx[i] = -qx[i] * RAIL_E; } }
-      else if (px[i] > W - R) { px[i] = W - R - (px[i] - (W - R)); if (qx[i] > 0) { hit = qx[i]; qx[i] = -qx[i] * RAIL_E; } }
-      if (py[i] < R) { py[i] = R + (R - py[i]); if (qy[i] < 0) { hit = Math.max(hit, -qy[i]); qy[i] = -qy[i] * RAIL_E; } }
-      else if (py[i] > H - R) { py[i] = H - R - (py[i] - (H - R)); if (qy[i] > 0) { hit = Math.max(hit, qy[i]); qy[i] = -qy[i] * RAIL_E; } }
+      if (px[i] < R) { px[i] = R + (R - px[i]); if (qx[i] < 0) { hit = -qx[i]; qx[i] = -qx[i] * railE(hit); qy[i] *= RAIL_GRIP; } }
+      else if (px[i] > W - R) { px[i] = W - R - (px[i] - (W - R)); if (qx[i] > 0) { hit = qx[i]; qx[i] = -qx[i] * railE(hit); qy[i] *= RAIL_GRIP; } }
+      if (py[i] < R) { py[i] = R + (R - py[i]); if (qy[i] < 0) { hit = Math.max(hit, -qy[i]); qy[i] = -qy[i] * railE(-qy[i]); qx[i] *= RAIL_GRIP; } }
+      else if (py[i] > H - R) { py[i] = H - R - (py[i] - (H - R)); if (qy[i] > 0) { hit = Math.max(hit, qy[i]); qy[i] = -qy[i] * railE(qy[i]); qx[i] *= RAIL_GRIP; } }
       if (hit > 30) hits.push({ t: steps * DT, kind: "rail", v: Math.min(1, hit / 700) });
+      // the cushion tips at the pocket mouths
+      for (const [kx, ky] of KNUCKLES) {
+        const dx = px[i] - kx, dy = py[i] - ky;
+        const d2k = dx * dx + dy * dy;
+        const reach = R + KNUCKLE_R;
+        if (d2k >= reach * reach || d2k === 0) continue;
+        const d = Math.sqrt(d2k);
+        const nx = dx / d, ny = dy / d;
+        px[i] = kx + nx * reach; py[i] = ky + ny * reach;
+        const vn = qx[i] * nx + qy[i] * ny;
+        if (vn < 0) {
+          qx[i] -= (1 + KNUCKLE_E) * vn * nx; qy[i] -= (1 + KNUCKLE_E) * vn * ny;
+          if (-vn > 30) hits.push({ t: steps * DT, kind: "rail", v: Math.min(1, -vn / 700) });
+        }
+      }
     }
     // balls against balls
     for (let i = 0; i < n; i++) {
