@@ -125,7 +125,7 @@ export function XoTable({ me, partner, initialMatch, initialScoreboard, reduceMo
   const abandoned = match.status === "abandoned";
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#241b36] text-cream" style={{ backgroundImage: "radial-gradient(ellipse at 50% 45%, #3f2f5c 0%, #241b36 70%)" }}>
+    <div data-game-screen className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#241b36] text-cream" style={{ backgroundImage: "radial-gradient(ellipse at 50% 45%, #3f2f5c 0%, #241b36 70%)" }}>
       <header className="flex items-center gap-2 px-3 py-2">
         <Link href="/play" aria-label="Leave to the Arcade" className="grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/20">
           <ArrowLeft className="size-5" />
@@ -186,7 +186,7 @@ export function XoTable({ me, partner, initialMatch, initialScoreboard, reduceMo
         </div>
 
         {finished ? (
-          <div className="flex flex-col items-center gap-3 text-center">
+          <div data-noshot className="flex flex-col items-center gap-3 text-center">
             {myXp && !abandoned ? <p className="text-sm font-bold text-sun">{myXp.got > 0 ? `+${myXp.got} XP for your Home (${myXp.night}/${myXp.cap} tonight)` : "You are full of XP for tonight. Back tomorrow!"}</p> : null}
             {abandoned ? null : !draw ? <p className="text-sm text-cream/75">+1 point for {iWon ? "you" : partner.displayName}</p> : <p className="text-sm text-cream/75">No point for a draw.</p>}
             {match.status === "finished" ? <KeepMemoryButton matchId={match.id} /> : null}

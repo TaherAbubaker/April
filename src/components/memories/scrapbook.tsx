@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Camera, NotebookPen, RotateCcw, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ComingSoon } from "@/components/ui/coming-soon";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
@@ -17,6 +16,8 @@ import { MOODS, memoryTitle, SUGGESTION_WORDS, type Mood, type Scrapbook } from 
 import type { TimelineEvent } from "@/features/memories/timeline";
 import { LuckyNap } from "./lucky-nap";
 import type { CatalogRow, EarnedRow } from "@/features/memories/trophies";
+import { CapsulesTab } from "./capsules-tab";
+import type { Capsule } from "@/features/memories/capsules";
 import { TimelineView } from "./timeline-view";
 import { TrophyShelf } from "./trophy-shelf";
 import { MemoryCard, MOOD_ICONS } from "./memory-card";
@@ -24,11 +25,8 @@ import { MemoryCard, MOOD_ICONS } from "./memory-card";
 const TABS = ["Scrapbook", "Timeline", "Trophies", "Capsules"] as const;
 type Tab = (typeof TABS)[number];
 
-const LATER: Record<"Capsules", { summary: string; planned: string[] }> = {
-  Capsules: { summary: "Letters and photos sealed until a day you choose.", planned: ["Sealed for both of you", "Opens on its day, together", "Kept as a memory"] },
-};
 
-export function ScrapbookView({ data, timeline, trophies, names, meId, roomId, partnerName }: { data: Scrapbook; timeline: { events: TimelineEvent[]; nowIso: string }; trophies: { catalog: CatalogRow[]; earned: EarnedRow[] }; names: Record<string, string>; meId: string; roomId: string; partnerName: string }) {
+export function ScrapbookView({ data, timeline, trophies, capsules, names, meId, roomId, partnerName }: { data: Scrapbook; timeline: { events: TimelineEvent[]; nowIso: string }; trophies: { catalog: CatalogRow[]; earned: EarnedRow[] }; capsules: { capsules: Capsule[]; today: string }; names: Record<string, string>; meId: string; roomId: string; partnerName: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("Scrapbook");
   const [writing, setWriting] = useState(false);
@@ -69,8 +67,8 @@ export function ScrapbookView({ data, timeline, trophies, names, meId, roomId, p
         <TimelineView events={timeline.events} nowIso={timeline.nowIso} memories={data.memories} names={names} />
       ) : tab === "Trophies" ? (
         <TrophyShelf catalog={trophies.catalog} earned={trophies.earned} names={names} />
-      ) : tab !== "Scrapbook" ? (
-        <ComingSoon milestone={8} summary={LATER.Capsules.summary} planned={LATER.Capsules.planned} />
+      ) : tab === "Capsules" ? (
+        <CapsulesTab initial={capsules.capsules} names={names} meId={meId} today={capsules.today} />
       ) : (
         <div className="space-y-6">
           {data.suggestions.length ? (

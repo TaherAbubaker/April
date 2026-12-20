@@ -1,6 +1,6 @@
 "use client";
 
-import { Trophy as TrophyIcon, X } from "lucide-react";
+import { X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -8,6 +8,7 @@ import { CapsulePanel } from "@/components/museum/capsule-panel";
 import { PageView } from "@/components/studio/page-view";
 import { PixelArt } from "@/components/studio/pixel-art";
 import { tint } from "@/components/memories/memory-card";
+import { TrophyArt } from "@/components/memories/trophy-art";
 import { SharedRoom } from "@/components/shared-room/shared-room";
 import {
   CABINET_SLOTS,
@@ -20,14 +21,13 @@ import {
   type ExhibitRow,
 } from "@/features/memories/museum";
 import { friendlyCapsuleError, mapCapsules, shelfCapsules, type Capsule } from "@/features/memories/capsules";
-import { RARITY_LABEL, type Rarity, type Trophy } from "@/features/memories/trophies";
+import { RARITY_LABEL, type Trophy } from "@/features/memories/trophies";
 import { memoryTitle, niceDate, stampText, type Memory } from "@/features/memories/types";
 import { ROOM_HEIGHT, ROOM_WIDTH, type PlacedItem, type Person, type RoomState } from "@/features/room/types";
 import { CABINET_SLOTS as CABINET_POS, FRAME_INNER, SHELF_SLOTS } from "@/features/room/renderer/sprites-museum";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 
-const RARITY_COLOR: Record<Rarity, string> = { common: "#c98b57", uncommon: "#6fa8d6", rare: "#c9587a", legendary: "#f2c24f" };
 
 interface Props {
   room: RoomState;
@@ -201,23 +201,22 @@ export function MuseumRoom({ room, me, partner, reduceMotion, memories, trophies
             const t = exhibits[slot]?.trophyKey ? trophyByKey.get(exhibits[slot].trophyKey!) : null;
             if (!t) return null;
             const pos = CABINET_POS[i];
-            const size = 12;
+            const w = 14;
+            const h = 16;
             return (
               <span
                 key={`${cab.id}:${slot}`}
-                className="absolute grid place-items-center"
+                className="absolute"
                 style={{
-                  left: pct(cab.x - cab.width / 2 + pos.x - size / 2, ROOM_WIDTH),
-                  top: pct(cab.y - cab.height + pos.y - size / 2 + 1, ROOM_HEIGHT),
-                  width: pct(size, ROOM_WIDTH),
-                  height: pct(size, ROOM_HEIGHT),
-                  color: RARITY_COLOR[t.rarity],
-                  filter: t.rarity === "legendary" ? "drop-shadow(0 0 3px #f2c24f)" : undefined,
+                  left: pct(cab.x - cab.width / 2 + pos.x - w / 2, ROOM_WIDTH),
+                  top: pct(cab.y - cab.height + pos.y - 3 - h / 2, ROOM_HEIGHT),
+                  width: pct(w, ROOM_WIDTH),
+                  height: pct(h, ROOM_HEIGHT),
                 }}
                 aria-label={`${t.name} (${RARITY_LABEL[t.rarity]})`}
                 role="img"
               >
-                <TrophyIcon style={{ width: "100%", height: "100%" }} strokeWidth={2.4} fill="currentColor" fillOpacity={0.35} aria-hidden="true" />
+                <TrophyArt rarity={t.rarity} category={t.category} size={64} className="h-full w-full" />
               </span>
             );
           }),
@@ -347,8 +346,8 @@ export function MuseumRoom({ room, me, partner, reduceMotion, memories, trophies
                       aria-pressed={!!inSlot}
                       className={cn("flex w-full items-center gap-3 rounded-lg border border-linen-deep bg-paper p-2 text-left transition-colors hover:border-blossom hover:bg-petal disabled:opacity-50", inSlot && "border-rose bg-petal/60")}
                     >
-                      <span style={{ color: RARITY_COLOR[t.rarity] }} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-linen/60">
-                        <TrophyIcon size={22} fill="currentColor" fillOpacity={0.35} aria-hidden="true" />
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-[#4a3b66]">
+                        <TrophyArt rarity={t.rarity} category={t.category} size={38} />
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate font-bold">{t.name}</span>

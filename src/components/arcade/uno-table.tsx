@@ -215,7 +215,7 @@ export function UnoTable({ me, partner, initialMatch, initialHand, initialScoreb
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#241b36] text-cream" style={{ backgroundImage: "radial-gradient(ellipse at 50% 45%, #3f2f5c 0%, #241b36 70%)" }}>
+    <div data-game-screen className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[#241b36] text-cream" style={{ backgroundImage: "radial-gradient(ellipse at 50% 45%, #3f2f5c 0%, #241b36 70%)" }}>
       <header className="flex items-center gap-2 px-3 py-2">
         <Link href="/play" aria-label="Leave to the Arcade" className="grid size-10 place-items-center rounded-full bg-white/10 hover:bg-white/20">
           <ArrowLeft className="size-5" />
@@ -399,7 +399,7 @@ export function UnoTable({ me, partner, initialMatch, initialHand, initialScoreb
 
       {/* result */}
       {finished ? (
-        <div className="absolute inset-0 z-20 grid place-items-center bg-black/70" role="dialog" aria-label="Game over">
+        <div data-noshot className="absolute inset-0 z-20 grid place-items-center bg-black/70" role="dialog" aria-label="Game over">
           <motion.div initial={reduceMotion ? false : { scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="relative w-[min(92vw,22rem)] overflow-hidden rounded-2xl bg-[#2b2142] p-6 text-center shadow-lift ring-1 ring-rose/40">
             {!reduceMotion && match.winner
               ? Array.from({ length: 18 }).map((_, i) => (

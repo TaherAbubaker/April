@@ -282,6 +282,7 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
 
         {finished ? (
           <motion.div
+            data-noshot
             className="flex flex-col items-center gap-3 text-center"
             initial={reduceMotion ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}

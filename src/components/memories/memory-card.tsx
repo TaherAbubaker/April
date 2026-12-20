@@ -50,8 +50,8 @@ export function MemoryCard({ memory, meId, partnerName, index = 0, dimmed = fals
           {memory.photos.length > 1 ? <span className="absolute bottom-1.5 right-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-xs font-bold text-white">{memory.photos.length} photos</span> : null}
         </div>
       ) : (
-        <div className="relative flex h-20 items-end overflow-hidden rounded-md p-2" style={{ background: tint(memory.snapshot.game ?? memory.title ?? memory.kind) }}>
-          <p className="font-pixel text-lg leading-none text-ink">{memoryTitle(memory)}</p>
+        <div className="relative flex h-28 items-end overflow-hidden rounded-md p-2.5" style={{ background: `radial-gradient(circle at 20% 25%, rgba(255,255,255,.65) 0 6px, transparent 7px), radial-gradient(circle at 78% 62%, rgba(255,255,255,.5) 0 9px, transparent 10px), ${tint(memory.snapshot.game ?? memory.title ?? memory.kind)}` }}>
+          <p className="font-pixel text-2xl leading-none text-ink">{memoryTitle(memory)}</p>
           <span className="absolute right-1.5 top-1.5 rotate-6 rounded-sm border-2 border-rose px-1.5 py-0.5 font-pixel text-[0.7rem] uppercase leading-none tracking-wide text-rose">
             {stampText(memory.stamp)}
           </span>

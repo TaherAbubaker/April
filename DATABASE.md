@@ -200,3 +200,8 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - `hl_again`: Trust night spends a heart (3 a night, no time lost); other nights unchanged (2 s, twice a ship).
 - `hl_tick` on the last ship writes the dawn (`hl_dawn`), the `hl_nights` row, and a keepsake memory (kind game, title = gift, snapshot.keepsake) if the passenger docked right. Failures there never block finishing a night.
 - Lighthouse rank and language age are derived in the app from `hl_nights` and `hl_codes`.
+
+## 0044 — More trophies
+- 35 new `trophy_catalog` rows (49 total); categories widened with Harbor, Music, Memories, Studio, Chat.
+- `ach_check` now also counts co-op wins, days played, per-game plays, wins, Harbor Lights nights/ships/keepsakes, Duet stars/songs, kept memories/notes, capsules, finished creations, gifts and chat messages.
+- Trigger `ach_after_other` (memories, capsules, creations, creation_gifts, hl_nights, messages at 100/1000/5000) asks for a check; errors are swallowed so a trophy never blocks the action.

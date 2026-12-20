@@ -22,7 +22,7 @@ describe("Trophies with stories (0036)", () => {
 
   it("has a catalog entry for every trophy, readable by signed-in people and writable by nobody", async () => {
     const rows = await h.as(a, async () => (await db.query(`select * from public.trophy_catalog order by sort`)).rows);
-    assert.equal(rows.length, 14);
+    assert.equal(rows.length, 49);
     assert.ok(rows.every((r) => ["common", "uncommon", "rare", "legendary"].includes(r.rarity)));
     assert.equal(rows.find((r) => r.key === "variety-all").rarity, "legendary");
     assert.equal(rows.find((r) => r.key === "draw").hidden, true);

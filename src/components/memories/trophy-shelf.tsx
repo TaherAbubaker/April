@@ -1,10 +1,11 @@
 "use client";
 
-import { Lock, Trophy as TrophyIcon } from "lucide-react";
+import { Lock } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { shelf, RARITY_LABEL, type CatalogRow, type EarnedRow, type Rarity } from "@/features/memories/trophies";
 import { niceDate } from "@/features/memories/types";
 import { LuckyNap } from "./lucky-nap";
+import { TrophyArt } from "./trophy-art";
 
 const RARITY_STYLE: Record<Rarity, { card: string; badge: string; icon: string }> = {
   common: { card: "border-linen", badge: "bg-linen text-ink-soft", icon: "bg-linen text-ink-soft" },
@@ -34,8 +35,9 @@ export function TrophyShelf({ catalog, earned, names }: { catalog: CatalogRow[];
           const s = RARITY_STYLE[t.rarity];
           return (
             <li key={t.key} className={cn("flex gap-3 rounded-lg border-2 bg-paper p-4 shadow-soft", s.card, !t.earned && "opacity-75")}>
-              <span aria-hidden="true" className={cn("grid size-12 shrink-0 place-items-center rounded-full", t.earned ? s.icon : "bg-linen/70 text-ink-faint")}>
-                {t.earned ? <TrophyIcon size={22} /> : <Lock size={20} />}
+              <span aria-hidden="true" className={cn("relative grid size-14 shrink-0 place-items-center rounded-lg", t.earned ? "bg-[#4a3b66]" : "bg-linen/70")}>
+                <TrophyArt rarity={t.rarity} category={t.category} size={44} locked={!t.earned} />
+                {!t.earned ? <Lock size={14} className="absolute bottom-1 right-1 text-ink-faint" /> : null}
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
