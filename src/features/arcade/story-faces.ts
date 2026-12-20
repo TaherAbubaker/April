@@ -34,10 +34,26 @@ export const FACES: Record<string, Face> = {
     rows: [".gg......gg.", ".ggg....ggg.", ".gggggggggg.", "gggggggggggg", "gkkkggggkkkg", "ggkKkggkKkgg", "ggggwwwwgggg", ".gggwKKwggg.", "..gggwwggg..", "...gggggg..."],
     palette: { g: "#9a9aa6", k: "#3a3440", K: "#f6f0e0", w: "#e8e4dc" },
   },
+  fox: {
+    rows: ["oo........oo", "ooo......ooo", ".oooooooooo.", "ooKooooooKoo", "oooooooooooo", ".owwoooowwo.", "..wwwKKwww..", "...wwwwww...", "....wwww....", "............"],
+    palette: { o: "#e08a3a", w: "#f6ece0", K: INK },
+  },
+  owl: {
+    rows: [".t........t.", ".tt......tt.", ".tttttttttt.", "twwwttttwwwt", "twKwttttwKwt", "twwwtyytwwwt", ".tttttttttt.", ".tbtbtbtbtt.", "..tttttttt..", "...y....y..."],
+    palette: { t: "#9a7a58", w: "#f3ecd8", K: INK, y: "#f0b030", b: "#b08e68" },
+  },
+  frog: {
+    rows: [".ggg....ggg.", "gwwwg..gwwwg", "gwKwggggwKwg", "gggggggggggg", "gggggggggggg", "gglllllllllg", "gggggggggggg", ".gggggggggg.", "..gggggggg..", "...gg..gg..."],
+    palette: { g: "#6fb86a", w: "#f3f6e0", K: INK, l: "#3f7a4a" },
+  },
   postie: {
     rows: ["...cccccc...", "..cccccccc..", ".cccccccccc.", "..yssssssy..", "..sKsssKss..", "..ssssssss..", "..sssmmsss..", "...ssssss...", "..cccyyccc..", ".ccccccccccc"],
     palette: { c: "#3a5aa0", y: "#f2c36b", s: "#f2d0a8", K: INK, m: "#c4524a" },
   },
 };
 
-export const faceOf = (look: string): Face => FACES[look] ?? FACES.kid;
+/** A face by name, with an optional recolour (letter -> colour) so one look can be several people. */
+export const faceOf = (look: string, pal?: Record<string, string>): Face => {
+  const f = FACES[look] ?? FACES.kid;
+  return pal ? { rows: f.rows, palette: { ...f.palette, ...pal } } : f;
+};

@@ -186,3 +186,9 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - `duet_progress (room_id, song, best_pct, best_stars, plays)`: read-only RLS for room members; written only by `du_record`.
 - `du_order()` is the unlock chain (song indexes 0,1,3,2,4,5). Landing 60% of the notes together on a song opens the next. `du_progress(room)` returns `{unlocked, best, default}`; new Duet matches snapshot it into their state and start on the newest open song.
 - `du_pick(match, song)`: either player, before anyone is ready, open songs only. `du_done` and `du_settle` now call `du_record`, which keeps the best mark once per round and stores `pct`, `new_best`, `unlock` in the match state.
+
+## 0042 — The Other Side of the Story: nine suspects, two modes
+- `os_stories` rows replaced: five cases (three rewritten, two new), each 9 suspects and 9 reasons. Source: `supabase/stories/os-stories.mjs`; `node supabase/stories/gen.mjs` rebuilds the migration.
+- Suspect i is in group `i div 3` for clue A and `i mod 3` for clue B, so one group of each leaves exactly one suspect. `os_view` returns the caller's three groups, three overheard reasons (the true one + two the partner did not hear), and a hunch aimed at an innocent suspect in their own group.
+- `os_set_mode(match, 'coop'|'rival')` until the first accusation. Co-op: three tries, lock and agree, partial feedback. Rival: two tries each, accuse alone, first right answer wins (`game_finish` winner), a miss is only "not quite"; if both run out, no winner.
+- Old four-suspect cases still active are abandoned by the migration.

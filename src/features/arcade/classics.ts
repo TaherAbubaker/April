@@ -379,8 +379,15 @@ export interface OsSuspect {
   name: string;
   look: string;
   blurb: string;
+  /** Recolours for the face (letter -> colour), so two kids can look different. */
+  pal?: Record<string, string>;
 }
 export interface OsState {
+  /** 2 for the nine-suspect cases (older cases have none). */
+  v?: number;
+  mode?: "coop" | "rival";
+  /** Rival: how many accusations each player has used. */
+  tries?: Record<string, number>;
   story: number;
   title: string;
   intro: string;
@@ -399,7 +406,9 @@ export interface OsState {
 }
 export interface OsView {
   where: string;
-  saw: string[];
+  seen: string;
+  /** The three groups this player could tell apart, as suspect indexes. */
+  groups: { label: string; idx: number[] }[];
   think: string;
   heard: { idx: number; line: string }[];
 }
