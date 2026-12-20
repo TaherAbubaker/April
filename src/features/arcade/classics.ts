@@ -331,7 +331,33 @@ export interface HlReveal {
   timeout: boolean;
   signal: string | null;
   chosen: { kind: number; buoy: boolean; bell: boolean };
+  passenger?: HlPassenger | null;
 }
+export interface HlPassenger {
+  name: string;
+  gift: string;
+}
+export interface HlDawn {
+  home: number;
+  ships: number;
+  best_streak: number;
+  saved: { signal: string; meaning: string; n: number } | null;
+  confused: { signal: string; meaning: string } | null;
+  hearts: number | null;
+  passenger: (HlPassenger & { ok: boolean }) | null;
+}
+/** One page of the Logbook. */
+export interface HlNight {
+  night: number;
+  ok: boolean;
+  correct: number;
+  ships: number;
+  mod: HlMod;
+  best_streak: number;
+  dawn: HlDawn;
+  finished_at: string;
+}
+export type HlMod = "none" | "beat" | "silent" | "trust";
 export interface HlState {
   night: number;
   watcher: string;
@@ -356,11 +382,17 @@ export interface HlState {
   lamp_until: number;
   again: number;
   again_used?: number;
+  /** Tonight's one twist, and the story that goes with a "beat" night. */
+  mod?: HlMod;
+  beat?: number | null;
+  /** Trust night: repeats left. */
+  hearts?: number | null;
+  dawn?: HlDawn;
   reveal: HlReveal | null;
   reveal_until: number;
   correct: number;
   len_sum: number;
-  log: { i: number; signal: string | null; meaning: string; ok: boolean }[];
+  log: { i: number; signal: string | null; meaning: string; ok: boolean; passenger?: HlPassenger | null }[];
   last: { kind?: string };
   brevity?: boolean;
   ok?: boolean;
@@ -373,6 +405,7 @@ export interface HlView {
   kind?: number;
   trouble?: number;
   ghost?: boolean;
+  passenger?: HlPassenger | null;
 }
 /** The Other Side of the Story: the public scene. Your own slice comes from os_view. */
 export interface OsSuspect {

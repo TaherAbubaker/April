@@ -34,6 +34,8 @@ export interface GameSnapshot {
   winner?: string | null;
   coop?: boolean;
   ok?: boolean | null;
+  /** A Harbor Lights passenger's keepsake. */
+  keepsake?: { name: string; gift: string };
   /** Set on the memory an opened time capsule leaves behind. */
   capsule?: string;
   notes?: number;
@@ -90,6 +92,7 @@ export const EMPTY_SCRAPBOOK: Scrapbook = { memories: [], suggestions: [] };
 /** "Harbor Lights" for a game, the note's own title for a note. */
 export function memoryTitle(m: Pick<Memory, "kind" | "title" | "snapshot">): string {
   if (m.kind === "note") return m.title ?? "A note";
+  if (m.snapshot.keepsake && m.title) return m.title;
   return gameName(m.snapshot.game ?? "");
 }
 
@@ -99,6 +102,7 @@ export function memoryHeadline(m: Pick<Memory, "kind" | "snapshot">, meId: strin
   if (m.snapshot.creation) return m.snapshot.message ? `A postcard: “${m.snapshot.message.slice(0, 80)}”` : "Made in the Studio";
   if (m.kind !== "game") return null;
   const s = m.snapshot;
+  if (s.keepsake) return `A keepsake from Harbor Lights, from ${s.keepsake.name}`;
   if (s.coop) return s.ok ? "You did it together" : "Not this time, but together";
   if (!s.winner) return "A draw";
   const winner = s.players?.find((p) => p.id === s.winner);

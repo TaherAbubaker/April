@@ -44,3 +44,33 @@ test("nights ask for new things and the palette grows", () => {
   assert.equal(lampsFor("art").length, 3);
   assert.equal(lampsFor("artw").length, 4);
 });
+
+import { BEATS, beatOf, languageAge, lighthouseOf, MOD_LINES } from "./harbor.ts";
+
+test("story beats wrap and a plain night has none", () => {
+  assert.equal(beatOf(null), null);
+  assert.equal(beatOf(0)?.title, BEATS[0].title);
+  assert.equal(beatOf(6)?.title, BEATS[0].title);
+  assert.ok(BEATS.every((b) => b.open && b.dawn));
+});
+
+test("the lighthouse grows with ships guided", () => {
+  assert.equal(lighthouseOf(0).rank.name, "Lamp keepers");
+  assert.equal(lighthouseOf(24).toNext, 1);
+  assert.equal(lighthouseOf(25).rank.name, "Little Beacon");
+  assert.equal(lighthouseOf(999).next, null);
+});
+
+test("the language's age counts whole days", () => {
+  const now = Date.parse("2026-12-20T12:00:00Z");
+  assert.equal(languageAge(null, now), 0);
+  assert.equal(languageAge("2026-12-17T00:00:00Z", now), 3);
+  assert.equal(languageAge("2027-01-01T00:00:00Z", now), 0);
+});
+
+test("silent and trust nights announce themselves in the huddle notes", () => {
+  const base = { night: 3, kinds: 6, trouble: true, ghosts: false, palette: "art" as const, secs: 13 };
+  assert.ok(nightNotes({ ...base, mod: "silent" }).some((n) => n === MOD_LINES.silent));
+  assert.ok(nightNotes({ ...base, mod: "trust" }).some((n) => n === MOD_LINES.trust));
+  assert.equal(nightNotes({ ...base, mod: "none" }).length, nightNotes(base).length);
+});

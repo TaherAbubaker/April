@@ -1,4 +1,4 @@
-import type { HlCode, HlReveal, HlState } from "@/features/arcade/classics";
+import type { HlCode, HlMod, HlReveal, HlState } from "@/features/arcade/classics";
 
 export const KIND_NAMES = ["Fishing boat", "Ferry", "Cargo ship", "Yacht", "Lifeboat", "Sailing barge"] as const;
 export const DOCK_NAMES = ["fish quay", "ferry pier", "cargo wharf", "yacht club", "rescue slip", "barge basin"] as const;
@@ -26,12 +26,56 @@ export const lampOf = (letter: string): Lamp => LAMPS.find((l) => l.letter === l
 export const lampsFor = (palette: HlState["palette"]): Lamp[] => (palette === "artw" ? LAMPS : LAMPS.slice(0, 3));
 
 /** Lines the huddle shows at the start of a night. */
-export function nightNotes(s: Pick<HlState, "night" | "kinds" | "trouble" | "ghosts" | "palette" | "secs">): string[] {
+/** The harbour master's story for a "beat" night. Words only: the rules do not change. */
+export const BEATS: { title: string; open: string; dawn: string }[] = [
+  { title: "The Long Fog", open: "The fog rolled in thick before supper. The harbour master says: trust your lamp.", dawn: "The fog lifted at first light, and every boat knew the way." },
+  { title: "Lantern Festival", open: "Tonight the town floats paper lanterns on the bay. Do not mistake one for a ship.", dawn: "The bay was full of little lights, and your lamp was the brightest." },
+  { title: "The Quiet Tide", open: "The tide is slow and the sea is flat. A gentle night, the harbour master says.", dawn: "The tide turned. The boats slept safe." },
+  { title: "A Visitor's Night", open: "Word came that a famous captain may pass by. Keep your best lamp ready.", dawn: "Whoever passed in the dark, they saw a harbour that looked after its own." },
+  { title: "Moonrise", open: "A huge moon is coming up behind the lighthouse. The water will glitter.", dawn: "The moon set over the bay, and your lamp stayed lit." },
+  { title: "The Old Keeper's Birthday", open: "The old keeper's birthday is tonight. He asks for a clean harbour as a present.", dawn: "The old keeper raised a mug to the two of you." },
+];
+export const beatOf = (beat: number | null | undefined) => (beat === null || beat === undefined ? null : BEATS[((beat % BEATS.length) + BEATS.length) % BEATS.length]);
+
+export const MOD_NAMES: Record<HlMod, string> = { none: "A plain night", beat: "A story night", silent: "Silent Night", trust: "Trust Night" };
+export const MOD_LINES: Record<HlMod, string | null> = {
+  none: null,
+  beat: null,
+  silent: "Silent Night: no talking at all tonight, not even now. Use only what is written in your Codebook.",
+  trust: "Trust Night: the Pilot can ask for a repeat three times tonight, and it costs a heart instead of time.",
+};
+
+/** The lighthouse grows with every ship you guide home together. */
+export const LIGHTHOUSE = [
+  { at: 0, name: "Lamp keepers" },
+  { at: 25, name: "Little Beacon" },
+  { at: 75, name: "Harbor Light" },
+  { at: 150, name: "Coast Watch" },
+  { at: 300, name: "Grand Lighthouse" },
+] as const;
+export function lighthouseOf(ships: number) {
+  let i = 0;
+  LIGHTHOUSE.forEach((r, k) => {
+    if (ships >= r.at) i = k;
+  });
+  const next = LIGHTHOUSE[i + 1] ?? null;
+  return { rank: LIGHTHOUSE[i], next, toNext: next ? next.at - ships : 0 };
+}
+
+/** How old the language is, in whole days since the first signal was written. */
+export function languageAge(firstAt: string | null | undefined, now: number): number {
+  if (!firstAt) return 0;
+  return Math.max(0, Math.floor((now - new Date(firstAt).getTime()) / 86400000));
+}
+
+export function nightNotes(s: Pick<HlState, "night" | "kinds" | "trouble" | "ghosts" | "palette" | "secs"> & { mod?: HlMod }): string[] {
   const out = [`${s.kinds} kinds of boat tonight. Each one has to go to its own dock.`];
   if (s.trouble) out.push("Some boats are in trouble. Low on oil needs the buoy lever. Taking water needs the bell.");
   if (s.ghosts) out.push("Watch for ghost ships. They are not real. The Pilot must wave them off.");
   if (s.palette === "artw") out.push("A fourth lamp, white, is in the lamp room.");
   out.push(`Each ship reaches the harbour in ${s.secs} seconds. Each flash takes under a second to show.`);
+  const twist = s.mod ? MOD_LINES[s.mod] : null;
+  if (twist) out.push(twist);
   return out;
 }
 

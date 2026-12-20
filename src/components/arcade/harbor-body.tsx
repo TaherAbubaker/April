@@ -1,13 +1,13 @@
 "use client";
 
-import { BookOpen, Flag, Lightbulb, MessageCircleQuestion, Send, Trash2 } from "lucide-react";
+import { BookOpen, Flag, Heart, Sparkles, Lightbulb, MessageCircleQuestion, Send, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CodebookSheet } from "@/components/arcade/codebook-sheet";
 import { LampShape, ShipSprite } from "@/components/arcade/harbor-art";
 import type { BodyProps } from "@/components/arcade/sea-body";
 import { useServerClock } from "@/components/arcade/use-server-clock";
 import type { HlState, HlView } from "@/features/arcade/classics";
-import { DOCK_NAMES, KIND_NAMES, STEP_MS, lampOf, lampsFor, litFlash, nightNotes, revealText } from "@/features/arcade/harbor";
+import { DOCK_NAMES, KIND_NAMES, MOD_NAMES, STEP_MS, beatOf, lampOf, meaningLabel, lampsFor, litFlash, nightNotes, revealText } from "@/features/arcade/harbor";
 import { setQuiet } from "@/features/arcade/quiet";
 import { buzz, sfx } from "@/features/arcade/sfx";
 
@@ -30,15 +30,19 @@ export function HarborBody({ match, me, partner, busy, act, supabase, reduceMoti
   const playStart = useRef<{ key: string; at: number; seq: string } | null>(null);
 
   const sea = s.phase === "sea" && !over;
+  const silent = s.mod === "silent" && !over;
+  const mod = s.mod ?? "none";
+  const beat = beatOf(s.beat);
   const queue = queued.ship === s.ship ? queued.seq : "";
   const levers = lev.ship === s.ship ? lev : { ship: s.ship, buoy: false, bell: false };
   const lamps = lampsFor(s.palette);
 
   // The game is played in silence apart from the huddle, so the chat button steps aside while ships are at sea.
+  // On a Silent Night it steps aside for the huddle too.
   useEffect(() => {
-    setQuiet(sea);
+    setQuiet(sea || silent);
     return () => setQuiet(false);
-  }, [sea]);
+  }, [sea, silent]);
 
   // A steady clock lined up with the server's.
   useEffect(() => {
@@ -136,8 +140,7 @@ export function HarborBody({ match, me, partner, busy, act, supabase, reduceMoti
         Night {s.night} · ship {Math.min(s.ship + 1, s.ships)} of {s.ships}
       </span>
       <span>
-        Docked {s.correct}
-        {s.reveal ? "" : ""}
+        Docked {s.correct}{mod === "trust" ? ` · ♥ ${s.hearts ?? 0}` : ""}
       </span>
       <button type="button" onClick={() => setBook(true)} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-bold hover:bg-white/20">
         <BookOpen className="size-3.5" aria-hidden="true" /> Codebook
@@ -158,6 +161,34 @@ export function HarborBody({ match, me, partner, busy, act, supabase, reduceMoti
           </p>
           {!ok ? <p className="mt-1 text-xs text-cream/60">Six of eight clears a night. The next try is the same night.</p> : null}
         </div>
+        {s.dawn ? (
+          <div className="rounded-2xl bg-[#f3e6c8] p-3 text-sm text-[#3b2c30]" aria-label="Dawn">
+            <p className="font-display text-base font-bold">Dawn</p>
+            {beat ? <p className="text-xs italic opacity-80">{beat.dawn}</p> : null}
+            <ul className="mt-1 space-y-1 text-xs">
+              <li>
+                {s.dawn.home} of {s.dawn.ships} ships home · longest run {s.dawn.best_streak}
+                {s.dawn.hearts !== null && s.dawn.hearts !== undefined ? ` · ${s.dawn.hearts} of 3 hearts left` : ""}
+              </li>
+              {s.dawn.saved ? (
+                <li className="flex items-center gap-1">
+                  The signal that saved the night: {s.dawn.saved.signal.split("").map((ch, i) => <LampShape key={i} lamp={lampOf(ch)} size={14} />)} ({meaningLabel(s.dawn.saved.meaning)}, {s.dawn.saved.n} {s.dawn.saved.n === 1 ? "time" : "times"})
+                </li>
+              ) : null}
+              {s.dawn.confused ? (
+                <li className="flex items-center gap-1">
+                  The one that got mixed up: {s.dawn.confused.signal.split("").map((ch, i) => <LampShape key={i} lamp={lampOf(ch)} size={14} />)} (it meant {meaningLabel(s.dawn.confused.meaning)})
+                </li>
+              ) : null}
+              {s.dawn.passenger ? (
+                <li className="flex items-center gap-1 font-bold">
+                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  {s.dawn.passenger.ok ? `${s.dawn.passenger.name} sent a keepsake to your Scrapbook: ${s.dawn.passenger.gift}.` : `${s.dawn.passenger.name} did not make it home this time.`}
+                </li>
+              ) : null}
+            </ul>
+          </div>
+        ) : null}
         <ul className="flex flex-col gap-1.5">
           {s.log.map((l) => (
             <li key={l.i} className="flex items-center gap-2 rounded-xl bg-black/20 px-3 py-1.5 text-sm">
@@ -178,16 +209,17 @@ export function HarborBody({ match, me, partner, busy, act, supabase, reduceMoti
     content = (
       <div className="flex w-full flex-col gap-3">
         <div className="rounded-2xl bg-black/25 p-4">
-          <p className="font-display text-xl font-bold">Night {s.night}</p>
+          <p className="font-display text-xl font-bold">Night {s.night}{mod !== "none" ? <span className="ml-2 rounded-full bg-sun px-2 py-0.5 align-middle text-[0.65rem] font-bold uppercase tracking-wider text-ink">{beat ? beat.title : MOD_NAMES[mod]}</span> : null}</p>
+          {beat ? <p className="mt-1 text-sm italic text-cream/85">{beat.open}</p> : null}
           <p className="mt-1 text-sm text-cream/85">
             You are the <strong>{roleName}</strong>. {iWatch ? "You see the sea and work the lamp. You can't talk once the ships come." : "You run the harbour. You only see the lamp. You can't talk once the ships come."}
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-cream/80">
-            {nightNotes(s).map((n) => (
+            {nightNotes({ ...s, mod }).map((n) => (
               <li key={n}>{n}</li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-cream/60">Talk it over now. Agree what the lamp will say. The chat button is here for the huddle only.</p>
+          <p className="mt-2 text-xs text-cream/60">{silent ? "No chat tonight. Open the Codebook, remember, and trust each other." : "Talk it over now. Agree what the lamp will say. The chat button is here for the huddle only."}</p>
         </div>
         <div>
           <p className="mb-1 text-xs font-bold uppercase tracking-wider text-cream/60">Tonight&apos;s boats</p>
@@ -240,6 +272,11 @@ export function HarborBody({ match, me, partner, busy, act, supabase, reduceMoti
             ) : null}
             {clock > 0 && clock < s.ship_at ? <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm font-bold text-cream/80">Something in the fog…</p> : null}
             <p className="absolute left-3 top-2 text-xs font-bold text-cream/70">The sea</p>
+            {inView && view?.passenger ? (
+              <p className="absolute right-3 top-2 inline-flex items-center gap-1 rounded-full bg-sun px-2 py-0.5 text-xs font-bold text-ink">
+                <Sparkles className="size-3" aria-hidden="true" /> {view.passenger.name} is aboard
+              </p>
+            ) : null}
           </div>
         ) : (
           <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl ring-2 ring-white/10" style={{ background: "linear-gradient(180deg, #1a2744 0%, #243a5e 100%)" }} aria-label="The lamp across the bay">
@@ -264,6 +301,7 @@ export function HarborBody({ match, me, partner, busy, act, supabase, reduceMoti
               <ShipSprite kind={reveal.kind} size={64} ghost={reveal.ghost} trouble={reveal.trouble} label={KIND_NAMES[reveal.kind]} />
               <div className="text-left">
                 <p className="text-sm font-bold">{revealText(reveal)}</p>
+                {reveal.passenger ? <p className="text-xs font-bold text-sun">{reveal.ok ? `${reveal.passenger.name} waves from the deck.` : `${reveal.passenger.name} was on board…`}</p> : null}
                 <p className="mt-1 flex items-center gap-1 text-xs opacity-80">
                   {reveal.signal ? (
                     <>
@@ -335,8 +373,8 @@ export function HarborBody({ match, me, partner, busy, act, supabase, reduceMoti
                   <Flag className="size-4" aria-hidden="true" /> Wave off
                 </button>
               ) : null}
-              <button type="button" disabled={!inView || busy || (s.again_used ?? 0) >= 2} onClick={() => void act("hl_again", {})} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-sm font-bold hover:bg-white/20 disabled:opacity-50">
-                <MessageCircleQuestion className="size-4" aria-hidden="true" /> Again? (−2s)
+              <button type="button" disabled={!inView || busy || (mod === "trust" ? (s.hearts ?? 0) <= 0 : (s.again_used ?? 0) >= 2)} onClick={() => void act("hl_again", {})} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-sm font-bold hover:bg-white/20 disabled:opacity-50">
+                {mod === "trust" ? <Heart className="size-4" aria-hidden="true" /> : <MessageCircleQuestion className="size-4" aria-hidden="true" />} {mod === "trust" ? `Again? (${s.hearts ?? 0} left)` : "Again? (−2s)"}
               </button>
             </div>
           </div>

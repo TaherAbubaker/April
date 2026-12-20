@@ -192,3 +192,11 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - Suspect i is in group `i div 3` for clue A and `i mod 3` for clue B, so one group of each leaves exactly one suspect. `os_view` returns the caller's three groups, three overheard reasons (the true one + two the partner did not hear), and a hunch aimed at an innocent suspect in their own group.
 - `os_set_mode(match, 'coop'|'rival')` until the first accusation. Co-op: three tries, lock and agree, partial feedback. Rival: two tries each, accuse alone, first right answer wins (`game_finish` winner), a miss is only "not quite"; if both run out, no winner.
 - Old four-suspect cases still active are abandoned by the migration.
+
+## 0043 — Harbor Lights upgrades
+- `hl_nights` (match_id pk, room_id, night, ok, correct, ships, mod, beat, best_streak, hearts_left, dawn, finished_at): one Logbook page per finished night. Members select; nobody writes except `hl_tick` (security definer).
+- `hl_night_mod(room, night)`: night 1 plain; from night 2 cycles story, silent, trust, plain. Silent needs 4 agreed codes (hits >= 2 and hits > misses) else plain.
+- State gains `mod`, `beat`, `hearts`, `dawn`. Plan items may carry `passenger` (secret in `hl_secrets`; shown to the Watcher by `hl_view` and to both at the reveal).
+- `hl_again`: Trust night spends a heart (3 a night, no time lost); other nights unchanged (2 s, twice a ship).
+- `hl_tick` on the last ship writes the dawn (`hl_dawn`), the `hl_nights` row, and a keepsake memory (kind game, title = gift, snapshot.keepsake) if the passenger docked right. Failures there never block finishing a night.
+- Lighthouse rank and language age are derived in the app from `hl_nights` and `hl_codes`.
