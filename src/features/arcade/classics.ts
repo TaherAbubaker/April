@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -407,6 +407,37 @@ export interface HlView {
   ghost?: boolean;
   passenger?: HlPassenger | null;
 }
+/** Little Things: six rounds of "pick a little thing". Picks stay secret until both are in. */
+export interface LtState {
+  phase: "pick" | "reveal" | "done";
+  round: number;
+  rounds: number;
+  themes: { k: string; text: string; opts: string[] }[];
+  /** Who has locked in this round (never what they picked). */
+  picked: Record<string, boolean>;
+  ready: Record<string, boolean>;
+  reveal: { round: number; text: string; same: boolean; picks: Record<string, { obj: string; why: string }> } | null;
+  /** How many rounds so far you picked the same thing. */
+  same: number;
+  ok?: boolean;
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+  last: { kind?: string };
+}
+/** One row of the Little Things shelf in the Museum. */
+export interface LtShelfRow {
+  id: string;
+  round: number;
+  theme: string;
+  user_a: string;
+  obj_a: string;
+  why_a: string;
+  user_b: string;
+  obj_b: string;
+  why_b: string;
+  same: boolean;
+  made_at: string;
+}
+
 /** The Other Side of the Story: the public scene. Your own slice comes from os_view. */
 export interface OsSuspect {
   name: string;

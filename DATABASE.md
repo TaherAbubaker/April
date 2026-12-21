@@ -205,3 +205,9 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - 35 new `trophy_catalog` rows (49 total); categories widened with Harbor, Music, Memories, Studio, Chat.
 - `ach_check` now also counts co-op wins, days played, per-game plays, wins, Harbor Lights nights/ships/keepsakes, Duet stars/songs, kept memories/notes, capsules, finished creations, gifts and chat messages.
 - Trigger `ach_after_other` (memories, capsules, creations, creation_gifts, hl_nights, messages at 100/1000/5000) asks for a check; errors are swallowed so a trophy never blocks the action.
+
+## 0045 — Little Things
+- Game key `lt` (26 games; `arcade_game_count()` = 26). Co-op, no winner; `coop_finish` always ok, XP as other co-op games.
+- `lt_picks (match_id, round, user_id, obj, why)`: secret picks, no client access. `lt_shelf`: one row per revealed round, members select, nobody writes.
+- `lt_create`, `lt_pick(match, obj, why)`, `lt_next(match)` (needs both players). Themes and the 30 objects live in `lt_themes()` / `lt_objects()`; the app's pictures are in `src/features/arcade/little-things.ts` (a test keeps the two lists equal).
+- `game_accept_invite` patched to route `lt`; `game_matches_game_check` includes `lt`.

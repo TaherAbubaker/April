@@ -510,6 +510,19 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Little Things"
+              blurb="Six small themes. Secretly pick one tiny thing for each, then see what the other chose. Every round goes on a shelf in the Museum."
+              bg="#26161f"
+              art={LT_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "lt" ? gamePath(activeMatchId, "lt") : null}
+              invited={Boolean(invite) && inviteGame === "lt"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "lt")}
+              onPlay={() => void deal("lt")}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -753,6 +766,21 @@ const HL_ART = (
     <rect x="10" y="22" width="12" height="4" fill="#c46a3a" />
     <rect x="14" y="16" width="2" height="6" fill="#efe6d6" />
     <rect x="16" y="17" width="5" height="4" fill="#efe6d6" />
+  </>
+);
+
+const LT_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#26161f" />
+    <rect x="4" y="26" width="40" height="3" fill="#8a5a3c" />
+    <rect x="9" y="17" width="8" height="2" fill="#e0627a" />
+    <rect x="8" y="19" width="10" height="3" fill="#e0627a" />
+    <rect x="10" y="22" width="6" height="4" fill="#e0627a" />
+    <polygon points="24,12 26,18 32,18 27,22 29,28 24,24 19,28 21,22 16,18 22,18" fill="#f2c24f" transform="translate(4 -3)" />
+    <rect x="34" y="18" width="8" height="8" fill="#6fa8d6" />
+    <rect x="36" y="20" width="4" height="4" fill="#fff7ea" />
+    <rect x="12" y="6" width="3" height="3" fill="#fff7ea" opacity="0.7" />
+    <rect x="35" y="8" width="2" height="2" fill="#fff7ea" opacity="0.7" />
   </>
 );
 

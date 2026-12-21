@@ -1,4 +1,5 @@
 import "server-only";
+import type { LtShelfRow } from "@/features/arcade/classics";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { BUCKET } from "./photo";
@@ -122,6 +123,14 @@ export async function getExhibits(): Promise<ExhibitRow[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("exhibits").select("slot, kind, memory_id, trophy_key");
   return (data ?? []).map((r) => ({ slot: r.slot, kind: r.kind as ExhibitRow["kind"], memoryId: r.memory_id, trophyKey: r.trophy_key }));
+}
+
+/** Every round of Little Things you have played, newest first. */
+export async function getLittleShelf(): Promise<LtShelfRow[]> {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.from("lt_shelf").select("id, round, theme, user_a, obj_a, why_a, user_b, obj_b, why_b, same, made_at").order("made_at", { ascending: false }).order("round", { ascending: false }).limit(60);
+  return (data ?? []) as LtShelfRow[];
 }
 
 /** The capsule shelf. Bodies are only ever returned by the database for capsules that have been opened. */
