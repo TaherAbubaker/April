@@ -349,7 +349,6 @@ export function PoolBody({ match, me, partner, busy, act, reduceMotion }: BodyPr
   const note = last?.kind === "shot" && last.foul ? `Foul: ${({ scratch: "the white ball dropped", no_hit: "no ball was hit", wrong_ball: "wrong ball hit first", eight_early: "the 8-ball went in too early" } as Record<string, string>)[last.reason ?? ""] ?? "foul"}. ${last.by === me.id ? partner.displayName : me.displayName} gets ball in hand.` : null;
 
   const aNote = aprilNote(s, (id) => (id === me.id ? me.displayName : partner.displayName));
-  const pickMode = (mode: "normal" | "april") => { sfx.pop(); void act("pl_set_mode", { p_mode: mode }); };
   const dial = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.type === "pointermove" && e.buttons === 0) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -359,22 +358,13 @@ export function PoolBody({ match, me, partner, busy, act, reduceMotion }: BodyPr
     if (d < 0.18) { x = 0; y = 0; }
     setSpin([Math.round(x * 20) / 20, Math.round(-y * 20) / 20]);
   };
-  const canPick = match.status === "active" && (s.shots ?? 0) === 0;
 
   return (
     <div className="flex w-full max-w-3xl flex-col items-center gap-2 select-none">
-      {canPick ? (
-        <div className="grid w-full gap-2 sm:grid-cols-2" role="group" aria-label="Game mode">
-          {([["normal", "Normal", "Classic 8-ball, just the table."], ["april", "April's", "Mystery orbs, power-ups, streaks and a bomb ball. Your achievements add perks."]] as const).map(([m, title, blurb]) => (
-            <button key={m} type="button" disabled={busy} onClick={() => pickMode(m)} aria-pressed={(s.mode ?? "normal") === m}
-              className={`rounded-2xl px-4 py-3 text-left ring-1 transition ${(s.mode ?? "normal") === m ? "bg-white/20 ring-sun" : "bg-black/25 ring-white/10 hover:bg-white/10"}`}>
-              <span className="block font-bold">{title}{(s.mode ?? "normal") === m ? " ✓" : ""}</span>
-              <span className="block text-xs text-cream/70">{blurb}</span>
-            </button>
-          ))}
-          <p className="text-center text-xs text-cream/60 sm:col-span-2">Either of you can pick. It locks at the first shot.{april && s.perks?.length ? ` Perks: ${s.perks.map((k) => PERKS[k]?.name ?? k).join(", ")}.` : ""}</p>
-        </div>
-      ) : null}
+      <p className="w-full text-center text-xs text-cream/70">
+        <span className="rounded-full bg-white/10 px-2 py-0.5 font-bold">{april ? "April's mode" : "Normal mode"}</span>
+        {april && s.perks?.length ? ` Perks: ${s.perks.map((k) => PERKS[k]?.name ?? k).join(", ")}.` : ""}
+      </p>
       <div className="grid w-full grid-cols-2 gap-2 text-sm">
         {[me, partner].map((p) => (
           <div key={p.id} className={`rounded-2xl px-3 py-2 ring-1 ${match.turn === p.id ? "bg-white/15 ring-sun" : "bg-black/25 ring-white/10"}`}>

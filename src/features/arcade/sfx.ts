@@ -193,6 +193,18 @@ export const sfx = {
       tone(c, t, 140, 0.55, "sine", 0.45, 38);
       click(c, t + 0.08, 700, 0.2);
     }),
+  /** A hammer tap on ice. */
+  iceTap: () => play((c, t) => { click(c, t, 1800, 0.5); tone(c, t, 520, 0.08, "triangle", 0.12, 260); }),
+  /** Ice cracking: a few sharp little ticks. */
+  iceCrack: () => play((c, t) => { [0, 0.05, 0.11, 0.2].forEach((d, i) => click(c, t + d, 2600 - i * 350, 0.45)); tone(c, t, 1400, 0.18, "square", 0.04, 700); }),
+  /** A block breaking free and tumbling. */
+  iceCrunch: () => play((c, t) => { click(c, t, 900, 0.7); click(c, t + 0.04, 2200, 0.5); tone(c, t, 220, 0.2, "sawtooth", 0.1, 70); [0.18, 0.3].forEach((d) => click(c, t + d, 1400, 0.3)); }),
+  /** A low rumble when the ice shifts. */
+  iceRumble: () => play((c, t) => { tone(c, t, 70, 0.7, "sine", 0.3, 40); click(c, t, 160, 0.35); click(c, t + 0.25, 200, 0.25); }),
+  /** A plop and bubbles. */
+  splash: () => play((c, t) => { click(c, t, 700, 0.7); tone(c, t, 500, 0.25, "sine", 0.2, 140); [0.2, 0.32, 0.42].forEach((d, i) => tone(c, t + d, 400 + i * 160, 0.08, "sine", 0.08, 800 + i * 200)); }),
+  /** A little penguin squeak. */
+  squeak: () => play((c, t) => { tone(c, t, 900, 0.09, "square", 0.05, 1500); tone(c, t + 0.1, 1100, 0.09, "square", 0.04, 1700); }),
   /** The soft rumble of balls rolling on cloth. Set its level (0..1) every frame while they move, 0 to let it fade. */
   roll: (level: number) => setRoll(level),
 };

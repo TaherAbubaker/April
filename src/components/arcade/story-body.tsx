@@ -115,7 +115,6 @@ export function StoryBody({ match, me, partner, busy, act, supabase }: BodyProps
   const theirLeft = s.max - theirUsed;
   const ready = sel.c !== null && sel.m !== null;
   const last = s.last;
-  const canPickMode = !over && s.attempt === 0 && !iLocked && !theyLocked && myUsed === 0 && theirUsed === 0;
   const nameOf = (id: string) => (id === me.id ? me.displayName : partner.displayName);
 
   const lock = () => {
@@ -128,18 +127,7 @@ export function StoryBody({ match, me, partner, busy, act, supabase }: BodyProps
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3 pb-6">
-      {canPickMode ? (
-        <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Game mode">
-          {([["coop", "Co-op", "Solve it together. You both lock the same suspect and reason. Three tries."], ["rival", "Rival", "Same case, different clues. Each of you accuses alone, two tries. First to get it right wins."]] as const).map(([mode, title, blurb]) => (
-            <button key={mode} type="button" disabled={busy} aria-pressed={(s.mode ?? "coop") === mode} onClick={() => void act("os_set_mode", { p_mode: mode })}
-              className={`rounded-2xl px-4 py-3 text-left ring-1 transition ${(s.mode ?? "coop") === mode ? "bg-white/20 ring-sun" : "bg-black/25 ring-white/10 hover:bg-white/10"}`}>
-              <span className="block font-bold">{title}{(s.mode ?? "coop") === mode ? " ✓" : ""}</span>
-              <span className="block text-xs text-cream/70">{blurb}</span>
-            </button>
-          ))}
-          <p className="text-center text-xs text-cream/60 sm:col-span-2">Either of you can choose. It locks at the first accusation.</p>
-        </div>
-      ) : null}
+      <p className="text-center text-xs text-cream/70"><span className="rounded-full bg-white/10 px-2 py-0.5 font-bold">{rival ? "Rival" : "Co-op"}</span></p>
 
       <div className="overflow-hidden rounded-2xl bg-black/25 ring-1 ring-white/10">
         <SceneArt story={s.story} />

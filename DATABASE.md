@@ -211,3 +211,9 @@ Data-only. Profiles still wearing the original default look are updated to the s
 - `lt_picks (match_id, round, user_id, obj, why)`: secret picks, no client access. `lt_shelf`: one row per revealed round, members select, nobody writes.
 - `lt_create`, `lt_pick(match, obj, why)`, `lt_next(match)` (needs both players). Themes and the 30 objects live in `lt_themes()` / `lt_objects()`; the app's pictures are in `src/features/arcade/little-things.ts` (a test keeps the two lists equal).
 - `game_accept_invite` patched to route `lt`; `game_matches_game_check` includes `lt`.
+
+## 0046 — Mode toggle in the invite
+`game_accept_invite` is now a thin wrapper around `game_accept_invite_base` (the old routing; later games patch the base). The invite payload may carry `mode`: Pool `april` calls `pl_set_mode`, The Other Side of the Story `rival` calls `os_set_mode`, so the match starts in that mode. The in-game pickers are gone; the lounge cards have Normal/April's and Co-op/Rival toggles like Minefield.
+
+## 0047 — Ice Break (game `ib`)
+Penguin on a 6x3 ice platform. `ib_create` (called by the accept base), `ib_hit(match, col, row)`: first hit cracks, second breaks (after 10 hits one hit breaks anything), column gravity, three secret loose blocks in `ib_secrets` (no client access) that take the block above and both neighbours with them. The penguin falls when columns 2 and 3 hold two blocks or fewer; the player who made that hit loses (`game_finish`). `state.last` carries `broke` and `drops` for the animation; `state.loose` is filled only after the game. `arcade_game_count()` = 27.

@@ -50,6 +50,8 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [mineMode, setMineMode] = useState<"duel" | "coop">("duel");
+  const [poolMode, setPoolMode] = useState<"normal" | "april">("normal");
+  const [osMode, setOsMode] = useState<"coop" | "rival">("coop");
 
   const partnerName = partner?.displayName ?? "Your person";
   const myWins = board.wins[me.id] ?? 0;
@@ -460,7 +462,12 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
               activeHref={activeMatchId && activeGame === "pl" ? gamePath(activeMatchId, "pl") : null}
               invited={Boolean(invite) && inviteGame === "pl"}
               canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "pl")}
-              onPlay={() => void deal("pl")}
+              onPlay={() => void deal("pl", { mode: poolMode })}
+              extra={
+                <div className="mt-2 inline-flex rounded-full bg-black/10 p-0.5 text-xs font-bold" role="group" aria-label="Pool mode">
+                  <button key="normal" type="button" aria-pressed={poolMode === "normal"} onClick={() => setPoolMode("normal")} className={`rounded-full px-3 py-1 ${poolMode === "normal" ? "bg-rose text-white" : "text-ink-soft"}`}>Normal</button><button key="april" type="button" aria-pressed={poolMode === "april"} onClick={() => setPoolMode("april")} className={`rounded-full px-3 py-1 ${poolMode === "april" ? "bg-rose text-white" : "text-ink-soft"}`}>April&apos;s</button>
+                </div>
+              }
             />
           </li>
           <li>
@@ -506,7 +513,12 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
               activeHref={activeMatchId && activeGame === "os" ? gamePath(activeMatchId, "os") : null}
               invited={Boolean(invite) && inviteGame === "os"}
               canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "os")}
-              onPlay={() => void deal("os")}
+              onPlay={() => void deal("os", { mode: osMode })}
+              extra={
+                <div className="mt-2 inline-flex rounded-full bg-black/10 p-0.5 text-xs font-bold" role="group" aria-label="Story mode">
+                  <button key="coop" type="button" aria-pressed={osMode === "coop"} onClick={() => setOsMode("coop")} className={`rounded-full px-3 py-1 ${osMode === "coop" ? "bg-rose text-white" : "text-ink-soft"}`}>Co-op</button><button key="rival" type="button" aria-pressed={osMode === "rival"} onClick={() => setOsMode("rival")} className={`rounded-full px-3 py-1 ${osMode === "rival" ? "bg-rose text-white" : "text-ink-soft"}`}>Rival</button>
+                </div>
+              }
             />
           </li>
           <li>
@@ -520,6 +532,19 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
               invited={Boolean(invite) && inviteGame === "lt"}
               canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "lt")}
               onPlay={() => void deal("lt")}
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Ice Break"
+              blurb="A penguin on a little ice platform. Take turns hammering out one block. Whoever makes the penguin fall loses."
+              bg="#16314d"
+              art={IB_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "ib" ? gamePath(activeMatchId, "ib") : null}
+              invited={Boolean(invite) && inviteGame === "ib"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "ib")}
+              onPlay={() => void deal("ib")}
             />
           </li>
           <li>
@@ -766,6 +791,23 @@ const HL_ART = (
     <rect x="10" y="22" width="12" height="4" fill="#c46a3a" />
     <rect x="14" y="16" width="2" height="6" fill="#efe6d6" />
     <rect x="16" y="17" width="5" height="4" fill="#efe6d6" />
+  </>
+);
+
+const IB_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#16314d" />
+    <rect x="0" y="30" width="48" height="10" fill="#1c4a6e" />
+    <rect x="8" y="22" width="32" height="8" fill="#bfe6f5" />
+    <rect x="8" y="22" width="32" height="2" fill="#effbff" />
+    <rect x="16" y="26" width="2" height="4" fill="#7fbad6" />
+    <rect x="30" y="24" width="2" height="6" fill="#7fbad6" />
+    <rect x="20" y="10" width="8" height="12" fill="#1d2433" />
+    <rect x="22" y="13" width="4" height="8" fill="#fff7ea" />
+    <rect x="22" y="11" width="1" height="1" fill="#fff7ea" />
+    <rect x="25" y="11" width="1" height="1" fill="#fff7ea" />
+    <rect x="23" y="12" width="2" height="1" fill="#f2a03a" />
+    <rect x="36" y="8" width="3" height="3" fill="#fff7ea" opacity="0.7" />
   </>
 );
 

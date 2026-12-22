@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -547,4 +547,26 @@ const ERRORS: Record<string, string> = {
 export function classicErrorText(message: string): string {
   for (const [code, text] of Object.entries(ERRORS)) if (message.includes(code)) return text;
   return "Couldn't do that. Try again.";
+}
+
+/** Ice Break: a penguin on an ice platform. grid[0] is the bottom row; '2' fresh ice, '1' cracked, '.' empty. */
+export interface IbState {
+  grid: [string, string, string];
+  hits: number;
+  warm: boolean;
+  /** How nervous the penguin is, 0..3. */
+  shiver: number;
+  fallen: boolean;
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+  /** The blocks that were loose, shown once the game is over. Same shape as grid, 'L' for loose. */
+  loose: string[] | null;
+  last: {
+    kind: "start" | "crack" | "break" | "chain" | "fall";
+    by?: string;
+    col?: number;
+    row?: number;
+    broke?: [number, number][];
+    /** [column, fromRow, toRow] for every block that dropped. */
+    drops?: [number, number, number][];
+  };
 }
