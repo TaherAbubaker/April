@@ -15,6 +15,7 @@ import { BingoBody } from "@/components/arcade/bingo-body";
 import { RunnerBody } from "@/components/arcade/runner-body";
 import { DuetBody } from "@/components/arcade/duet-body";
 import { StoryBody } from "@/components/arcade/story-body";
+import { MirrorBody } from "@/components/arcade/mirror-body";
 import { IceBody } from "@/components/arcade/ice-body";
 import { LittleBody } from "@/components/arcade/little-body";
 import { HarborBody } from "@/components/arcade/harbor-body";
@@ -30,7 +31,7 @@ import { GuessBody } from "@/components/arcade/guess-body";
 import { SeaBody } from "@/components/arcade/sea-body";
 import { useRequests } from "@/components/requests/requests-provider";
 import { EMPTY_SCOREBOARD, MATCH_COLUMNS, type Scoreboard } from "@/features/arcade/uno";
-import { classicErrorText, type C4State, type ClassicGame, type IbState, type ClassicMatchRow, type BbState, type DabState, type DomState, type BgState, type FsState, type SnState, type UcState, type RnState, type DuState, type PlState, type MsState, type HlState, type OsState, type LtState, type DtState, type FfState, type LdState, type LmState, type SlState, type GpState, type LfState, type RpsState, type SbState } from "@/features/arcade/classics";
+import { classicErrorText, type C4State, type ClassicGame, type IbState, type MpState, type ClassicMatchRow, type BbState, type DabState, type DomState, type BgState, type FsState, type SnState, type UcState, type RnState, type DuState, type PlState, type MsState, type HlState, type OsState, type LtState, type DtState, type FfState, type LdState, type LmState, type SlState, type GpState, type LfState, type RpsState, type SbState } from "@/features/arcade/classics";
 import type { Person } from "@/features/room/types";
 import { createClient } from "@/lib/supabase/client";
 
@@ -43,7 +44,7 @@ interface Props<S> {
   reduceMotion: boolean;
 }
 
-const TITLES: Record<ClassicGame, string> = { fs: "Forecast", sn: "Four Seasons", uc: "Under the Cushion", rn: "Runner", du: "Duet", pl: "Pool", ms: "Minefield", hl: "Harbor Lights", os: "The Other Side of the Story", lt: "Little Things", ib: "Ice Break", sl: "Snakes and Ladders", ld: "Ludo", bg: "Bingo", dt: "Draw Together", ff: "Folded Friends", lm: "Lantern and Map", rps: "Rock Paper Scissors", c4: "4 in a Row", dab: "Dots and Boxes", sb: "Sea Battle", gp: "Guess the Person", dom: "Dominoes", bb: "Block Blast Battle", lf: "Light Fingers" };
+const TITLES: Record<ClassicGame, string> = { fs: "Forecast", sn: "Four Seasons", uc: "Under the Cushion", rn: "Runner", du: "Duet", pl: "Pool", ms: "Minefield", hl: "Harbor Lights", os: "The Other Side of the Story", lt: "Little Things", ib: "Ice Break", mp: "Mirror Pond", sl: "Snakes and Ladders", ld: "Ludo", bg: "Bingo", dt: "Draw Together", ff: "Folded Friends", lm: "Lantern and Map", rps: "Rock Paper Scissors", c4: "4 in a Row", dab: "Dots and Boxes", sb: "Sea Battle", gp: "Guess the Person", dom: "Dominoes", bb: "Block Blast Battle", lf: "Light Fingers" };
 const BACKDROP: Record<ClassicGame, string> = {
   fs: "radial-gradient(ellipse at 50% 40%, #2a4a6a 0%, #101c2e 78%)",
   sn: "radial-gradient(ellipse at 50% 40%, #3a5a3a 0%, #14221a 78%)",
@@ -54,6 +55,7 @@ const BACKDROP: Record<ClassicGame, string> = {
   os: "radial-gradient(ellipse at 50% 30%, #4a3a6a 0%, #1c1630 80%)",
   lt: "radial-gradient(ellipse at 50% 30%, #6a4a5a 0%, #26161f 80%)",
   ib: "linear-gradient(180deg, #16314d 0%, #1c4a6e 55%, #0f2a45 100%)",
+  mp: "radial-gradient(ellipse at 50% 20%, #1d4a5a 0%, #0a1b24 85%)",
   hl: "radial-gradient(ellipse at 50% 30%, #2a3f66 0%, #0e1830 80%)",
   pl: "radial-gradient(ellipse at 50% 40%, #1f4a3a 0%, #0f1f1a 80%)",
   sl: "radial-gradient(ellipse at 50% 40%, #3a5a40 0%, #16241a 78%)",
@@ -98,7 +100,7 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
       .channel(`april-game:${initialMatch.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "game_matches", filter: `id=eq.${initialMatch.id}` }, () => void refresh())
       .subscribe();
-    const poll = setInterval(() => void refresh(), game === "rn" || game === "du" ? 500 : game === "ms" ? 800 : game === "hl" ? 400 : game === "os" || game === "lt" ? 1000 : game === "ib" ? 700 : game === "lf" ? 600 : game === "pl" ? 1000 : game === "bb" || game === "lm" || game === "bg" || game === "fs" ? 1000 : game === "dt" ? 1200 : 2000);
+    const poll = setInterval(() => void refresh(), game === "rn" || game === "du" ? 500 : game === "ms" ? 800 : game === "hl" ? 400 : game === "os" || game === "lt" ? 1000 : game === "ib" ? 700 : game === "mp" ? 1200 : game === "lf" ? 600 : game === "pl" ? 1000 : game === "bb" || game === "lm" || game === "bg" || game === "fs" ? 1000 : game === "dt" ? 1200 : 2000);
     return () => {
       clearInterval(poll);
       void supabase.removeChannel(channel);
@@ -220,6 +222,9 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
     const s = st as unknown as HlState;
     status = match.status === "active" ? (s.phase === "huddle" ? "Talk it over, then press ready" : `You are the ${s.watcher === me.id ? "Watcher" : "Pilot"} · Ship ${Math.min(s.ship + 1, s.ships)} of ${s.ships}`) : null as unknown as string;
     body = <HarborBody match={match as unknown as ClassicMatchRow<HlState>} me={me} partner={partner} busy={busy} act={act} supabase={supabase} reduceMotion={reduceMotion} />;
+  } else if (game === "mp") {
+    status = match.status === "active" ? "" : (null as unknown as string);
+    body = <MirrorBody match={match as unknown as ClassicMatchRow<MpState>} me={me} partner={partner} busy={busy} act={act} supabase={supabase} reduceMotion={reduceMotion} />;
   } else if (game === "ib") {
     const s = st as unknown as IbState;
     status = match.status === "active" ? (myTurn ? (s.shiver >= 2 ? "Your turn. The penguin is very nervous…" : "Your turn. Pick a block to hammer.") : `${partner.displayName} is picking a block…`) : null as unknown as string;
@@ -257,7 +262,7 @@ export function ClassicTable<S extends { xp?: Record<string, { got: number; nigh
     status = match.status === "active" ? (myTurn ? `Your turn — you're ${s.marks[me.id] === "a" ? "rose" : "gold"}` : `${partner.displayName} is thinking…`) : null as unknown as string;
     body = <DabBoard s={s} me={me} partner={partner} canPlay={myTurn && !busy} onLine={(e) => void act("dab_line", { p_edge: e })} reduceMotion={reduceMotion} />;
   }
-  const coop = game === "ff" || game === "lm" || game === "fs" || game === "uc" || game === "du" || game === "hl" || game === "os" || game === "lt" || (game === "ms" && (st as unknown as MsState).mode === "coop");
+  const coop = game === "ff" || game === "lm" || game === "fs" || game === "uc" || game === "du" || game === "hl" || game === "os" || game === "lt" || game === "mp" || (game === "ms" && (st as unknown as MsState).mode === "coop");
   if (match.status !== "active") status = abandoned ? "Game ended. No points either way." : coop ? ((st as unknown as { ok?: boolean }).ok ? "You did it together!" : "So close. Try again?") : draw ? "A draw!" : iWon ? "You win!" : `${partner.displayName} wins`;
 
   return (

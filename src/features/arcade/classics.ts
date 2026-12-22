@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -569,4 +569,38 @@ export interface IbState {
     /** [column, fromRow, toRow] for every block that dropped. */
     drops?: [number, number, number][];
   };
+}
+
+/** Mirror Pond. Positions are whole numbers from 0 to 100 on both axes, five samples a second. */
+export interface MpTrail {
+  f1: [number, number][];
+  f2: [number, number][];
+  t: [number, number][];
+  s: [number, number][];
+}
+export interface MpScores {
+  follow_a: number;
+  follow_b: number;
+  together: number;
+  strings: number;
+  total: number;
+}
+export interface MpState {
+  phase: "ready" | "play" | "done";
+  ready: Record<string, boolean>;
+  /** Server time (ms) at which the first act starts. */
+  go_at: number | null;
+  acts: number[];
+  submitted: Record<string, boolean>;
+  scores: MpScores | null;
+  trails: { a: MpTrail; b: MpTrail } | null;
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+}
+export interface MpBraidRow {
+  id: string;
+  user_a: string;
+  user_b: string;
+  scores: MpScores;
+  trails: { a: MpTrail; b: MpTrail };
+  made_at: string;
 }

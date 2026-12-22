@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { BraidShelf } from "@/components/museum/braid-shelf";
 import { LittleShelf } from "@/components/museum/little-shelf";
 import { MuseumRoom } from "@/components/museum/museum-room";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { getAppContext, getUserSettings } from "@/features/identity/server";
-import { getCapsules, getExhibits, getLittleShelf, getScrapbook, getTrophies } from "@/features/memories/server";
+import { getBraids, getCapsules, getExhibits, getLittleShelf, getScrapbook, getTrophies } from "@/features/memories/server";
 import { shelf } from "@/features/memories/trophies";
 import { getRoomState } from "@/features/room/server";
 
@@ -13,13 +14,14 @@ export const metadata: Metadata = { title: "Museum" };
 
 async function MuseumContent() {
   const [{ viewer, partner }, settings] = await Promise.all([getAppContext(), getUserSettings()]);
-  const [room, scrapbook, trophies, exhibits, capsuleData, little] = await Promise.all([
+  const [room, scrapbook, trophies, exhibits, capsuleData, little, braids] = await Promise.all([
     getRoomState(viewer.roomId, "museum"),
     getScrapbook(),
     getTrophies(),
     getExhibits(),
     getCapsules(),
     getLittleShelf(),
+    getBraids(),
   ]);
   const names: Record<string, string> = { [viewer.id]: viewer.displayName, ...(partner ? { [partner.id]: partner.displayName } : {}) };
   return (
@@ -40,6 +42,7 @@ async function MuseumContent() {
         />
       </div>
       <LittleShelf rows={little} names={names} />
+      <BraidShelf rows={braids} names={names} />
     </>
   );
 }

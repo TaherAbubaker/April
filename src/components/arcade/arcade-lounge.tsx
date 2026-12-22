@@ -548,6 +548,19 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Mirror Pond"
+              blurb="Two fireflies on a dark pond. Follow each other, move as one, then play the strings. Needs headphones and about two minutes."
+              bg="#102a38"
+              art={MP_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "mp" ? gamePath(activeMatchId, "mp") : null}
+              invited={Boolean(invite) && inviteGame === "mp"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "mp")}
+              onPlay={() => void deal("mp")}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -791,6 +804,22 @@ const HL_ART = (
     <rect x="10" y="22" width="12" height="4" fill="#c46a3a" />
     <rect x="14" y="16" width="2" height="6" fill="#efe6d6" />
     <rect x="16" y="17" width="5" height="4" fill="#efe6d6" />
+  </>
+);
+
+const MP_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#102a38" />
+    <rect x="0" y="26" width="48" height="14" fill="#1d4a5a" />
+    <rect x="6" y="28" width="12" height="4" fill="#2f6b54" />
+    <rect x="30" y="31" width="10" height="3" fill="#2f6b54" />
+    <rect x="14" y="12" width="5" height="5" fill="#ff8fa8" opacity="0.35" />
+    <rect x="15" y="13" width="3" height="3" fill="#fffbe8" />
+    <rect x="30" y="18" width="5" height="5" fill="#ffd36a" opacity="0.35" />
+    <rect x="31" y="19" width="3" height="3" fill="#fffbe8" />
+    <rect x="21" y="15" width="1" height="1" fill="#ffd36a" opacity="0.6" />
+    <rect x="24" y="17" width="1" height="1" fill="#ffd36a" opacity="0.6" />
+    <rect x="27" y="18" width="1" height="1" fill="#ffd36a" opacity="0.6" />
   </>
 );
 

@@ -1,5 +1,5 @@
 import "server-only";
-import type { LtShelfRow } from "@/features/arcade/classics";
+import type { LtShelfRow, MpBraidRow } from "@/features/arcade/classics";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { BUCKET } from "./photo";
@@ -131,6 +131,14 @@ export async function getLittleShelf(): Promise<LtShelfRow[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("lt_shelf").select("id, round, theme, user_a, obj_a, why_a, user_b, obj_b, why_b, same, made_at").order("made_at", { ascending: false }).order("round", { ascending: false }).limit(60);
   return (data ?? []) as LtShelfRow[];
+}
+
+/** Every Mirror Pond you have played, newest first. */
+export async function getBraids(): Promise<MpBraidRow[]> {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.from("mp_braids").select("id, user_a, user_b, scores, trails, made_at").order("made_at", { ascending: false }).limit(24);
+  return (data ?? []) as MpBraidRow[];
 }
 
 /** The capsule shelf. Bodies are only ever returned by the database for capsules that have been opened. */
