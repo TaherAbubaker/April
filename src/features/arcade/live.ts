@@ -7,6 +7,8 @@ export interface LiveMsg {
   y: number;
   /** the sender's server-time in ms */
   at: number;
+  /** An optional counter the sender bumps for an event (Hush: each call). */
+  t?: number;
 }
 
 export interface Live {
@@ -29,14 +31,14 @@ export function openLive(supabase: ReturnType<typeof createClient>, matchId: str
     mode = "relay";
     relayTimer = window.setInterval(() => {
       void supabase.rpc("mp_peek", { p_match: matchId }).then(({ data }) => {
-        const row = (Array.isArray(data) ? data[0] : data) as { x?: number; y?: number } | null | undefined;
-        if (row && typeof row.x === "number" && typeof row.y === "number" && !closed) onMsg({ x: row.x, y: row.y, at: Date.now() });
+        const row = (Array.isArray(data) ? data[0] : data) as { x?: number; y?: number; t?: number } | null | undefined;
+        if (row && typeof row.x === "number" && typeof row.y === "number" && !closed) onMsg({ x: row.x, y: row.y, at: Date.now(), t: row.t });
       });
       if (latest) {
         const m = latest;
         latest = null;
         // the request only goes out once the builder is awaited, so ask for the result
-        void supabase.rpc("mp_put", { p_match: matchId, p_x: m.x, p_y: m.y, p_t: 0 }).then(() => undefined);
+        void supabase.rpc("mp_put", { p_match: matchId, p_x: m.x, p_y: m.y, p_t: m.t ?? 0 }).then(() => undefined);
       }
     }, 160);
   };
@@ -44,9 +46,9 @@ export function openLive(supabase: ReturnType<typeof createClient>, matchId: str
 
   channel
     .on("broadcast", { event: "p" }, ({ payload }) => {
-      const p = payload as { u?: string; x?: number; y?: number; at?: number };
+      const p = payload as { u?: string; x?: number; y?: number; at?: number; t?: number };
       if (p?.u === meId || typeof p?.x !== "number" || typeof p?.y !== "number") return;
-      onMsg({ x: p.x, y: p.y, at: p.at ?? Date.now() });
+      onMsg({ x: p.x, y: p.y, at: p.at ?? Date.now(), t: p.t });
     })
     .subscribe((status) => {
       if (closed) return;
@@ -62,7 +64,7 @@ export function openLive(supabase: ReturnType<typeof createClient>, matchId: str
     send(m) {
       if (closed) return;
       if (mode === "realtime") {
-        void channel.send({ type: "broadcast", event: "p", payload: { u: meId, x: m.x, y: m.y, at: m.at } });
+        void channel.send({ type: "broadcast", event: "p", payload: { u: meId, x: m.x, y: m.y, at: m.at, t: m.t } });
       } else if (mode === "relay") {
         const now = Date.now();
         if (now - lastPut >= 150) { lastPut = now; latest = m; } else latest = m;

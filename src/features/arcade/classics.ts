@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -603,4 +603,18 @@ export interface MpBraidRow {
   scores: MpScores;
   trails: { a: MpTrail; b: MpTrail };
   made_at: string;
+}
+
+/** Hush. The gardens are drawn from the seeds; `found` holds where you met in each round. */
+export interface HuState {
+  phase: "ready" | "play" | "between" | "done";
+  round: number;
+  rounds: number;
+  types: ("meadow" | "fireflies" | "hedge" | "cave" | "rain" | "wind")[];
+  seeds: number[];
+  ready: Record<string, boolean>;
+  /** Server time (ms) at which the current round starts. */
+  go_at: number | null;
+  found: { round: number; x: number; y: number; ms: number }[];
+  xp?: Record<string, { got: number; night: number; cap: number }>;
 }
