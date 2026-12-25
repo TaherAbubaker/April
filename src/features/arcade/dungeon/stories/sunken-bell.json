@@ -1,0 +1,474 @@
+{
+  "key": "sunken-bell",
+  "title": "The Sunken Bell of Tern Bay",
+  "blurb": "A village's church bell has lain at the bottom of the bay for forty years. You have been hired to raise it, but the bay has other plans.",
+  "minutes": 18,
+  "art": "sea",
+  "start": "quay",
+  "defeat": "lost",
+  "scenes": {
+    "quay": {
+      "title": "The Quiet Quay",
+      "art": "sea",
+      "text": [
+        "Tern Bay has not heard its church bell in forty years. The bell fell into the sea the night of the great wave, and since then the fishing has been bad, the children have been uneasy, and the old women say the dead can't find their way home without it.",
+        "You are salvagers, hired by the harbour-master, a tired man named Hobb, to find it. He gives you a small boat, a coil of rope, a rusty diving bell, and a warning. \"The Bay doesn't like being asked,\" he says."
+      ],
+      "choices": [
+        {
+          "id": "go",
+          "text": "Row out to the wreck-marked buoy.",
+          "to": "boat"
+        }
+      ]
+    },
+    "boat": {
+      "title": "Over the Drowned Church",
+      "art": "sea",
+      "text": [
+        "The water is clear and green, and forty feet down you can just see the church tower, leaning, with kelp streaming from its windows like hair. Gulls follow the boat in a worried cloud.",
+        "A woman is sitting on the rocks at the edge of the bay, watching you, with a net in her lap. She does not wave."
+      ],
+      "mode": "lead",
+      "choices": [
+        {
+          "id": "woman",
+          "text": "Row over to the woman on the rocks.",
+          "to": "woman"
+        },
+        {
+          "id": "dive",
+          "text": "Ignore her and go down in the diving bell.",
+          "to": "dive"
+        }
+      ]
+    },
+    "woman": {
+      "title": "The Net-Mender",
+      "art": "sea",
+      "text": [
+        "Her name is Keth, and her net is made entirely of hair, black, grey and white. \"The Bay takes,\" she says, mending. \"I only keep the accounts. You want the bell. The Bay wants a thing in exchange. It always does.\"",
+        "\"Tell it honestly what you are,\" she adds. \"It hates liars. It will take a promise, if you mean it.\""
+      ],
+      "choices": [
+        {
+          "id": "promise",
+          "text": "Promise that the bell will be rung again, and the dead called home.",
+          "to": "dive",
+          "fx": {
+            "set": [
+              "promised_bay"
+            ]
+          }
+        },
+        {
+          "id": "ask",
+          "text": "Ask her what the Bay really wants. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 12,
+            "pass": {
+              "to": "keth_tells"
+            },
+            "fail": {
+              "to": "dive"
+            }
+          }
+        },
+        {
+          "id": "hair",
+          "text": "Take a strand from her net, as a keepsake.",
+          "to": "dive",
+          "fx": {
+            "give": [
+              "hair_thread"
+            ]
+          }
+        }
+      ]
+    },
+    "keth_tells": {
+      "title": "What Keth Knows",
+      "art": "sea",
+      "text": [
+        "Keth sighs. \"It wants its own bell back,\" she says. \"Not the church's. The one that was cast from the Bay's own drowned. Forty years ago the town cast their dead sailors into a bell. It was never theirs to ring.\" She gives you a strand of her net. \"Hold this when you speak to the Bay. It will know you were told.\""
+      ],
+      "fx": {
+        "set": [
+          "knows_bell",
+          "promised_bay"
+        ],
+        "give": [
+          "hair_thread"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Go down.",
+          "to": "dive"
+        }
+      ]
+    },
+    "dive": {
+      "title": "Down in the Bell",
+      "art": "cave",
+      "text": [
+        "The diving bell sinks in a slow green dusk. Fish part around the glass. The church tower rises out of the murk, and the door, huge, black with weed, stands wide open. Inside the nave, upright on a bed of silt, is the bell itself: tall as a man, dark, and ringed with names.",
+        "Something moves in the pews. Many somethings."
+      ],
+      "choices": [
+        {
+          "id": "in",
+          "text": "Enter the church.",
+          "to": "nave"
+        }
+      ]
+    },
+    "nave": {
+      "title": "The Nave",
+      "art": "cave",
+      "text": [
+        "The pews are full. Pale fishermen sit in their oilskins, heads bowed, hundreds of them, swaying in the current. When you enter, every head turns, slowly. They do not have faces any longer, only the shape of faces.",
+        "A voice, from everywhere at once, gentle and slow like a tide: \"Who comes to take what is ours?\""
+      ],
+      "choices": [
+        {
+          "id": "speak",
+          "text": "Speak to the Bay honestly. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 13,
+            "pass": {
+              "to": "bay_hears"
+            },
+            "fail": {
+              "to": "bay_cold"
+            }
+          }
+        },
+        {
+          "id": "name",
+          "text": "Read out the names on the bell, one by one. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 12,
+            "pass": {
+              "to": "bay_hears"
+            },
+            "fail": {
+              "to": "bay_cold"
+            }
+          }
+        },
+        {
+          "id": "hum",
+          "text": "Hum the old hymn that the fishermen sang.",
+          "to": "bay_hears",
+          "need": {
+            "class": "bard"
+          }
+        },
+        {
+          "id": "thread",
+          "text": "Hold up Keth's strand of hair.",
+          "to": "bay_hears",
+          "need": {
+            "item": "hair_thread"
+          }
+        }
+      ]
+    },
+    "bay_cold": {
+      "title": "The Cold Swell",
+      "art": "cave",
+      "text": [
+        "The water thickens. A great shadow passes over the church, and the pale congregation rises from the pews all at once, reaching. A hand closes on your ankle, soft as a wet glove and cold enough to burn."
+      ],
+      "choices": [
+        {
+          "id": "free",
+          "text": "Kick free and swim for the bell. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 12,
+            "pass": {
+              "to": "bay_hears"
+            },
+            "fail": {
+              "to": "bay_hears",
+              "fx": {
+                "hp": -2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "bay_hears": {
+      "title": "The Bay Listens",
+      "art": "cave",
+      "text": [
+        "The congregation settles. The voice drops almost to a whisper. \"We were cast into the bell,\" it says. \"Forty years of ringing, by men who did not know our names. We want to go home. We cannot go home while the bell holds us.\"",
+        "You see now that the bell is not a bell. It is a coffin, hammered thin."
+      ],
+      "choices": [
+        {
+          "id": "ring",
+          "text": "Ring the bell, and carry it up for the town.",
+          "to": "pick"
+        },
+        {
+          "id": "break",
+          "text": "Break the bell open and let the dead go.",
+          "to": "pick2"
+        },
+        {
+          "id": "ask",
+          "text": "Ask them, gently, what they want. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 12,
+            "pass": {
+              "to": "asked"
+            },
+            "fail": {
+              "to": "pick"
+            }
+          }
+        }
+      ]
+    },
+    "asked": {
+      "title": "They Ask for Names",
+      "art": "cave",
+      "text": [
+        "\"Read us,\" says the Bay. \"Say our names to the living. All of us. Then we may go.\" And a slow current begins to move through the nave, and the pale shapes, one by one, bow their heads toward you."
+      ],
+      "fx": {
+        "set": [
+          "promised_bay"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Say you will.",
+          "to": "pick"
+        }
+      ]
+    },
+    "pick": {
+      "title": "Hauling the Bell",
+      "art": "cave",
+      "text": [
+        "You cannot carry it alone. A rope, a block and tackle, and both of you, hauling in the dusk, with the congregation watching, and the bell, one inch at a time, rising out of the silt, with the dead holding very still."
+      ],
+      "choices": [
+        {
+          "id": "haul",
+          "text": "Haul together. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 13,
+            "pass": {
+              "to": "up"
+            },
+            "fail": {
+              "to": "up",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "pick2": {
+      "title": "The Bell Splits",
+      "art": "cave",
+      "text": [
+        "You lift the hammer from your belt and bring it down on the bell's old lip. It does not ring. It opens, with a sound like a sigh, and the pale shapes pour out of it like smoke and fill the nave with a slow, grateful light."
+      ],
+      "fx": {
+        "set": [
+          "bell_broken"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Follow them up.",
+          "to": "up2"
+        }
+      ]
+    },
+    "up2": {
+      "title": "The Rising",
+      "art": "sea",
+      "text": [
+        "You surface into sunset and find the whole bay full of lights. Thousands of them, pale and gentle, rising, and then turning toward the shore, where the harbour-master and half of Tern Bay stand with their caps in their hands and their mouths open.",
+        "Keth is on the rocks, and she has laid her net down at last."
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "text": "Row ashore.",
+          "to": "shore"
+        }
+      ]
+    },
+    "up": {
+      "title": "Surfacing",
+      "art": "sea",
+      "text": [
+        "The bell comes up out of the green water streaming weed, and swings from the rope, dripping, and the whole town of Tern Bay, gathered on the quay, falls silent. It is bigger than anyone remembered, and heavier, and very, very quiet.",
+        "Hobb the harbour-master stands at the front, with his cap in his hands. \"Ring it,\" he says. \"Please. Ring it.\""
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "text": "Row ashore.",
+          "to": "shore"
+        }
+      ]
+    },
+    "shore": {
+      "title": "The Quay at Dusk",
+      "art": "village",
+      "text": [
+        "The bell hangs from the old gantry, or lies on the quay, depending on how things went. The town waits. Up on the cliff, Keth has come down to watch.",
+        "Whatever you do next, the Bay will see it."
+      ],
+      "choices": [
+        {
+          "id": "ring",
+          "text": "Ring it as the town wishes.",
+          "to": "ring_route"
+        },
+        {
+          "id": "names",
+          "text": "Read out the names on its rim before anyone rings it. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 11,
+            "pass": {
+              "to": "names_route"
+            },
+            "fail": {
+              "to": "names_route"
+            }
+          }
+        },
+        {
+          "id": "quiet",
+          "text": "Leave it unrung, and speak to the town honestly about the dead.",
+          "to": "quiet_route"
+        }
+      ]
+    },
+    "ring_route": {
+      "title": "Whose Bell?",
+      "art": "village",
+      "route": [
+        {
+          "if": {
+            "flag": "bell_broken"
+          },
+          "to": "end_free"
+        },
+        {
+          "if": {
+            "flag": "knows_bell"
+          },
+          "to": "end_bell_wrong"
+        },
+        {
+          "to": "end_ring"
+        }
+      ]
+    },
+    "names_route": {
+      "title": "The Names",
+      "art": "village",
+      "route": [
+        {
+          "if": {
+            "flag": "bell_broken"
+          },
+          "to": "end_free"
+        },
+        {
+          "if": {
+            "flag": "promised_bay"
+          },
+          "to": "end_free"
+        },
+        {
+          "to": "end_ring"
+        }
+      ]
+    },
+    "quiet_route": {
+      "title": "A Hard Speech",
+      "art": "village",
+      "route": [
+        {
+          "if": {
+            "flag": "promised_bay"
+          },
+          "to": "end_free"
+        },
+        {
+          "to": "end_ring"
+        }
+      ]
+    },
+    "end_free": {
+      "title": "The Dead Go Home",
+      "art": "village",
+      "text": [
+        "The names are read aloud, all of them, from the quay at sunset, and with every name a pale light lifts from the bay and goes out to sea. When the last name is spoken, the water is still. Somewhere out past the harbour mouth, a very faint, very clear bell rings once, and fades.",
+        "The fishing is good the next spring. The children sleep. And every year on the night of the great wave, the town lights a lantern for every name."
+      ],
+      "end": {
+        "kind": "good",
+        "title": "The Dead Go Home"
+      }
+    },
+    "end_ring": {
+      "title": "The Bell Rings Again",
+      "art": "village",
+      "text": [
+        "The bell is hung in the church tower, and on the first Sunday, it rings. It is a deep, round, beautiful note, and under it, if you listen, very softly, something else, like a great many people breathing out.",
+        "Tern Bay is happy. The fishing is good. And, on still nights, down on the quay, the old women say they can hear someone knocking from the inside."
+      ],
+      "end": {
+        "kind": "bittersweet",
+        "title": "The Bell Rings Again"
+      }
+    },
+    "end_bell_wrong": {
+      "title": "The Wrong Note",
+      "art": "village",
+      "text": [
+        "You ring it, knowing what it is. The bell gives out a single huge note, and the whole bay answers. Every pale shape in the water rises at once, not in gratitude but in rage, and the great wave that comes in over Tern Bay that night takes the quay, the gantry and half of the harbour. The bell is not found again."
+      ],
+      "end": {
+        "kind": "bad",
+        "title": "The Wrong Note"
+      }
+    },
+    "lost": {
+      "title": "Down Among the Pews",
+      "art": "cave",
+      "text": [
+        "The air runs out slowly, gently, with a sound like prayer. The last thing you see through the glass is a long row of pale faces turning to look at you, patient, in the green. They have been waiting for new company."
+      ],
+      "end": {
+        "kind": "bad",
+        "title": "Down Among the Pews"
+      }
+    }
+  }
+}

@@ -1,0 +1,478 @@
+{
+  "key": "glass-mountain",
+  "title": "Beneath the Glass Mountain",
+  "blurb": "A girl's father has vanished into an abandoned mine whose walls sing. At its heart is something very old, very lonely, and not at all asleep.",
+  "minutes": 18,
+  "art": "cave",
+  "start": "mouth",
+  "defeat": "lost",
+  "scenes": {
+    "mouth": {
+      "title": "The Mouth of the Glass Mountain",
+      "art": "cave",
+      "text": [
+        "The mine at Glass Mountain has been closed for a hundred years. The miners left in a hurry, leaving their lamps burning, and every one of them swore the mountain had begun to sing. Now a letter, in a nervous hand, has reached you both: Please come. It's my father. He went in last week to find the Heart Crystal and he hasn't come out.",
+        "The letter is signed by a girl, Ness, who is waiting at the mine mouth with a lantern and a pick, and a face that has not slept. \"The tunnels change,\" she says. \"If you hear singing, don't answer it.\""
+      ],
+      "choices": [
+        {
+          "id": "in",
+          "text": "Follow her into the mine.",
+          "to": "tunnel"
+        }
+      ]
+    },
+    "tunnel": {
+      "title": "The Singing Tunnel",
+      "art": "cave",
+      "text": [
+        "The walls are glass: clear, green, blue, thick as ice, with veins of light running through them. Your lamps throw a thousand reflections. Far ahead, something is singing, one note, high, and so lovely that you stop walking without noticing.",
+        "Ness grips your sleeve. \"Don't,\" she says. \"That's how it gets you.\""
+      ],
+      "choices": [
+        {
+          "id": "cover",
+          "text": "Stuff wax in your ears and push on. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 11,
+            "pass": {
+              "to": "fork"
+            },
+            "fail": {
+              "to": "drawn"
+            }
+          }
+        },
+        {
+          "id": "sing",
+          "text": "Sing back, softly, to see what answers.",
+          "to": "drawn",
+          "need": {
+            "class": "bard"
+          }
+        },
+        {
+          "id": "shield",
+          "text": "Shield the others, and march on. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 11,
+            "pass": {
+              "to": "fork"
+            },
+            "fail": {
+              "to": "drawn"
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "title": "Drawn Aside",
+      "art": "cave",
+      "text": [
+        "You find yourself walking toward the singing, and it takes Ness's hand on your face to snap you out of it. The walls have rippled, softly, with your reflection moving in them on its own, far too slowly. You are bleeding a little, where the glass has nicked your hand."
+      ],
+      "fx": {
+        "hp": -1
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Shake it off.",
+          "to": "fork"
+        }
+      ]
+    },
+    "fork": {
+      "title": "The Three Ways",
+      "art": "cave",
+      "text": [
+        "The tunnel splits three ways. On the left a ladder descends to a flooded gallery. On the right is a shaft lined with old rails. Straight ahead is a wall of pure clear crystal, and, inside it, plain as day, a man's pale hand, pressed flat against the glass from the other side.",
+        "\"Father!\" Ness cries, and flings herself at it."
+      ],
+      "mode": "lead",
+      "choices": [
+        {
+          "id": "hand",
+          "text": "Study the crystal wall with the hand in it.",
+          "to": "wall"
+        },
+        {
+          "id": "ladder",
+          "text": "Take the ladder down to the flooded gallery.",
+          "to": "gallery"
+        },
+        {
+          "id": "rails",
+          "text": "Follow the rails to the old lift.",
+          "to": "lift"
+        }
+      ]
+    },
+    "wall": {
+      "title": "The Wall of Glass",
+      "art": "cave",
+      "text": [
+        "The man inside is alive, or something like it. He blinks, slowly, and his lips shape the words: the lamp. He taps the glass over and over, pointing down and to the right."
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "text": "Look for the lamp.",
+          "to": "gallery"
+        },
+        {
+          "id": "chip",
+          "text": "Try to chip him out. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 14,
+            "pass": {
+              "to": "chipped"
+            },
+            "fail": {
+              "to": "chip_fail"
+            }
+          }
+        }
+      ]
+    },
+    "chipped": {
+      "title": "A Crack in the Glass",
+      "art": "cave",
+      "text": [
+        "The pick bites. A long white crack runs through the wall, and the man's hand falls through, and then his arm, and then Ness's father, coughing and gasping and alive, collapses into the tunnel. The mountain, all around you, goes dead silent. Then it begins to shake."
+      ],
+      "fx": {
+        "set": [
+          "father_free"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Run for the lift.",
+          "to": "lift"
+        }
+      ]
+    },
+    "chip_fail": {
+      "title": "The Wall Pushes Back",
+      "art": "cave",
+      "text": [
+        "The glass rings under the pick, and a splinter the size of a dagger blows out of the wall and into your shoulder. The hand behind the glass shakes its head, frantic. Don't."
+      ],
+      "fx": {
+        "hp": -2
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Find another way.",
+          "to": "gallery"
+        }
+      ]
+    },
+    "gallery": {
+      "title": "The Flooded Gallery",
+      "art": "cave",
+      "text": [
+        "The gallery is knee-deep in black, still water, and every surface is glass. In the middle, on a small island of rubble, a single miner's lamp is burning, with a bright, steady, golden flame. It is the only warm light in the whole mountain.",
+        "A thin voice from the dark behind it: \"Take it. Then it knows you.\""
+      ],
+      "choices": [
+        {
+          "id": "lamp",
+          "text": "Take the miner's lamp.",
+          "to": "lift",
+          "fx": {
+            "give": [
+              "miners_lamp"
+            ],
+            "set": [
+              "has_lamp"
+            ]
+          }
+        },
+        {
+          "id": "test",
+          "text": "Check the water before wading in. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 11,
+            "pass": {
+              "to": "lamp_safe"
+            },
+            "fail": {
+              "to": "lamp_bad"
+            }
+          }
+        }
+      ]
+    },
+    "lamp_safe": {
+      "title": "A Clever Step",
+      "art": "cave",
+      "text": [
+        "The water is full of fine glass needles, and a careful step finds the old rail under them, a path to the island. You take the lamp. It is warm, and humming, and a little, quiet voice from inside it says, in a very small way, \"Hello.\""
+      ],
+      "fx": {
+        "give": [
+          "miners_lamp"
+        ],
+        "set": [
+          "has_lamp"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Take it to the lift.",
+          "to": "lift"
+        }
+      ]
+    },
+    "lamp_bad": {
+      "title": "Glass in the Water",
+      "art": "cave",
+      "text": [
+        "The needles shred your boots and your shins, and you are limping before you reach the island. But the lamp is warm in your fist, and humming, and a little, quiet voice from inside it says, in a very small way, \"Hello.\""
+      ],
+      "fx": {
+        "hp": -2,
+        "give": [
+          "miners_lamp"
+        ],
+        "set": [
+          "has_lamp"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Limp to the lift.",
+          "to": "lift"
+        }
+      ]
+    },
+    "lift": {
+      "title": "The Old Lift",
+      "art": "cave",
+      "text": [
+        "The mine lift is a cage of black iron, rusted and rattling, hanging on a single great chain. Ness is already inside, with her hand on the lever. \"The Heart is at the bottom,\" she says. \"Father always said it was just a stone.\"",
+        "The chain creaks. The glass walls of the shaft are crowded with faces."
+      ],
+      "choices": [
+        {
+          "id": "down",
+          "text": "Ride the lift down.",
+          "to": "heart"
+        }
+      ]
+    },
+    "heart": {
+      "title": "The Heart of the Mountain",
+      "art": "cave",
+      "text": [
+        "The lift opens on a cavern the size of a cathedral, every surface glass, and in the very middle, on a pedestal of black stone, a crystal the size of a house, glowing from inside, pulsing slow. When it pulses, the whole mountain hums.",
+        "Hundreds of men and women stand around it in a ring, frozen in clear glass, with their hands lifted. The last miners. The singing is coming from them."
+      ],
+      "choices": [
+        {
+          "id": "lamp",
+          "text": "Hold up the miner's lamp.",
+          "to": "lamp_route",
+          "need": {
+            "item": "miners_lamp"
+          }
+        },
+        {
+          "id": "talk",
+          "text": "Speak to the Heart. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 13,
+            "pass": {
+              "to": "heart_hears"
+            },
+            "fail": {
+              "to": "heart_angry"
+            }
+          }
+        },
+        {
+          "id": "smash",
+          "text": "Swing the pick at the crystal. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 15,
+            "pass": {
+              "to": "smash_route"
+            },
+            "fail": {
+              "to": "heart_angry"
+            }
+          }
+        }
+      ]
+    },
+    "heart_angry": {
+      "title": "The Mountain Wakes",
+      "art": "cave",
+      "text": [
+        "The crystal flares white, and the song shifts into a dreadful, hungry chord. The glass around you ripples, and long fingers of it reach out from the floor. One closes around your leg and does not let go, cold and bright, and the cavern is full of ringing."
+      ],
+      "fx": {
+        "hp": -2
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Fight it off.",
+          "to": "heart2"
+        }
+      ]
+    },
+    "heart_hears": {
+      "title": "The Heart Listens",
+      "art": "cave",
+      "text": [
+        "\"I was lonely,\" the mountain says, in a thousand small voices at once. \"They dug and dug and dug, and none of them ever once asked me what I wanted. I only wanted someone to stay.\""
+      ],
+      "fx": {
+        "set": [
+          "heart_heard"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Answer it.",
+          "to": "heart2"
+        }
+      ]
+    },
+    "lamp_route": {
+      "title": "The Lamp's Light",
+      "art": "cave",
+      "text": [
+        "The lamp's flame stands up tall and golden in your hand, and the crystal bends toward it like a plant toward the sun. \"Oh,\" says the little voice inside the lamp, \"it's you. You're the one who left it on.\" The mountain's song falters."
+      ],
+      "fx": {
+        "set": [
+          "heart_heard"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Hold it steady.",
+          "to": "heart2"
+        }
+      ]
+    },
+    "smash_route": {
+      "title": "A Crack Like Thunder",
+      "art": "cave",
+      "text": [
+        "The pick lands, and a seam of white runs the whole height of the crystal. The song stops dead. For a moment, hundreds of frozen miners blink in the silence, and Ness's father reaches for her hand. Then the mountain screams."
+      ],
+      "fx": {
+        "set": [
+          "heart_cracked"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Hold on.",
+          "to": "heart2"
+        }
+      ]
+    },
+    "heart2": {
+      "title": "What the Mountain Wants",
+      "art": "cave",
+      "text": [
+        "The glass has gone quiet. The Heart pulses, slow and uncertain, and the ring of frozen miners waits, with their hands lifted, for something to be decided.",
+        "\"Stay,\" the mountain says, to you, not unkindly. \"Or let me go to sleep. I don't mind which. I only don't want to be alone.\""
+      ],
+      "choices": [
+        {
+          "id": "stay",
+          "text": "Offer to stay as the mountain's company, as a light in the dark.",
+          "to": "end_stay"
+        },
+        {
+          "id": "sleep",
+          "text": "Sing it to sleep, and let the miners go. (Charm)",
+          "need": {
+            "flag": "heart_heard"
+          },
+          "check": {
+            "stat": "charm",
+            "dc": 12,
+            "pass": {
+              "to": "end_sleep"
+            },
+            "fail": {
+              "to": "end_shatter"
+            }
+          }
+        },
+        {
+          "id": "break",
+          "text": "Break the Heart.",
+          "to": "end_shatter"
+        }
+      ]
+    },
+    "end_sleep": {
+      "title": "The Mountain Sleeps",
+      "art": "cave",
+      "text": [
+        "You sing, or hum, or just talk, softly, for what feels like hours. The crystal dims, a little at a time, like a lamp in a long evening. One by one the frozen miners lower their hands. Glass falls from them like ice off a roof, and they are blinking, confused, alive, and holding their lamps.",
+        "Ness's father walks out of the mine at dawn on her arm. The mountain does not sing again. But on still nights in the village, if you lay your ear to the ground, you can hear it breathing."
+      ],
+      "end": {
+        "kind": "good",
+        "title": "The Mountain Sleeps"
+      }
+    },
+    "end_stay": {
+      "title": "The Lamp in the Dark",
+      "art": "cave",
+      "text": [
+        "You lay the miner's lamp at the base of the crystal and sit down beside it. Ness cries and takes her father home. The glass miners come back, one by one, alive. And two figures remain in the deep chamber, forever, keeping the mountain company, and the mountain, at last, is not alone."
+      ],
+      "end": {
+        "kind": "bittersweet",
+        "title": "The Lamp in the Dark"
+      }
+    },
+    "end_shatter": {
+      "title": "A Hundred Years of Glass",
+      "art": "cave",
+      "text": [
+        "The Heart bursts like a bell struck too hard, and the whole mountain comes down with it, in a roar of falling light. Some of the miners are freed. Most are not. Ness reaches the surface with her father and nothing else, and for the rest of her life, she cannot go near a window without flinching."
+      ],
+      "end": {
+        "kind": "bad",
+        "title": "A Hundred Years of Glass"
+      }
+    },
+    "lost": {
+      "title": "Another Face in the Glass",
+      "art": "cave",
+      "text": [
+        "The glass closes around you gently, and cold, and clear, and for a moment you can still see the lamps going out, one by one, in the tunnel. Then the singing begins, and it is the loveliest thing you have ever heard, and you stand very still, with your hands lifted, and listen."
+      ],
+      "end": {
+        "kind": "bad",
+        "title": "Another Face in the Glass"
+      }
+    }
+  }
+}
