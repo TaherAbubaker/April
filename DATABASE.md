@@ -223,3 +223,8 @@ Two fireflies, four acts: Follow (A leads 20 s), Follow (B leads 20 s), Together
 
 ## 0049 — Hush (game `hu`)
 Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cave/hedge/rain/wind), each drawn in the browser from `state.seeds[round]` so both players walk the same garden (`src/features/arcade/hush.ts`). `hu_ready` (each round; both must press) sets `go_at` 4 s ahead in server time; `hu_found(match, x, y)` (either player, first one counts, not before 2.5 s) records `{round, x, y, ms}` in `state.found`, moves to `between`, and after the last round calls `coop_finish`. The found points are the stars of the end Constellation. Live positions use the Mirror Pond channel; `mp_put`/`mp_peek` now also serve `hu` (the `t` field carries the call counter). `arcade_game_count()` = 29.
+
+## 0050 Dungeon Tales
+- `dg_stories (key, title, blurb, minutes, sort, data jsonb)`: story content, select for authenticated. `dg_endings (room_id, story, ending, kind, title, found_at)`: members select. `dg_votes`: secret votes, no client access.
+- Functions: `dg_create`, `dg_set_story` (invite), `dg_class`, `dg_choose`; helpers `dg_cond`, `dg_fx`, `dg_enter`, `dg_bonus`, `dg_resolve` (not callable by clients). Game key `dg`; `arcade_game_count()` = 30.
+- `game_accept_invite` wrapper now also reads `payload.story`.

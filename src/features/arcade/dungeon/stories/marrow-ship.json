@@ -1,0 +1,584 @@
+{
+  "key": "marrow-ship",
+  "title": "The Ship Called Marrow",
+  "blurb": "Your cog is lost in a storm, and a black ship with no lights drifts out of the fog to find you. Its crew has not spoken in a hundred years. Someone has to find out why.",
+  "minutes": 17,
+  "art": "sea",
+  "start": "lifeboat",
+  "defeat": "sunk",
+  "scenes": {
+    "lifeboat": {
+      "title": "The Last Lifeboat",
+      "art": "sea",
+      "text": [
+        "The storm took your ship an hour ago, and the sea has gone strangely flat. Fog presses down on the lifeboat like a lid. You are cold, wet, and drifting, and you have been counting the stars you cannot see.",
+        "Then a bell tolls, low and slow, somewhere in the white. A huge dark shape slides out of the fog: a three-masted ship with torn black sails and not a single lantern lit."
+      ],
+      "choices": [
+        {
+          "id": "hail",
+          "text": "Shout up to the ship for help.",
+          "to": "hail"
+        },
+        {
+          "id": "row",
+          "text": "Row away from it as hard as you can.",
+          "to": "hail_fail",
+          "fx": {
+            "hp": -1
+          }
+        },
+        {
+          "id": "peer",
+          "text": "Hold up your hand and sense what is aboard. (Magic)",
+          "need": {
+            "class": "mage"
+          },
+          "check": {
+            "stat": "magic",
+            "dc": 11,
+            "pass": {
+              "to": "hail",
+              "fx": {
+                "set": [
+                  "senses_dead"
+                ]
+              }
+            },
+            "fail": {
+              "to": "hail"
+            }
+          }
+        }
+      ]
+    },
+    "hail": {
+      "title": "The Rope Ladder",
+      "art": "sea",
+      "text": [
+        "Nobody answers your hail. But a rope ladder unrolls from the rail, slowly, as if by habit, and unrolls again, and again, patient as a tide. On the black hull, gilt letters you can barely read: MARROW."
+      ],
+      "choices": [
+        {
+          "id": "climb",
+          "text": "Climb aboard.",
+          "to": "deck"
+        }
+      ]
+    },
+    "hail_fail": {
+      "title": "No Way Out",
+      "art": "sea",
+      "text": [
+        "The oars bite water that does not move, and your arms burn for it. However hard you row, the black hull stays exactly as close. A rope ladder drops quietly into the boat, as if it had been waiting, and the lifeboat bumps gently against the Marrow's side."
+      ],
+      "choices": [
+        {
+          "id": "climb",
+          "text": "Fine. Climb aboard.",
+          "to": "deck"
+        }
+      ]
+    },
+    "deck": {
+      "title": "The Silent Deck",
+      "art": "sea",
+      "mode": "lead",
+      "text": [
+        "The deck is crowded with sailors, and every one is a ghost. They scrub, haul rope, mend sails, and turn their pale faces to you without a word, and go back to work. Not one makes a sound. A faint cold light seems to come out of the planks themselves.",
+        "A dim hatch leads below to the galley. A door under the quarterdeck is carved with a captain's crest. Both hum with a faint tune you almost know."
+      ],
+      "choices": [
+        {
+          "id": "galley",
+          "text": "Go below to the galley.",
+          "to": "galley"
+        },
+        {
+          "id": "cabin",
+          "text": "Try the captain's cabin.",
+          "to": "cabin"
+        }
+      ]
+    },
+    "galley": {
+      "title": "The Galley",
+      "art": "ruins",
+      "text": [
+        "The cook, a stout ghost in a stained apron, stirs a pot that has not held soup in a century. When you step close, his hand stops. He points to a shelf of oil flasks, then to the pot, then, helplessly, at his own mouth, and mimes the word help.",
+        "Pinned above the stove is a torn page: the night of the storm, the cook's own writing. They promised us safe harbour. Now none of us can leave."
+      ],
+      "choices": [
+        {
+          "id": "oil",
+          "text": "Take a flask of lamp oil, and the page.",
+          "to": "deck2",
+          "fx": {
+            "give": [
+              "oil"
+            ],
+            "set": [
+              "knows_promise"
+            ]
+          }
+        },
+        {
+          "id": "cook",
+          "text": "Ask the cook to tell you more. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 11,
+            "pass": {
+              "to": "deck2",
+              "fx": {
+                "give": [
+                  "oil"
+                ],
+                "set": [
+                  "knows_promise",
+                  "cook_trust"
+                ]
+              }
+            },
+            "fail": {
+              "to": "deck2",
+              "fx": {
+                "give": [
+                  "oil"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "cabin": {
+      "title": "The Captain's Cabin",
+      "art": "ruins",
+      "text": [
+        "The cabin is warm, which is more than wrong. A huge table of charts. A bed unmade for a hundred years. On a lectern lies the Captain's log, open to a page headed in a hurried hand: The Bargain. Next to it, a thick ledger sealed with black wax, and a small brass key."
+      ],
+      "choices": [
+        {
+          "id": "log",
+          "text": "Read the log. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 11,
+            "pass": {
+              "to": "deck2",
+              "fx": {
+                "set": [
+                  "knows_bargain"
+                ],
+                "give": [
+                  "key"
+                ]
+              }
+            },
+            "fail": {
+              "to": "deck2",
+              "fx": {
+                "give": [
+                  "key"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "pick",
+          "text": "Pick the ledger's lock and read what it holds.",
+          "need": {
+            "class": "rogue"
+          },
+          "to": "deck2",
+          "fx": {
+            "set": [
+              "knows_bargain",
+              "knows_promise"
+            ],
+            "give": [
+              "key"
+            ]
+          }
+        }
+      ]
+    },
+    "deck2": {
+      "title": "Bell at Midnight",
+      "art": "sea",
+      "mode": "lead",
+      "text": [
+        "The ship's bell tolls twice. Every ghost on deck stops, as if listening. Then the work begins again, slower, and one by one they all look down the long length of the ship toward the stern.",
+        "Two more places call to you: the cargo hold, where something knocks from beneath the planks, and the wheel, where a lone figure stands rigid, back to you, steering a ship that has no wind."
+      ],
+      "choices": [
+        {
+          "id": "hold",
+          "text": "Go down to the cargo hold.",
+          "to": "hold"
+        },
+        {
+          "id": "wheel",
+          "text": "Go up to the helmsman at the wheel.",
+          "to": "wheel"
+        }
+      ]
+    },
+    "hold": {
+      "title": "The Cargo Hold",
+      "art": "cave",
+      "text": [
+        "The hold smells of salt and old rope. At the back, among the crates, a small shrine of shells and wet stones. Seaweed coils in the shape of a woman's hand around a green glass token, and the whole place thrums as if something very large were listening.",
+        "A voice, wet and amused, curls out of the dark: \"Have you come to bargain, little ones?\""
+      ],
+      "choices": [
+        {
+          "id": "token",
+          "text": "Take the sea-glass token from the shrine. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 12,
+            "pass": {
+              "to": "stern",
+              "fx": {
+                "give": [
+                  "token"
+                ]
+              }
+            },
+            "fail": {
+              "to": "stern",
+              "fx": {
+                "hp": -2,
+                "give": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "speak",
+          "text": "Speak to the voice, and ask what the Bargain was. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 13,
+            "pass": {
+              "to": "stern",
+              "fx": {
+                "give": [
+                  "token"
+                ],
+                "set": [
+                  "knows_bargain"
+                ]
+              }
+            },
+            "fail": {
+              "to": "stern",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        },
+        {
+          "id": "leave",
+          "text": "Say nothing, take nothing, and get out.",
+          "to": "stern"
+        }
+      ]
+    },
+    "wheel": {
+      "title": "The Helmsman",
+      "art": "sea",
+      "text": [
+        "The helmsman turns at last. It is a woman in a first mate's coat, her face weathered and fierce, with a rope-burn scar from throat to ear. She looks at you with the first living expression on the whole ship. \"Orla,\" she says, rusty as a hinge. \"First mate. I was the one who said no.\"",
+        "She presses a battered brass compass into your hand. \"It still points at the captain.\""
+      ],
+      "fx": {
+        "give": [
+          "compass"
+        ],
+        "set": [
+          "orla_ally"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Follow the compass.",
+          "to": "stern"
+        }
+      ]
+    },
+    "stern": {
+      "title": "The Stern Cabin",
+      "art": "castle",
+      "text": [
+        "The compass needle spins, steadies, and points at the great doors of the stern. You open them to find a long, grand cabin lit by a hundred drowned candles. At the far end, in a throne carved of black ship's timber, sits Captain Dray, as solid as any living man, with the ledger open on his knee.",
+        "\"Guests,\" he says, with a smile that has been practised for a hundred years. \"Do sit. I am so very tired of talking to the dead.\""
+      ],
+      "choices": [
+        {
+          "id": "talk",
+          "text": "Sit and hear him out.",
+          "to": "dray_talk"
+        },
+        {
+          "id": "ledger",
+          "text": "Demand to see the ledger.",
+          "to": "dray_ledger"
+        },
+        {
+          "id": "fight",
+          "text": "Draw steel. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 15,
+            "pass": {
+              "to": "dray_down"
+            },
+            "fail": {
+              "to": "dray_down",
+              "fx": {
+                "hp": -2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "dray_talk": {
+      "title": "The Captain's Story",
+      "art": "castle",
+      "text": [
+        "\"There was a storm,\" Dray says, \"and a hundred and one souls aboard, and I had a choice. I made a bargain with something that lives under the sea. Safe harbour for my ship, and in return, they would stay with me forever. Forever, you see, is a very long time to be loved. I did not think of that.\"",
+        "\"Orla found the ledger, and refused. I'm afraid I had her hanged.\" He looks at his hands. \"You could sign for them. Take their place. I would so love to be released.\""
+      ],
+      "choices": [
+        {
+          "id": "ledger",
+          "text": "Ask to see the ledger.",
+          "to": "dray_ledger"
+        },
+        {
+          "id": "sign",
+          "text": "Pick up the quill and consider signing.",
+          "to": "end_sign"
+        },
+        {
+          "id": "orla",
+          "text": "Tell him Orla is standing behind you.",
+          "need": {
+            "flag": "orla_ally"
+          },
+          "to": "orla_stands"
+        }
+      ]
+    },
+    "dray_ledger": {
+      "title": "The Ledger of Hands",
+      "art": "castle",
+      "text": [
+        "He passes it over, almost eagerly. The pages are written in a hundred different hands, the signatures of a crew who never signed anything, forged by someone who knew exactly what he was doing. The last line is blank. A quill lies beside it, slicked with something dark."
+      ],
+      "choices": [
+        {
+          "id": "burn",
+          "text": "Pour the lamp oil on it and burn it.",
+          "need": {
+            "item": "oil"
+          },
+          "to": "burn_route"
+        },
+        {
+          "id": "token",
+          "text": "Press the sea-glass token to the page and break the bargain.",
+          "need": {
+            "item": "token"
+          },
+          "to": "burn_route"
+        },
+        {
+          "id": "song",
+          "text": "Sing the sailors' farewell, and give the crew back their voices.",
+          "need": {
+            "class": "bard"
+          },
+          "to": "end_free"
+        },
+        {
+          "id": "tear",
+          "text": "Rip it apart by hand. (Magic)",
+          "check": {
+            "stat": "magic",
+            "dc": 14,
+            "pass": {
+              "to": "end_free"
+            },
+            "fail": {
+              "to": "dray_down",
+              "fx": {
+                "hp": -2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "burn_route": {
+      "route": [
+        {
+          "if": {
+            "flags": [
+              "knows_bargain",
+              "knows_promise"
+            ]
+          },
+          "to": "end_free"
+        },
+        {
+          "if": {
+            "flag": "orla_ally"
+          },
+          "to": "end_free"
+        },
+        {
+          "to": "burn_fail"
+        }
+      ]
+    },
+    "burn_fail": {
+      "title": "The Ledger Refuses",
+      "art": "castle",
+      "text": [
+        "The oil catches, and the flames die at once, drowned by a sound like a deep cold laugh. The ledger lies unburned. Dray sighs. \"It will not take, you see, unless you know whose it is. Whose debt it truly is.\"",
+        "You hold the ledger, and a hundred faces look up at you out of the planks."
+      ],
+      "choices": [
+        {
+          "id": "orla",
+          "text": "Call to Orla, and ask her what the truth is.",
+          "to": "orla_stands"
+        },
+        {
+          "id": "rest",
+          "text": "Try again, with the quill, and write the captain's name in the last line. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 13,
+            "pass": {
+              "to": "end_free"
+            },
+            "fail": {
+              "to": "dray_down",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "orla_stands": {
+      "title": "Orla Speaks",
+      "art": "castle",
+      "text": [
+        "Orla walks the length of the cabin in a slow, hard step, and stands in front of her captain. \"You owe us every year,\" she says. \"Not the sea. You.\" She takes the quill from his hand, and the whole room shivers like a struck bell.",
+        "\"Now,\" she says, to you. \"Choose what the ship is for.\""
+      ],
+      "fx": {
+        "set": [
+          "orla_speaks"
+        ]
+      },
+      "choices": [
+        {
+          "id": "free",
+          "text": "Burn the ledger and let them all go.",
+          "to": "end_free"
+        },
+        {
+          "id": "helm",
+          "text": "Ask Orla and the crew to sail you home, and keep the Marrow as yours.",
+          "need": {
+            "item": "compass"
+          },
+          "to": "end_helm"
+        }
+      ]
+    },
+    "dray_down": {
+      "title": "The Captain Falls",
+      "art": "castle",
+      "text": [
+        "Dray goes down in a rush of cold air and dies, if you can call it that, laughing. The candles gutter. The ledger skitters across the floor. The whole ship groans, as if it had been holding its breath for a century and did not know what to do with the next one."
+      ],
+      "choices": [
+        {
+          "id": "ledger",
+          "text": "Reach for the ledger.",
+          "to": "dray_ledger"
+        },
+        {
+          "id": "helm",
+          "text": "Take the wheel before the ship goes under.",
+          "need": {
+            "item": "compass"
+          },
+          "to": "end_helm"
+        }
+      ]
+    },
+    "end_free": {
+      "title": "Dawn Over Quiet Water",
+      "end": {
+        "kind": "good",
+        "title": "Dawn Over Quiet Water"
+      },
+      "art": "sea",
+      "text": [
+        "The ledger burns green and then gold, and from every plank and rope and rail a hundred pale shapes lift up into the dawn. The cook is weeping and laughing both. Orla stops, last of all, at the rail, and takes off her coat and folds it neatly on the deck. \"Thank you,\" she says, as plain as bread.",
+        "The Marrow sinks slow and gentle, like a long sigh out. You float in the lifeboat, and in the morning, a fishing boat finds you, singing. The fisherman says the sea has been unusually kind of late."
+      ]
+    },
+    "end_helm": {
+      "title": "The Marrow Sails Again",
+      "end": {
+        "kind": "bittersweet",
+        "title": "The Marrow Sails Again"
+      },
+      "art": "sea",
+      "text": [
+        "Orla at the wheel, you at the rail, and a hundred silent sailors, not free but no longer alone. The ledger is closed, not burned. The ship sails into a harbour you can name, under black sails, in broad daylight, and no one will ever quite believe you.",
+        "It is a strange life. The crew is loyal. The sea is kind. And in the long watch at night you wonder whether you have saved them, or kept them."
+      ]
+    },
+    "end_sign": {
+      "title": "Fair Winds, Fair Price",
+      "end": {
+        "kind": "bad",
+        "title": "Fair Winds, Fair Price"
+      },
+      "art": "night",
+      "text": [
+        "The quill is warm in your hand. You write your name, and the sea goes still, and the Captain laughs for the first time in a hundred years as he fades from his throne. The new crew is you.",
+        "The Marrow drifts out of the fog and finds the next lifeboat, and the next, and the next. You are so very tired of talking to the dead."
+      ]
+    },
+    "sunk": {
+      "title": "Down With the Ship",
+      "end": {
+        "kind": "bad",
+        "title": "Down With the Ship"
+      },
+      "art": "sea",
+      "text": [
+        "The cold takes you slowly, then all at once. The last thing you see is the black hull passing above, and a long line of pale faces looking down, patient, as if they had been waiting for exactly this. A rope ladder drops. It is much too late."
+      ]
+    }
+  }
+}

@@ -141,6 +141,14 @@ export async function getBraids(): Promise<MpBraidRow[]> {
   return (data ?? []) as MpBraidRow[];
 }
 
+/** Every Dungeon Tales ending you have found. */
+export async function getTaleEndings(): Promise<{ story: string; ending: string; kind: string; title: string }[]> {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.from("dg_endings").select("story, ending, kind, title").order("found_at", { ascending: true });
+  return (data ?? []) as { story: string; ending: string; kind: string; title: string }[];
+}
+
 /** The capsule shelf. Bodies are only ever returned by the database for capsules that have been opened. */
 export async function getCapsules(): Promise<{ capsules: Capsule[]; today: string }> {
   await connection();

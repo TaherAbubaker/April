@@ -1,5 +1,6 @@
 "use client";
 
+import { STORIES } from "@/features/arcade/dungeon";
 import { LampCard } from "@/components/arcade/lamp-card";
 import { MiniCards } from "@/components/arcade/mini-cards";
 import { Crown, Play } from "lucide-react";
@@ -52,6 +53,7 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
   const [mineMode, setMineMode] = useState<"duel" | "coop">("duel");
   const [poolMode, setPoolMode] = useState<"normal" | "april">("normal");
   const [osMode, setOsMode] = useState<"coop" | "rival">("coop");
+  const [dgStory, setDgStory] = useState<string>(STORIES[0].key);
 
   const partnerName = partner?.displayName ?? "Your person";
   const myWins = board.wins[me.id] ?? 0;
@@ -574,6 +576,27 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Dungeon Tales"
+              blurb="A written adventure for two. Pick a class each, choose in secret, roll the dice when you disagree. Every story has several endings."
+              bg="#1c1428"
+              art={DG_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "dg" ? gamePath(activeMatchId, "dg") : null}
+              invited={Boolean(invite) && inviteGame === "dg"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "dg")}
+              onPlay={() => void deal("dg", { story: dgStory })}
+              extra={
+                <label className="mt-2 block text-xs font-bold text-ink-soft">
+                  Story
+                  <select value={dgStory} onChange={(e) => setDgStory(e.target.value)} className="ml-2 max-w-full rounded-lg border border-linen bg-paper px-2 py-1 text-sm font-normal text-ink">
+                    {STORIES.map((st) => <option key={st.key} value={st.key}>{st.title} (~{st.minutes} min)</option>)}
+                  </select>
+                </label>
+              }
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -817,6 +840,22 @@ const HL_ART = (
     <rect x="10" y="22" width="12" height="4" fill="#c46a3a" />
     <rect x="14" y="16" width="2" height="6" fill="#efe6d6" />
     <rect x="16" y="17" width="5" height="4" fill="#efe6d6" />
+  </>
+);
+
+const DG_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#1c1428" />
+    <rect x="0" y="30" width="48" height="10" fill="#2f2440" />
+    <rect x="8" y="14" width="14" height="16" fill="#46385a" />
+    <rect x="8" y="11" width="4" height="3" fill="#46385a" />
+    <rect x="18" y="11" width="4" height="3" fill="#46385a" />
+    <rect x="12" y="20" width="6" height="10" fill="#120c1a" />
+    <rect x="30" y="18" width="2" height="12" fill="#c9c2d6" />
+    <rect x="28" y="22" width="6" height="2" fill="#ffd36a" />
+    <rect x="38" y="8" width="4" height="4" fill="#ffd36a" opacity="0.8" />
+    <rect x="30" y="8" width="1" height="1" fill="#fff7ea" />
+    <rect x="24" y="5" width="1" height="1" fill="#fff7ea" />
   </>
 );
 

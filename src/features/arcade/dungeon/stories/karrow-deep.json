@@ -1,0 +1,816 @@
+{
+  "key": "karrow-deep",
+  "title": "The Lantern of Karrow Deep",
+  "blurb": "A grey fog eats the village of Karrow every dusk. Somewhere in the flooded dungeon under the old chapel, the Sun Lantern has gone dark.",
+  "minutes": 18,
+  "art": "village",
+  "start": "gate",
+  "defeat": "drown",
+  "scenes": {
+    "gate": {
+      "title": "The Gate of Karrow",
+      "art": "village",
+      "text": [
+        "Dusk. Grey fog slides between the cottages like a slow tide, and every lit window you pass goes dim. An old lamp-keeper waits at the gate with a flask in one hand and a face that has forgotten how to smile.",
+        "\"The Sun Lantern kept the fog away for three hundred years,\" she says. \"Last winter it went out. Now the fog takes a little more each night. Names. Songs. Last week, my husband's face. Please. Go down into Karrow Deep and light it again.\""
+      ],
+      "choices": [
+        {
+          "id": "oil",
+          "text": "Take her flask of lantern oil and go.",
+          "to": "chapel",
+          "fx": {
+            "give": [
+              "oil"
+            ]
+          }
+        },
+        {
+          "id": "ask",
+          "text": "Ask her what the fog really is.",
+          "to": "fogtalk"
+        },
+        {
+          "id": "sneak",
+          "text": "Slip into her cottage while she talks and look for clues. (Wits)",
+          "need": {
+            "class": "rogue"
+          },
+          "check": {
+            "stat": "wits",
+            "dc": 10,
+            "pass": {
+              "to": "cottage"
+            },
+            "fail": {
+              "to": "chapel",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "fogtalk": {
+      "title": "What the Fog Remembers",
+      "art": "village",
+      "text": [
+        "She hesitates. \"The old songs say the lantern did not make light from oil. It burned something else. Something that has to go somewhere now that the flame is gone.\"",
+        "She presses the flask into your hands anyway. Behind her, the fog gathers at the edge of the lamplight, listening."
+      ],
+      "choices": [
+        {
+          "id": "oil",
+          "text": "Take the oil and head for the old chapel.",
+          "to": "chapel",
+          "fx": {
+            "give": [
+              "oil"
+            ]
+          }
+        },
+        {
+          "id": "read",
+          "text": "Reach into the fog and listen to it. (Magic)",
+          "need": {
+            "class": "mage"
+          },
+          "check": {
+            "stat": "magic",
+            "dc": 11,
+            "pass": {
+              "to": "fogread",
+              "fx": {
+                "set": [
+                  "knows_grief"
+                ]
+              }
+            },
+            "fail": {
+              "to": "chapel",
+              "fx": {
+                "hp": -1,
+                "give": [
+                  "oil"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "fogread": {
+      "title": "A Voice in the Grey",
+      "art": "village",
+      "text": [
+        "The fog is not hungry. It is grieving. Under the cold you hear a thousand small sounds: a lullaby, a quarrel, a laugh cut short. It is all of it, still, waiting to be set down.",
+        "You pull your hand back, shaking. Whatever waits below, it needs mercy more than it needs a sword."
+      ],
+      "choices": [
+        {
+          "id": "go",
+          "text": "Take the lamp-keeper's oil and go to the chapel.",
+          "to": "chapel",
+          "fx": {
+            "give": [
+              "oil"
+            ]
+          }
+        }
+      ]
+    },
+    "cottage": {
+      "title": "The Keeper's Cottage",
+      "art": "village",
+      "text": [
+        "Her cottage is full of drawings of the same man, again and again, each a little more wrong. On the table you find an iron key tagged Chapel, trapdoor, and a note in a steady hand: The fog is not a monster. It is what the Lantern was holding.",
+        "You pocket both, and the flask of oil by the door, before she turns round."
+      ],
+      "fx": {
+        "give": [
+          "key",
+          "oil"
+        ],
+        "set": [
+          "knows_grief"
+        ]
+      },
+      "choices": [
+        {
+          "id": "go",
+          "text": "Hurry to the chapel.",
+          "to": "chapel"
+        }
+      ]
+    },
+    "chapel": {
+      "title": "The Ruined Chapel",
+      "art": "ruins",
+      "text": [
+        "The roof has fallen in and the fog fills the nave like milk. Behind the altar, an iron trapdoor lies chained shut. Cold air breathes out of its edges, smelling of wet stone and old candles."
+      ],
+      "choices": [
+        {
+          "id": "key",
+          "text": "Unlock the chain with the iron key.",
+          "need": {
+            "item": "key"
+          },
+          "to": "stairs"
+        },
+        {
+          "id": "smash",
+          "text": "Break the chain with your weapon. (Might)",
+          "need": {
+            "class": "knight"
+          },
+          "to": "stairs"
+        },
+        {
+          "id": "heave",
+          "text": "Haul the trapdoor open by main strength. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 11,
+            "pass": {
+              "to": "stairs"
+            },
+            "fail": {
+              "to": "stairs",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "stairs": {
+      "title": "Down the Spiral",
+      "art": "cave",
+      "mode": "lead",
+      "text": [
+        "A spiral stair, slick with damp, winds down into the dark. At the bottom the passage splits. To the left, water laps in a flooded corridor. To the right, something is humming, a dry, rattling song that carries no tune at all."
+      ],
+      "choices": [
+        {
+          "id": "left",
+          "text": "Take the flooded corridor on the left.",
+          "to": "flood"
+        },
+        {
+          "id": "right",
+          "text": "Follow the rattling song on the right.",
+          "to": "bonehall"
+        }
+      ]
+    },
+    "flood": {
+      "title": "The Drowned Corridor",
+      "art": "sea",
+      "text": [
+        "Black water fills the passage to the ceiling's edge. Far down it, a pale light moves, as slow and patient as a lantern carried by someone who has all the time there is."
+      ],
+      "choices": [
+        {
+          "id": "swim",
+          "text": "Swim for it. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 12,
+            "pass": {
+              "to": "sunken"
+            },
+            "fail": {
+              "to": "sunken",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        },
+        {
+          "id": "part",
+          "text": "Command the water to fall back and make a dry path.",
+          "need": {
+            "class": "mage"
+          },
+          "to": "sunken",
+          "fx": {
+            "set": [
+              "calm_water"
+            ]
+          }
+        },
+        {
+          "id": "back",
+          "text": "Turn back and try the humming passage instead.",
+          "to": "bonehall"
+        }
+      ]
+    },
+    "bonehall": {
+      "title": "The Choir of Bones",
+      "art": "cave",
+      "text": [
+        "A hall of skeletons in rotted robes stands in rows, jaws clacking in a rhythm that is almost a hymn. They turn their empty faces toward you together. The nearest lifts a bony finger and points at the far door."
+      ],
+      "choices": [
+        {
+          "id": "fight",
+          "text": "Cut your way through. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 13,
+            "pass": {
+              "to": "crypt"
+            },
+            "fail": {
+              "to": "crypt",
+              "fx": {
+                "hp": -2
+              }
+            }
+          }
+        },
+        {
+          "id": "sing",
+          "text": "Hum along and walk through the choir. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 10,
+            "pass": {
+              "to": "crypt",
+              "fx": {
+                "set": [
+                  "choir_friend"
+                ]
+              }
+            },
+            "fail": {
+              "to": "crypt",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        },
+        {
+          "id": "lead",
+          "text": "Take up their song and lead the whole choir.",
+          "need": {
+            "class": "bard"
+          },
+          "to": "crypt",
+          "fx": {
+            "set": [
+              "choir_friend"
+            ]
+          }
+        }
+      ]
+    },
+    "sunken": {
+      "title": "The Sunken Library",
+      "art": "ruins",
+      "text": [
+        "You surface in a vaulted library, half drowned, its shelves furred with green. On a reading desk above the waterline lies a warden's journal. By the far wall hangs a pale, flickering shape: a small boy, translucent, who beckons and then ducks behind a shelf."
+      ],
+      "choices": [
+        {
+          "id": "journal",
+          "text": "Read the warden's journal. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 10,
+            "pass": {
+              "to": "journal"
+            },
+            "fail": {
+              "to": "ghostboy",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        },
+        {
+          "id": "boy",
+          "text": "Follow the little ghost.",
+          "to": "ghostboy"
+        }
+      ]
+    },
+    "journal": {
+      "title": "The Warden's Journal",
+      "art": "ruins",
+      "text": [
+        "The last page is dated three hundred years ago. The first Warden writes that the Lantern burns the grief of Karrow, every sorrow the village could not carry. \"It does not destroy it,\" he writes. \"It holds it. Someday someone must set it down, or the Lantern will break.\"",
+        "Below, in a different hand, one line: Do not let them sell it."
+      ],
+      "fx": {
+        "set": [
+          "knows_truth"
+        ]
+      },
+      "choices": [
+        {
+          "id": "boy",
+          "text": "A small shape peers round the shelf. Follow it.",
+          "to": "ghostboy"
+        }
+      ]
+    },
+    "ghostboy": {
+      "title": "Pip",
+      "art": "ruins",
+      "text": [
+        "The ghost boy's name is Pip. He cannot say much, but he points: to a carved door behind the shelves, then to his own chest, then to a tiny pair of wooden boots on the floor. He drowned down here a long time ago, and somebody never came back for him.",
+        "He takes your hand. It is like holding a cold breath."
+      ],
+      "choices": [
+        {
+          "id": "boots",
+          "text": "Pick up the boots and put them in your pack for him.",
+          "to": "crypt",
+          "fx": {
+            "set": [
+              "pip_friend"
+            ],
+            "give": [
+              "boots"
+            ]
+          }
+        },
+        {
+          "id": "door",
+          "text": "Thank him gently and slip through the carved door.",
+          "to": "crypt"
+        }
+      ]
+    },
+    "crypt": {
+      "title": "The Wardens' Crypt",
+      "art": "cave",
+      "text": [
+        "Stone coffins line the walls, each carved with a lantern. Fresh boot prints cross the dust, and there are voices ahead, arguing, with the clink of steel. Someone else is down here. You are not the first to come for the Lantern."
+      ],
+      "choices": [
+        {
+          "id": "camp",
+          "text": "Rest a moment in the crypt first.",
+          "to": "camp"
+        },
+        {
+          "id": "on",
+          "text": "Press on toward the voices.",
+          "to": "rivals"
+        }
+      ]
+    },
+    "camp": {
+      "title": "A Moment's Rest",
+      "art": "cave",
+      "text": [
+        "You sit among the dead and let your heartbeat slow. Whatever the fog is, it is quiet here. You tie a bandage, share a heel of bread, and listen to the dripping dark. A little strength comes back."
+      ],
+      "fx": {
+        "hp": 1
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Stand and go on.",
+          "to": "rivals"
+        }
+      ]
+    },
+    "rivals": {
+      "title": "The Ashen Hands",
+      "art": "cave",
+      "text": [
+        "Four armed thieves in ash-grey cloaks crowd the passage to the Warden's door. Their leader, a woman called Sable, a scar through one eyebrow, turns with a smile like a drawn knife.",
+        "\"Two more treasure hunters. Lovely. The Lantern's worth a duke's ransom, and I need hands that don't flinch. Work with me, and you get a fair cut. Get in my way, and I get a dozen ways to be rid of you.\""
+      ],
+      "choices": [
+        {
+          "id": "deal",
+          "text": "Take her deal and walk on with her crew.",
+          "to": "rivals_deal",
+          "fx": {
+            "set": [
+              "sable_deal"
+            ]
+          }
+        },
+        {
+          "id": "fight",
+          "text": "Refuse and fight. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 14,
+            "pass": {
+              "to": "warden",
+              "fx": {
+                "set": [
+                  "sable_beaten"
+                ]
+              }
+            },
+            "fail": {
+              "to": "warden",
+              "fx": {
+                "hp": -2
+              }
+            }
+          }
+        },
+        {
+          "id": "talk",
+          "text": "Tell her what the Lantern really holds. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 13,
+            "aid": "boots",
+            "pass": {
+              "to": "warden",
+              "fx": {
+                "set": [
+                  "sable_shaken"
+                ]
+              }
+            },
+            "fail": {
+              "to": "rivals_deal",
+              "fx": {
+                "set": [
+                  "sable_deal"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "slip",
+          "text": "Slip past in the shadows while they argue. (Wits)",
+          "need": {
+            "class": "rogue"
+          },
+          "check": {
+            "stat": "wits",
+            "dc": 12,
+            "pass": {
+              "to": "warden"
+            },
+            "fail": {
+              "to": "warden",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "rivals_deal": {
+      "title": "A Fair Cut",
+      "art": "cave",
+      "text": [
+        "Sable claps your shoulder, a little too hard. \"Wise. Stay close, do what I say, and keep your hands where I can see them.\" The Ashen Hands fall in around you, and you walk toward the Warden's door with a knife at your back that nobody has quite mentioned."
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "text": "Walk on.",
+          "to": "warden"
+        }
+      ]
+    },
+    "warden": {
+      "title": "The Drowned Warden",
+      "art": "cave",
+      "text": [
+        "The door opens on a hall of black water. Standing in it, tall as a doorway, is the last Warden: a suit of rusted armour wrapped in weed, a lantern-shaped hole where his heart should be. He raises a pitted sword.",
+        "\"Three hundred years I have kept this place,\" he says, in a voice like water in a well. \"None take the Lantern. None.\""
+      ],
+      "choices": [
+        {
+          "id": "fight",
+          "text": "Draw steel and fight him. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 14,
+            "pass": {
+              "to": "warden_down"
+            },
+            "fail": {
+              "to": "warden_down",
+              "fx": {
+                "hp": -2
+              }
+            }
+          }
+        },
+        {
+          "id": "truth",
+          "text": "Tell him you know what the Lantern holds, and that you mean to set it down.",
+          "need": {
+            "flag": "knows_truth"
+          },
+          "to": "warden_talk"
+        },
+        {
+          "id": "grief",
+          "text": "Tell him the fog is grieving, and that you came to help.",
+          "need": {
+            "flag": "knows_grief"
+          },
+          "to": "warden_talk"
+        },
+        {
+          "id": "boots",
+          "text": "Show him the little boots and ask for Pip's sake to let you pass.",
+          "need": {
+            "item": "boots"
+          },
+          "to": "warden_talk"
+        },
+        {
+          "id": "charm",
+          "text": "Bow, and ask him humbly to let you by. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 14,
+            "pass": {
+              "to": "warden_talk"
+            },
+            "fail": {
+              "to": "warden_down",
+              "fx": {
+                "hp": -2
+              }
+            }
+          }
+        }
+      ]
+    },
+    "warden_talk": {
+      "title": "The Warden Lowers His Sword",
+      "art": "cave",
+      "text": [
+        "The old armour goes still. Water runs from its joints like slow tears. \"Someone remembers,\" he says. \"The boy was mine to keep, you know. I could not carry him up. I could not put the Lantern down. I was only ever so tired.\"",
+        "He steps aside. Behind him, the chamber glows a faint, sorry grey."
+      ],
+      "fx": {
+        "set": [
+          "warden_peace"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Walk into the Lantern chamber.",
+          "to": "chamber"
+        }
+      ]
+    },
+    "warden_down": {
+      "title": "The Warden Falls",
+      "art": "cave",
+      "text": [
+        "He goes down in a clatter of old iron and does not rise. For a heartbeat the water in the hall turns perfectly still. Then, somewhere above you, a tiny voice you almost know whispers, Why? and the fog on the stairs thickens.",
+        "The way to the chamber is open."
+      ],
+      "fx": {
+        "set": [
+          "warden_slain"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Go on, shaken, into the Lantern chamber.",
+          "to": "chamber"
+        }
+      ]
+    },
+    "chamber": {
+      "title": "The Lantern",
+      "art": "night",
+      "text": [
+        "On a stone plinth in the centre of a round, silent room stands the Sun Lantern: a cage of old gold, dark and cold, and inside it something grey that moves like smoke. All of Karrow's grief, folded small. You can hear it, faint and many-voiced.",
+        "Everything you have done tonight has led to this. Light it, seal it away, or take it."
+      ],
+      "choices": [
+        {
+          "id": "light",
+          "text": "Pour in the lamp-keeper's oil and try to relight it.",
+          "need": {
+            "item": "oil"
+          },
+          "to": "light_route"
+        },
+        {
+          "id": "seal",
+          "text": "Seal the grief back into the deep with the old rite. (Magic)",
+          "check": {
+            "stat": "magic",
+            "dc": 11,
+            "pass": {
+              "to": "seal"
+            },
+            "fail": {
+              "to": "seal",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        },
+        {
+          "id": "sell",
+          "text": "Hand it to Sable and take your cut.",
+          "need": {
+            "flag": "sable_deal"
+          },
+          "to": "sell"
+        },
+        {
+          "id": "walk",
+          "text": "Turn away and leave it. This is not yours to decide.",
+          "to": "end_stay"
+        }
+      ]
+    },
+    "light_route": {
+      "route": [
+        {
+          "if": {
+            "flags": [
+              "pip_friend",
+              "knows_truth"
+            ]
+          },
+          "to": "end_light"
+        },
+        {
+          "if": {
+            "flag": "warden_peace"
+          },
+          "to": "end_light"
+        },
+        {
+          "to": "relight"
+        }
+      ]
+    },
+    "relight": {
+      "title": "The Flame That Will Not Catch",
+      "art": "night",
+      "text": [
+        "The oil pools in the cage, but the flame catches and gutters again and again. The grey inside the Lantern pushes against the gold, and you feel it all at once, every sorrow the village never set down, pressing on your chest.",
+        "It needs more than oil. It needs someone willing to let it out."
+      ],
+      "choices": [
+        {
+          "id": "open",
+          "text": "Open the cage and let the grief go. (Magic)",
+          "check": {
+            "stat": "magic",
+            "dc": 13,
+            "pass": {
+              "to": "end_light"
+            },
+            "fail": {
+              "to": "end_stay",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        },
+        {
+          "id": "give",
+          "text": "Give up and seal it back instead.",
+          "to": "seal"
+        }
+      ]
+    },
+    "seal": {
+      "title": "The Old Rite",
+      "art": "night",
+      "text": [
+        "You say the words from the Warden's journal, or the words as near as you can guess. Stone grinds. The plinth sinks, and the Lantern goes with it, down and down into the deep, dark water. The grey goes with it, quiet, as if relieved."
+      ],
+      "choices": [
+        {
+          "id": "up",
+          "text": "Climb back to the surface.",
+          "to": "end_stay"
+        }
+      ]
+    },
+    "sell": {
+      "title": "The Price",
+      "art": "cave",
+      "text": [
+        "Sable weighs the Lantern in her hands and grins like a winter moon. \"Pleasure doing business.\" She tosses you a purse. It is heavy. The Ashen Hands vanish up the stairs. Behind you the grey inside the cage turns, slowly, to look at you."
+      ],
+      "choices": [
+        {
+          "id": "up",
+          "text": "Follow them up, and do not look back.",
+          "to": "end_sold"
+        }
+      ]
+    },
+    "end_light": {
+      "title": "The Sun Lantern Burns",
+      "end": {
+        "kind": "good",
+        "title": "The Sun Lantern Burns"
+      },
+      "art": "village",
+      "text": [
+        "The grey rises out of the cage like a flock of birds, and for one long moment every grief of Karrow is simply allowed to exist. Then, one by one, they go: up the stair, through the chapel roof, into the open sky. The Lantern catches, clean and gold.",
+        "At dawn, the fog is gone. The lamp-keeper opens her door and a small voice in her memory says her husband's name, and she weeps and laughs and cannot stop. Far below, the ghost of a small boy finally puts on his boots. You did what the Warden never could. You set it down."
+      ]
+    },
+    "end_stay": {
+      "title": "The Quiet Deep",
+      "end": {
+        "kind": "bittersweet",
+        "title": "The Quiet Deep"
+      },
+      "art": "village",
+      "text": [
+        "The Lantern lies dark in its deep, and the fog does not rise again. But nor does the old light. Karrow learns to live with long dusks and lamp-lit windows, and with the things the fog took, which do not come back.",
+        "The keeper presses your hands and says it is enough. It is not what the old songs promised. But the village is alive, and the dark is only dark, and you carry the weight of it home between you."
+      ]
+    },
+    "end_sold": {
+      "title": "A Fair Cut",
+      "end": {
+        "kind": "bad",
+        "title": "A Fair Cut"
+      },
+      "art": "night",
+      "text": [
+        "The Ashen Hands sell the Lantern to a duke who does not ask what the grey smoke inside is. In a week, the fog takes Karrow entirely, and then the road, and then the next town. You have gold. You cannot remember, quite, what it was for.",
+        "Somewhere, a tiny voice you almost know says Why? And the fog keeps on."
+      ]
+    },
+    "drown": {
+      "title": "Under the Black Water",
+      "end": {
+        "kind": "bad",
+        "title": "Under the Black Water"
+      },
+      "art": "sea",
+      "text": [
+        "Your strength gives out, and the dark water closes over your head, soft as a blanket. Karrow Deep keeps what it takes. Above you, up in the fog, the lamp-keeper waits at her gate with her lantern lit, and nobody comes."
+      ]
+    }
+  }
+}

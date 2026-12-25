@@ -1,0 +1,375 @@
+{
+  "key": "ash-pass",
+  "title": "The Ash Pass",
+  "blurb": "Two valleys are one rumour away from war, and both swear the dragon Vesk hoards their stolen Truce Stone. You are the queen's envoys. Climb the pass and ask her yourselves.",
+  "minutes": 18,
+  "art": "mountain",
+  "start": "hall",
+  "defeat": "burned",
+  "scenes": {
+    "hall": {
+      "title": "The Queen's Hall",
+      "art": "castle",
+      "text": [
+        "Queen Alder of Highmere looks tired enough to sleep standing. On the map table, red pins crowd the border with Dunrow. \"At midsummer, my generals march. Dunrow says we stole the Truce Stone from them. We say they stole it from us. Both say the dragon Vesk keeps it on her hoard.\"",
+        "\"Go up the Ash Pass. Speak to her. If there is any way to this without a war, find it. I can give you a letter under my seal and nothing else.\""
+      ],
+      "choices": [
+        { "id": "letter", "text": "Take the Queen's sealed letter and set out.", "to": "road", "fx": { "give": ["letter"] } },
+        { "id": "spy", "text": "Ask her spymaster what is really known about the dragon.", "to": "spy" },
+        { "id": "song", "text": "Offer the court a ballad about the Truce Stone's history. Perhaps it holds a clue.", "need": { "class": "bard" }, "to": "ballad" }
+      ]
+    },
+    "spy": {
+      "title": "The Spymaster's Whisper",
+      "art": "castle",
+      "text": [
+        "The spymaster pulls a scrap from his sleeve. \"Our scouts say Vesk has not left her cave in fifty years. Herders on the pass say the mountain smells of warm stone at night, and that she sings. Dragons do not sing. And the hoard? Nobody who has seen it has come down to tell us what is in it.\""
+      ],
+      "fx": { "set": ["knows_song"] },
+      "choices": [
+        { "id": "go", "text": "Take the letter and go.", "to": "road", "fx": { "give": ["letter"] } }
+      ]
+    },
+    "ballad": {
+      "title": "The Ballad of the Warm Stone",
+      "art": "castle",
+      "text": [
+        "As you sing, an old harper in the corner stops her tuning. \"That verse is wrong,\" she says. \"My grandmother sang it: the stone is no treasure, it is a hearth. It was never taken to be sold. It was taken from someone who needed it.\"",
+        "The Queen looks up. Nobody speaks. You file the line away."
+      ],
+      "fx": { "set": ["knows_hearth"], "give": ["letter"] },
+      "choices": [
+        { "id": "go", "text": "Set out for the Pass.", "to": "road" }
+      ]
+    },
+    "road": {
+      "title": "The Foot of the Pass",
+      "art": "mountain",
+      "mode": "lead",
+      "text": [
+        "The road forks at a weathered signpost where the pines give way to bare rock. The left path is the old trade bridge, fast but guarded. The right winds through the forest to a hermit's monastery, slower, and out of the wind."
+      ],
+      "choices": [
+        { "id": "bridge", "text": "Cross by the old trade bridge.", "to": "bridge" },
+        { "id": "forest", "text": "Take the forest trail to the monastery.", "to": "monastery" }
+      ]
+    },
+    "bridge": {
+      "title": "The Toll Troll",
+      "art": "mountain",
+      "text": [
+        "A bridge of rope and rotten planks, and under it, climbing up with a groan, a troll the size of a haystack, wearing a toll collector's hat that is three sizes too small. \"One gold or one riddle,\" he rumbles. \"I like riddles. I have not had a good one in a hundred years.\""
+      ],
+      "choices": [
+        { "id": "riddle", "text": "Answer his riddle. (Wits)", "check": { "stat": "wits", "dc": 11, "pass": { "to": "bridge_ok" }, "fail": { "to": "bridge_ok", "fx": { "hp": -1 } } } },
+        { "id": "fight", "text": "Knock him off the bridge. (Might)", "check": { "stat": "might", "dc": 12, "pass": { "to": "bridge_ok" }, "fail": { "to": "bridge_ok", "fx": { "hp": -2 } } } },
+        { "id": "song", "text": "Sing the troll a song to earn passage.", "need": { "class": "bard" }, "to": "bridge_ok" }
+      ]
+    },
+    "bridge_ok": {
+      "title": "Across",
+      "art": "mountain",
+      "text": [
+        "The bridge sways and swings and holds. On the far side, snow begins in earnest, and the road bends toward a pass the colour of old coals. Behind you the troll waves a hand the size of a cartwheel."
+      ],
+      "choices": [
+        { "id": "up", "text": "Climb on.", "to": "avalanche" }
+      ]
+    },
+    "monastery": {
+      "title": "The Hermit of the Pass",
+      "art": "ruins",
+      "text": [
+        "A small stone chapel, snow on its roof, a candle in every window. Brother Wick, who is perhaps ninety and perhaps a hundred and thirty, brings you soup and does not ask who you are. \"You are going to Vesk,\" he says. \"I can tell by the boots.\"",
+        "\"She does not hoard. She keeps vigil. Take this: an ember charm. It will keep the fire off you, once, if you are brave when you hold it.\""
+      ],
+      "fx": { "give": ["charm"], "set": ["knows_vigil"], "hp": 1 },
+      "choices": [
+        { "id": "on", "text": "Thank him and climb.", "to": "avalanche" }
+      ]
+    },
+    "avalanche": {
+      "title": "The Rumbling Slope",
+      "art": "mountain",
+      "text": [
+        "A crack like a cannon, and the slope above begins to move. A wall of snow and splintered rock comes down toward the narrow ledge where you stand. There is no time to argue; there is only time to choose."
+      ],
+      "choices": [
+        { "id": "dash", "text": "Run for the rock overhang. (Wits)", "check": { "stat": "wits", "dc": 12, "pass": { "to": "ridge" }, "fail": { "to": "ridge", "fx": { "hp": -2 } } } },
+        { "id": "hold", "text": "Brace a shield of will and stone above you both. (Magic)", "check": { "stat": "magic", "dc": 12, "pass": { "to": "ridge" }, "fail": { "to": "ridge", "fx": { "hp": -1 } } } },
+        { "id": "dig", "text": "Throw yourselves flat and dig in.", "to": "ridge", "fx": { "hp": -1 } }
+      ]
+    },
+    "ridge": {
+      "title": "The High Ridge",
+      "art": "mountain",
+      "text": [
+        "Above the clouds, the world is very quiet. The cave of Vesk gapes ahead, a mouth of black rock rimmed with old soot. But smoke rises from the ridge to your left, and a banner of Dunrow flies from a tent: a company of soldiers, camped at the dragon's door."
+      ],
+      "choices": [
+        { "id": "camp", "text": "Rest a while in a hollow out of sight.", "to": "rest" },
+        { "id": "harl", "text": "Walk up to the Dunrow camp openly.", "to": "harl" },
+        { "id": "cave", "text": "Go straight to the cave and skip the camp.", "to": "slip" }
+      ]
+    },
+    "rest": {
+      "title": "A Hollow in the Rock",
+      "art": "mountain",
+      "text": [
+        "You find a warm patch of ground, oddly warm, as if the mountain's heart is near. You sleep an hour. A sound drifts up in your dreams: a low, slow humming, like a kettle on a faraway stove."
+      ],
+      "fx": { "hp": 1 },
+      "choices": [
+        { "id": "on", "text": "Wake and go on.", "to": "ridge2" }
+      ]
+    },
+    "ridge2": {
+      "title": "The Dunrow Camp",
+      "art": "mountain",
+      "text": [
+        "The camp's banner snaps in the wind. Dunrow soldiers sharpen spears around a fire. At the largest tent a tall woman in a captain's cloak watches you come, hand on her sword hilt."
+      ],
+      "choices": [
+        { "id": "harl", "text": "Greet her.", "to": "harl" },
+        { "id": "slip", "text": "Avoid the camp and go straight on.", "to": "slip" }
+      ]
+    },
+    "harl": {
+      "title": "Captain Harl",
+      "art": "mountain",
+      "text": [
+        "\"Highmere envoys,\" Captain Harl says, reading your cloaks. \"Come to talk, or to steal the Stone before we do? Never mind. I'm done with talking. The dragon is old and the Stone is ours. By dawn, she will be dead and I will carry that Stone home.\"",
+        "Her soldiers rise, quiet and ready."
+      ],
+      "choices": [
+        { "id": "letter", "text": "Show her the Queen's letter and ask for a day's grace.", "need": { "item": "letter" }, "check": { "stat": "charm", "dc": 12, "pass": { "to": "harl_wait", "fx": { "set": ["harl_waits"] } }, "fail": { "to": "harl_fight", "fx": { "hp": -1 } } } },
+        { "id": "vigil", "text": "Tell her the dragon keeps vigil, not a hoard. (Charm)", "need": { "flag": "knows_vigil" }, "check": { "stat": "charm", "dc": 11, "pass": { "to": "harl_wait", "fx": { "set": ["harl_waits"] } }, "fail": { "to": "harl_fight", "fx": { "hp": -1 } } } },
+        { "id": "fight", "text": "Stop her by force. (Might)", "check": { "stat": "might", "dc": 14, "pass": { "to": "harl_beaten" }, "fail": { "to": "harl_fight", "fx": { "hp": -2 } } } },
+        { "id": "join", "text": "Join her. A dead dragon means a settled Stone.", "to": "harl_join", "fx": { "set": ["with_harl"] } }
+      ]
+    },
+    "harl_wait": {
+      "title": "A Day's Grace",
+      "art": "mountain",
+      "text": [
+        "Harl studies you a long moment. \"A day,\" she says finally. \"If you are not out of that cave by nightfall, we are coming in. Go.\" Her soldiers lower their spears, but they do not sit."
+      ],
+      "choices": [
+        { "id": "cave", "text": "Go to the cave.", "to": "slip" }
+      ]
+    },
+    "harl_fight": {
+      "title": "Spears and Sparks",
+      "art": "mountain",
+      "text": [
+        "It is a short, ugly scuffle on a cold ridge. Someone shouts that you are traitors, and someone else that you are spies, and in the confusion you break through to the cave mouth while the soldiers recover. Harl's voice follows you in. \"Then we go in together, whether you like it or not.\""
+      ],
+      "fx": { "set": ["harl_hostile"] },
+      "choices": [
+        { "id": "in", "text": "Run into the cave.", "to": "slip" }
+      ]
+    },
+    "harl_beaten": {
+      "title": "Harl Yields",
+      "art": "mountain",
+      "text": [
+        "Harl goes down hard, spits snow, and laughs. \"Well. I did not expect that.\" She stays on one knee. \"I'll hold my people until dusk. After that I will not stop you from hurting me twice.\""
+      ],
+      "fx": { "set": ["harl_waits"] },
+      "choices": [
+        { "id": "cave", "text": "Go to the cave.", "to": "slip" }
+      ]
+    },
+    "harl_join": {
+      "title": "Marching With Dunrow",
+      "art": "mountain",
+      "text": [
+        "You fall in with the soldiers, spears at your shoulder, and march up to the cave mouth together. Nobody talks. You are not sure, afterwards, why you did this."
+      ],
+      "choices": [
+        { "id": "in", "text": "Step into the dark.", "to": "slip" }
+      ]
+    },
+    "slip": {
+      "title": "The Mouth of the Cave",
+      "art": "cave",
+      "text": [
+        "Heat rolls out of the cave. Inside, a great hall of glassy black rock glitters with a hundred smoked-glass shards, the melted remains of fires from long ago. And in the dark at the far end, a heartbeat the size of a drum, slow and calm, and the faint, strange sound of humming."
+      ],
+      "choices": [
+        { "id": "in", "text": "Walk in openly.", "to": "vesk" },
+        { "id": "sneak", "text": "Creep along the wall, looking for the Stone. (Wits)", "need": { "class": "rogue" }, "check": { "stat": "wits", "dc": 12, "pass": { "to": "nest_peek", "fx": { "set": ["saw_nest"] } }, "fail": { "to": "vesk", "fx": { "hp": -1 } } } }
+      ]
+    },
+    "nest_peek": {
+      "title": "The Hoard",
+      "art": "cave",
+      "text": [
+        "There is no gold. No jewels, no cursed swords. In a ring of warmed stones sits a single pale egg the size of a cartwheel, wrapped in a knitted blanket. Beside it sits a heap of warm black rocks, and in the middle, glowing faintly red, the Truce Stone: a smooth round hearthstone, wrapped in ash.",
+        "A vast shadow stirs. Two golden eyes open in the dark."
+      ],
+      "choices": [
+        { "id": "stay", "text": "Stand still and let her see you.", "to": "vesk" }
+      ]
+    },
+    "vesk": {
+      "title": "Vesk",
+      "art": "cave",
+      "text": [
+        "Vesk uncoils from the shadows like a river of black iron. Her scales are scorched grey at the edges with age and her left wing trails a little. She does not roar. She looks at you for a long moment, and the room fills with heat and the smell of warm bread.",
+        "\"Little ones,\" she says, in a voice like deep coals. \"You are not the first. You will not be the last. Tell me what you want, before I decide what to do with you.\""
+      ],
+      "choices": [
+        { "id": "ask", "text": "Tell her the valleys are on the brink of war over the Truce Stone, and ask for the truth.", "to": "vesk_talk" },
+        { "id": "heat", "text": "Hold the ember charm out in front of you and face her without flinching.", "need": { "item": "charm" }, "to": "vesk_charm" },
+        { "id": "fight", "text": "Attack. This ends here. (Might)", "check": { "stat": "might", "dc": 16, "pass": { "to": "vesk_slain" }, "fail": { "to": "vesk_fire", "fx": { "hp": -3 } } } },
+        { "id": "lullaby", "text": "Sing the lullaby you heard on the wind.", "need": { "class": "bard" }, "to": "vesk_talk", "fx": { "set": ["sang_lullaby"] } }
+      ]
+    },
+    "vesk_charm": {
+      "title": "The Ember Charm",
+      "art": "cave",
+      "text": [
+        "The charm in your fist warms until it almost burns. Vesk's eyes narrow, and a little gold comes into them. \"Wick's charm,\" she murmurs. \"He still climbs these slopes in his dreams. Very well. I will hear you.\""
+      ],
+      "fx": { "set": ["vesk_trusts"] },
+      "choices": [
+        { "id": "ask", "text": "Tell her why you came.", "to": "vesk_talk" }
+      ]
+    },
+    "vesk_fire": {
+      "title": "Dragonfire",
+      "art": "cave",
+      "text": [
+        "A wall of orange light fills the world and you throw yourselves aside. The charm, or luck, or fear, keeps you alive. Vesk rears up, wings half-spread, and for a moment you see in her eyes only grief, and then the fire is there again."
+      ],
+      "choices": [
+        { "id": "mercy", "text": "Drop your weapons and plead.", "to": "vesk_talk" },
+        { "id": "again", "text": "Strike again. (Might)", "check": { "stat": "might", "dc": 16, "pass": { "to": "vesk_slain" }, "fail": { "to": "burned" } } }
+      ]
+    },
+    "vesk_talk": {
+      "title": "The Truth of the Stone",
+      "art": "cave",
+      "text": [
+        "She listens without moving. When you are done, she lies down slowly, the great head lowering until she is eye to eye with you. \"Three hundred winters ago, my mate died keeping this mountain warm. Before he died, he gave me an egg, and the Stone to keep it warm. Men from both valleys came up one night and took it. Then, afraid, they left it in the snow. I found it. It has been cooling ever since.\"",
+        "\"I cannot leave the egg to take the Stone back from your kings. And I cannot keep it warm without the Stone. For three hundred years, I have kept this vigil with my own heat, and I am tired.\""
+      ],
+      "fx": { "set": ["knows_egg"] },
+      "choices": [
+        { "id": "stone", "text": "Offer to carry the Stone to the nest, and warm the egg together.", "to": "nest" },
+        { "id": "harl", "text": "Tell her that soldiers of Dunrow wait outside, and plead for her help.", "to": "treaty_route" },
+        { "id": "egg", "text": "Ask to look at the egg, and, quietly, to take it. A dragon's egg would end the war.", "to": "greed" }
+      ]
+    },
+    "nest": {
+      "title": "The Warm Stone",
+      "art": "cave",
+      "text": [
+        "You lift the Truce Stone. It is the weight of a loaf of bread, and it glows in your hands like a small red sun. You set it in the ring of rocks beside the egg, and wrap the blanket round them both. The egg shivers. Somewhere inside it, something taps three times."
+      ],
+      "fx": { "set": ["egg_warm"] },
+      "choices": [
+        { "id": "wait", "text": "Wait beside her through the night.", "to": "treaty_route" }
+      ]
+    },
+    "treaty_route": {
+      "route": [
+        { "if": { "flags": ["egg_warm", "harl_waits"] }, "to": "end_peace" },
+        { "if": { "flag": "egg_warm" }, "to": "dusk" },
+        { "if": { "flag": "harl_hostile" }, "to": "battle" },
+        { "to": "dusk" }
+      ]
+    },
+    "dusk": {
+      "title": "Dusk on the Ridge",
+      "art": "mountain",
+      "text": [
+        "Captain Harl's soldiers have formed up at the mouth of the cave. Their spears glitter red in the sinking sun. You step out between them and the dragon, hands raised, and you will have to find something to say to a hundred armed people who have had the same rumour all their lives."
+      ],
+      "choices": [
+        { "id": "truth", "text": "Tell them the truth: there is no hoard, only an egg that needs the Stone. (Charm)", "check": { "stat": "charm", "dc": 12, "aid": "letter", "pass": { "to": "end_peace" }, "fail": { "to": "battle", "fx": { "hp": -1 } } } },
+        { "id": "stand", "text": "Say nothing, stand your ground, and let Vesk speak for herself.", "need": { "flag": "vesk_trusts" }, "to": "end_peace" },
+        { "id": "fight", "text": "Prepare to defend the nest.", "to": "battle" }
+      ]
+    },
+    "battle": {
+      "title": "The Battle at the Cave Mouth",
+      "art": "mountain",
+      "text": [
+        "Spears. Fire. Shouting. A wing of black iron sweeps the ridge, and men scatter. You fight to keep the soldiers from the nest, and the nest from burning, and the dragon from killing anyone. It is the worst hour of your lives."
+      ],
+      "choices": [
+        { "id": "hold", "text": "Stand between them and end it. (Might)", "check": { "stat": "might", "dc": 14, "pass": { "to": "end_toll" }, "fail": { "to": "burned" } } },
+        { "id": "plead", "text": "Throw yourselves at Vesk's feet and beg her to stop. (Spirit)", "check": { "stat": "charm", "dc": 13, "pass": { "to": "end_peace" }, "fail": { "to": "end_toll", "fx": { "hp": -2 } } } }
+      ]
+    },
+    "greed": {
+      "title": "The Egg",
+      "art": "cave",
+      "text": [
+        "She lets you look, because she is old and lonely and has forgotten how not to trust. You study the egg, and you study the Stone, and you think about the war that would stop if you walked out with one of them in your arms. Vesk is watching you. She has already guessed.",
+        "\"Ah,\" she says, very softly."
+      ],
+      "choices": [
+        { "id": "grab", "text": "Take the Stone and run. (Wits)", "check": { "stat": "wits", "dc": 14, "pass": { "to": "end_theft" }, "fail": { "to": "vesk_fire", "fx": { "hp": -2 } } } },
+        { "id": "shame", "text": "Put it down. You cannot do this. Tell her you are sorry.", "to": "nest" }
+      ]
+    },
+    "vesk_slain": {
+      "title": "The Last Blow",
+      "art": "cave",
+      "text": [
+        "She is vast, and old, and tired of grief, and she goes down at last in a long slow sigh of warm air. Her golden eyes dim. The egg, in its ring of stones, goes very quiet. There is no cheering."
+      ],
+      "choices": [
+        { "id": "stone", "text": "Pick up the Truce Stone and leave.", "to": "end_war" }
+      ]
+    },
+    "end_peace": {
+      "title": "The Hearth and the Hatching",
+      "end": { "kind": "good", "title": "The Hearth and the Hatching" },
+      "art": "mountain",
+      "text": [
+        "In the grey hour before dawn, the egg cracks. Out of it staggers something the size of a dog, golden-eyed, surprised, and furious. Vesk's roar of joy rolls down both valleys. Soldiers drop their spears. Harl takes off her helmet and cries into it.",
+        "Highmere and Dunrow sign a treaty at the foot of the Ash Pass, with the little dragon asleep in the Queen's lap. The Stone goes back to the nest, and every winter since, travellers on the pass leave a log at the cave mouth. Nobody ever called it a hoard again."
+      ]
+    },
+    "end_toll": {
+      "title": "The Cost of the Ridge",
+      "end": { "kind": "bittersweet", "title": "The Cost of the Ridge" },
+      "art": "mountain",
+      "text": [
+        "It ends in smoke and ash and a lot of silence. Vesk lives, and so does the egg, but the ridge is burned and the soldiers who came up it are not all coming down. The valleys are sobered, and the treaty, when it comes, is signed by tired people who remember too much.",
+        "You carry two things home: the knowledge that the war is over, and the memory of what it cost to make it so."
+      ]
+    },
+    "end_war": {
+      "title": "A Hollow Victory",
+      "end": { "kind": "bittersweet", "title": "A Hollow Victory" },
+      "art": "castle",
+      "text": [
+        "You carry the Truce Stone down the pass, and the valleys, sure the dragon is dead, put down their swords and fight over who gets to hold it. The treaty takes three years. Nobody hatches anything in the cave, and nobody ever finds the egg you left behind, going cold in its blanket.",
+        "You are heroes. Sometimes at night, you can hear a faint humming on the wind."
+      ]
+    },
+    "end_theft": {
+      "title": "The Thief's Road",
+      "end": { "kind": "bad", "title": "The Thief's Road" },
+      "art": "night",
+      "text": [
+        "You run down the pass with the Stone burning your hands, and Vesk's cry follows you the whole long way, grief and fury and betrayal in one note. The Stone buys a throne for someone, and a war for everyone. The egg never hatches.",
+        "You are not sure which of the dragon's two cries is worse, the one on the mountain, or the quiet that follows."
+      ]
+    },
+    "burned": {
+      "title": "Fire on the Ash Pass",
+      "end": { "kind": "bad", "title": "Fire on the Ash Pass" },
+      "art": "cave",
+      "text": [
+        "The fire takes you, and the pass keeps your names. Below, in the valleys, a war begins on schedule at midsummer, and nobody ever learns that the thing on the mountain was only a mother, still waiting for her child to be warm."
+      ]
+    }
+  }
+}

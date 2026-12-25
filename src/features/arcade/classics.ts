@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -616,5 +616,37 @@ export interface HuState {
   /** Server time (ms) at which the current round starts. */
   go_at: number | null;
   found: { round: number; x: number; y: number; ms: number }[];
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+}
+
+/** Dungeon Tales. The story itself is bundled with the app (features/arcade/dungeon); the state holds only where you are. */
+export interface DgState {
+  phase: "party" | "play" | "done";
+  story: string;
+  cls: Record<string, "knight" | "rogue" | "mage" | "bard">;
+  scene: string | null;
+  hp: number;
+  max: number;
+  items: string[];
+  flags: string[];
+  /** Who has chosen in a both-choose scene. What they chose stays on the server until you both have. */
+  voted: Record<string, boolean>;
+  lead: string;
+  last:
+    | null
+    | {
+        kind: "move" | "check";
+        text: string;
+        stat?: string;
+        dc?: number;
+        roll?: number;
+        bonus?: number;
+        total?: number;
+        ok?: boolean;
+        agreed?: boolean;
+        tie?: { a: string; b: string; ca: string; cb: string; ra: number; rb: number; ta: string; tb: string };
+      };
+  path: string[];
+  ending: string | null;
   xp?: Record<string, { got: number; night: number; cap: number }>;
 }
