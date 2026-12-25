@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PuzzleShelf } from "@/components/museum/puzzle-shelf";
 import { TalesShelf } from "@/components/museum/tales-shelf";
 import { BraidShelf } from "@/components/museum/braid-shelf";
 import { LittleShelf } from "@/components/museum/little-shelf";
@@ -7,7 +8,7 @@ import { MuseumRoom } from "@/components/museum/museum-room";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { getAppContext, getUserSettings } from "@/features/identity/server";
-import { getBraids, getCapsules, getTaleEndings, getExhibits, getLittleShelf, getScrapbook, getTrophies } from "@/features/memories/server";
+import { getBraids, getCapsules, getTaleEndings, getPuzzlesDone, getExhibits, getLittleShelf, getScrapbook, getTrophies } from "@/features/memories/server";
 import { shelf } from "@/features/memories/trophies";
 import { getRoomState } from "@/features/room/server";
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Museum" };
 
 async function MuseumContent() {
   const [{ viewer, partner }, settings] = await Promise.all([getAppContext(), getUserSettings()]);
-  const [room, scrapbook, trophies, exhibits, capsuleData, little, braids, tales] = await Promise.all([
+  const [room, scrapbook, trophies, exhibits, capsuleData, little, braids, tales, puzzles] = await Promise.all([
     getRoomState(viewer.roomId, "museum"),
     getScrapbook(),
     getTrophies(),
@@ -24,6 +25,7 @@ async function MuseumContent() {
     getLittleShelf(),
     getBraids(),
     getTaleEndings(),
+    getPuzzlesDone(),
   ]);
   const names: Record<string, string> = { [viewer.id]: viewer.displayName, ...(partner ? { [partner.id]: partner.displayName } : {}) };
   return (
@@ -46,6 +48,7 @@ async function MuseumContent() {
       <LittleShelf rows={little} names={names} />
       <BraidShelf rows={braids} names={names} />
       <TalesShelf rows={tales} />
+      <PuzzleShelf rows={puzzles} />
     </>
   );
 }

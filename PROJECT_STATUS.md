@@ -85,3 +85,4 @@ Each game gets its own look, sound and moments of play, not a generic board:
 - 0051: Dungeon Tales stories 4-6 (The Clockwork Orchard, The Hollow Crown, Winter Hall), content only. Six stories now. Next free migration 0052. Goal 10 stories: four to go.
 - 0052: Dungeon Tales stories 7-9 (Night Market of Saffron Lane, Sunken Bell of Tern Bay, Beneath the Glass Mountain), content only. Nine stories now. Next free migration 0053. One more story to reach ten.
 - 0053: Dungeon Tales story 10 (The Dragon of Emberfall), content only. Ten stories: the goal is met. Next free migration 0054.
+- 0054: Puzzle Nook (games 31-32, keys `tt` Tents and Trees, `sd` Sudoku). Pre-generated packs (64 tents, 70 sudoku) in no-client-access `pz_puzzles`; `pz_seen`, `pz_done`. Modes: Split (half the clues each / odd-even digits, 3 shared hints) and Race. Museum shelf shows solves and best times. Deferred: Camp night, Daily, Relay. Next free migration 0055.

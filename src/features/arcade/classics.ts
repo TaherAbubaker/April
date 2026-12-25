@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -500,6 +500,10 @@ export interface ClassicMatchRow<S> {
 }
 
 const ERRORS: Record<string, string> = {
+  wrong_parity: "That digit belongs to your partner. Odd and even are split between you.",
+  locked_cell: "That square is fixed.",
+  no_hints: "No hints left.",
+  nothing_to_hint: "Nothing left to hint.",
   not_your_turn: "It isn't your turn.",
   game_over: "That game is over.",
   already_picked: "You already picked. Waiting for them…",
@@ -648,5 +652,32 @@ export interface DgState {
       };
   path: string[];
   ending: string | null;
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+}
+
+/** Puzzle Nook: Tents and Trees (tt) and Sudoku (sd). Grids are strings: tents 'R' tree, 'T' tent, 'g' grass, '.' empty; sudoku digits and '.'. */
+export interface PzState {
+  phase: "play" | "done";
+  kind: "tt" | "sd";
+  mode: "split" | "race";
+  diff: "mini" | "easy" | "medium" | "hard";
+  n: number;
+  puzzle: string;
+  start: string;
+  moves: number;
+  hints: number;
+  started_at: number;
+  /** One shared grid under "shared", or one per player in a race. */
+  grids: Record<string, string>;
+  /** Sudoku grid is full but not right. */
+  full: boolean;
+  /** Tents race only: all the numbers. In split mode you ask for your half. */
+  rows?: number[];
+  cols?: number[];
+  /** Sudoku split mode: who places odd and who places even. */
+  parity?: Record<string, "odd" | "even">;
+  secs?: number;
+  solved_by?: string;
+  ok?: boolean;
   xp?: Record<string, { got: number; night: number; cap: number }>;
 }

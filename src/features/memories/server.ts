@@ -141,6 +141,14 @@ export async function getBraids(): Promise<MpBraidRow[]> {
   return (data ?? []) as MpBraidRow[];
 }
 
+/** Every puzzle you two have solved in the Puzzle Nook. */
+export async function getPuzzlesDone(): Promise<{ kind: string; diff: string; mode: string; secs: number }[]> {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase.from("pz_done").select("kind, diff, mode, secs").order("made_at", { ascending: false }).limit(500);
+  return (data ?? []) as { kind: string; diff: string; mode: string; secs: number }[];
+}
+
 /** Every Dungeon Tales ending you have found. */
 export async function getTaleEndings(): Promise<{ story: string; ending: string; kind: string; title: string }[]> {
   await connection();

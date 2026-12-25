@@ -228,3 +228,6 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 - `dg_stories (key, title, blurb, minutes, sort, data jsonb)`: story content, select for authenticated. `dg_endings (room_id, story, ending, kind, title, found_at)`: members select. `dg_votes`: secret votes, no client access.
 - Functions: `dg_create`, `dg_set_story` (invite), `dg_class`, `dg_choose`; helpers `dg_cond`, `dg_fx`, `dg_enter`, `dg_bonus`, `dg_resolve` (not callable by clients). Game key `dg`; `arcade_game_count()` = 30.
 - `game_accept_invite` wrapper now also reads `payload.story`.
+
+## Puzzle Nook (0054)
+- `pz_puzzles` (answers, no client access), `pz_seen` (no client access), `pz_done` (room members select). RPCs: `pz_setup`, `pz_set`, `pz_hint`, `pz_mine`; finishing via `coop_finish` (split) or `game_finish` (race). Game count 32.

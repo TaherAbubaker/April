@@ -60,6 +60,8 @@ export const GAME_NAMES: Record<string, string> = {
   mp: "Mirror Pond",
   hu: "Hush",
   dg: "Dungeon Tales",
+  tt: "Tents and Trees",
+  sd: "Sudoku",
 };
 export const gameName = (g: string) => GAME_NAMES[g] ?? g;
 

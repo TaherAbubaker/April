@@ -53,6 +53,10 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
   const [mineMode, setMineMode] = useState<"duel" | "coop">("duel");
   const [poolMode, setPoolMode] = useState<"normal" | "april">("normal");
   const [osMode, setOsMode] = useState<"coop" | "rival">("coop");
+  const [ttMode, setTtMode] = useState<"split" | "race">("split");
+  const [ttDiff, setTtDiff] = useState<string>("easy");
+  const [sdMode, setSdMode] = useState<"split" | "race">("split");
+  const [sdDiff, setSdDiff] = useState<string>("easy");
   const [dgStory, setDgStory] = useState<string>(STORIES[0].key);
 
   const partnerName = partner?.displayName ?? "Your person";
@@ -597,6 +601,44 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Tents and Trees"
+              blurb={ttMode === "split" ? "A camping puzzle for two. You see only the row numbers, they see only the column numbers. Talk it out." : "Same puzzle each, every number visible. First to pitch every tent wins."}
+              bg="#12281a"
+              art={TT_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "tt" ? gamePath(activeMatchId, "tt") : null}
+              invited={Boolean(invite) && inviteGame === "tt"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "tt")}
+              onPlay={() => void deal("tt", { mode: ttMode, diff: ttDiff })}
+              extra={
+                <div className="mt-2 space-y-1.5">
+                  <Seg label="Tents mode" value={ttMode} onChange={(v) => setTtMode(v as "split" | "race")} options={[["split", "Split clues"], ["race", "Race"]]} />
+                  <Seg label="Tents size" value={ttDiff} onChange={setTtDiff} options={[["easy", "6x6"], ["medium", "8x8"], ["hard", "10x10"]]} />
+                </div>
+              }
+            />
+          </li>
+          <li>
+            <GameCard
+              title="Sudoku"
+              blurb={sdMode === "split" ? "Sudoku for two. One of you places only odd digits, the other only even. One shared board." : "Same puzzle each, your own board. First correct grid wins."}
+              bg="#16203a"
+              art={SD_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "sd" ? gamePath(activeMatchId, "sd") : null}
+              invited={Boolean(invite) && inviteGame === "sd"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "sd")}
+              onPlay={() => void deal("sd", { mode: sdMode, diff: sdDiff })}
+              extra={
+                <div className="mt-2 space-y-1.5">
+                  <Seg label="Sudoku mode" value={sdMode} onChange={(v) => setSdMode(v as "split" | "race")} options={[["split", "Odd and Even"], ["race", "Race"]]} />
+                  <Seg label="Sudoku level" value={sdDiff} onChange={setSdDiff} options={[["mini", "Mini 6x6"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]} />
+                </div>
+              }
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -840,6 +882,44 @@ const HL_ART = (
     <rect x="10" y="22" width="12" height="4" fill="#c46a3a" />
     <rect x="14" y="16" width="2" height="6" fill="#efe6d6" />
     <rect x="16" y="17" width="5" height="4" fill="#efe6d6" />
+  </>
+);
+
+function Seg({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
+  return (
+    <div className="flex flex-wrap rounded-full bg-black/10 p-0.5 text-xs font-bold" role="group" aria-label={label}>
+      {options.map(([k, t]) => (
+        <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} className={`rounded-full px-3 py-1 ${value === k ? "bg-rose text-white" : "text-ink-soft"}`}>{t}</button>
+      ))}
+    </div>
+  );
+}
+
+const TT_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#12281a" />
+    <rect x="0" y="30" width="48" height="10" fill="#2a5a34" />
+    <rect x="6" y="12" width="4" height="18" fill="#5a3a22" />
+    <polygon points="8,4 15,18 1,18" fill="#3f8a4a" />
+    <polygon points="8,10 17,24 -1,24" fill="#4aa058" />
+    <polygon points="30,30 38,16 46,30" fill="#d9a45a" />
+    <polygon points="38,22 42,30 34,30" fill="#7a4a22" />
+    <rect x="22" y="6" width="3" height="3" fill="#ffd36a" />
+  </>
+);
+
+const SD_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#16203a" />
+    <rect x="9" y="6" width="30" height="30" fill="#fbf6ea" />
+    <rect x="19" y="6" width="1" height="30" fill="#6b5a46" />
+    <rect x="29" y="6" width="1" height="30" fill="#6b5a46" />
+    <rect x="9" y="16" width="30" height="1" fill="#6b5a46" />
+    <rect x="9" y="26" width="30" height="1" fill="#6b5a46" />
+    <rect x="12" y="9" width="3" height="4" fill="#3a64a8" />
+    <rect x="23" y="19" width="3" height="4" fill="#3a64a8" />
+    <rect x="33" y="29" width="3" height="4" fill="#3a64a8" />
+    <rect x="22" y="9" width="3" height="4" fill="#c85a5a" />
   </>
 );
 
