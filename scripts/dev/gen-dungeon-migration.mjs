@@ -3,7 +3,7 @@
 // (node scripts/dev/gen-dungeon-migration.mjs --upsert <file>) so applied migrations are never edited.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 const dir = new URL("../../src/features/arcade/dungeon/stories/", import.meta.url);
-const order = ["karrow-deep", "ash-pass", "marrow-ship"];
+const order = ["karrow-deep", "ash-pass", "marrow-ship", "clockwork-orchard", "hollow-crown", "winter-hall"];
 const keys = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5))
   .sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99 || a.localeCompare(b));
 const args = process.argv.slice(2);

@@ -1,0 +1,451 @@
+{
+  "key": "hollow-crown",
+  "title": "The Hollow Crown",
+  "blurb": "On the eve of a coronation, a whole castle has fallen asleep. Only you can hear the crown whispering. Whoever wears it decides the fate of a kingdom.",
+  "minutes": 17,
+  "art": "castle",
+  "start": "gate",
+  "defeat": "dead",
+  "scenes": {
+    "gate": {
+      "title": "The Sleeping Castle",
+      "art": "castle",
+      "text": [
+        "Castle Veyra should be roaring with noise tonight. It is the eve of the coronation, and the whole kingdom has come to watch the old king's crown pass to his heir. Instead, the drawbridge is down, the gates are open, and there is not a sound.",
+        "Inside the great hall, two hundred nobles sit at the long tables, fast asleep with their forks in their hands. On a velvet cushion at the head of the room sits the Hollow Crown, glowing faintly, whispering your names."
+      ],
+      "choices": [
+        {
+          "id": "go",
+          "text": "Walk into the hall.",
+          "to": "hall"
+        }
+      ]
+    },
+    "hall": {
+      "title": "The Hall of Sleepers",
+      "art": "castle",
+      "text": [
+        "Nobody stirs. The queen-regent is slumped over her soup. A jester in motley is nowhere to be seen. Three doors lead out of the hall: a smoking passage to the kitchens, a tall oak door to the library, and a narrow spiral stair going down, into the dark under the throne."
+      ],
+      "mode": "lead",
+      "choices": [
+        {
+          "id": "kitchen",
+          "text": "Follow the smell of food to the kitchens.",
+          "to": "kitchen"
+        },
+        {
+          "id": "library",
+          "text": "Try the library.",
+          "to": "library"
+        }
+      ]
+    },
+    "kitchen": {
+      "title": "The Kitchens",
+      "art": "castle",
+      "text": [
+        "Pots simmer on every fire with nobody watching them. Something in the great pie dish at the end of the table is humming a tune. A pointed hat emerges, then a very nervous painted face.",
+        "\"You're awake!\" says the jester, climbing out in a shower of crumbs. \"Thank all the saints. Pim,\" he whispers, bowing. \"I'm deaf as a post, which turns out to be quite useful, because the Crown only sings to people who can hear it.\""
+      ],
+      "choices": [
+        {
+          "id": "charm",
+          "text": "Win Pim over, and ask what he's seen. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 11,
+            "pass": {
+              "to": "pim_yes"
+            },
+            "fail": {
+              "to": "pim_no"
+            }
+          }
+        },
+        {
+          "id": "pie",
+          "text": "Just eat the pie and go.",
+          "to": "kitchen2",
+          "fx": {
+            "hp": 1
+          }
+        }
+      ]
+    },
+    "pim_yes": {
+      "title": "Pim Tells All",
+      "art": "castle",
+      "text": [
+        "Pim talks in a rush, by signs and scribbles. Steward Orvane, he says, poured something into the coronation wine. Orvane has been walking the halls all night wearing wax in his ears. And the Crown, Pim says, is not a crown at all. It is a prison. Pim hands you his bell as a thank-you. It makes no sound, but the hair rises on your neck."
+      ],
+      "fx": {
+        "set": [
+          "pim_ally",
+          "knows_wine"
+        ],
+        "give": [
+          "silent_bell"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Thank him and move on.",
+          "to": "kitchen2"
+        }
+      ]
+    },
+    "pim_no": {
+      "title": "Pim Hides Again",
+      "art": "castle",
+      "text": [
+        "Pim bursts into tears and dives back into the pie. You get one word out of him, over the crust: \"Orvane.\" That is all."
+      ],
+      "fx": {
+        "set": [
+          "knows_wine"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Leave him to it.",
+          "to": "kitchen2"
+        }
+      ]
+    },
+    "kitchen2": {
+      "title": "The Back Stair",
+      "art": "castle",
+      "text": [
+        "A back stair leads up from the kitchens to the long gallery above the hall. From the gallery rail, you can see the whole of the sleeping court, and, below the throne, a small door standing ajar, with light behind it."
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "text": "Go to the library first, then to that door.",
+          "to": "library"
+        },
+        {
+          "id": "door",
+          "text": "Go straight to the little door under the throne.",
+          "to": "crypt_door"
+        }
+      ]
+    },
+    "library": {
+      "title": "The Royal Library",
+      "art": "castle",
+      "text": [
+        "The shelves rise into the dark. On a lectern in the middle of the floor, bound in chains, is a great black book, and next to it, a small portrait of King Aldric, the old king, smiling. The book is warm."
+      ],
+      "choices": [
+        {
+          "id": "read",
+          "text": "Read the chained book. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 12,
+            "pass": {
+              "to": "book"
+            },
+            "fail": {
+              "to": "book2"
+            }
+          }
+        },
+        {
+          "id": "pick",
+          "text": "Pick the chain's lock and read the real book underneath.",
+          "to": "book",
+          "need": {
+            "class": "rogue"
+          }
+        },
+        {
+          "id": "chant",
+          "text": "Speak the word that the book is whispering, to unlock it.",
+          "to": "book",
+          "need": {
+            "class": "mage"
+          }
+        }
+      ]
+    },
+    "book": {
+      "title": "Aldric's True Will",
+      "art": "castle",
+      "text": [
+        "Inside the cover, in Aldric's own hand: I did not die. I am inside the Crown. Orvane laid a sleeping spell on the court so that no one would notice, and I cannot undo it from within. Only someone who can hear the Crown, and who holds my ring, can break it.",
+        "The ring is in the lectern drawer, a plain gold band set with a small red stone."
+      ],
+      "fx": {
+        "set": [
+          "knows_will"
+        ],
+        "give": [
+          "aldric_ring"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Take the ring and the page.",
+          "to": "crypt_door"
+        }
+      ]
+    },
+    "book2": {
+      "title": "The Book Bites Back",
+      "art": "castle",
+      "text": [
+        "The chains tighten, the book snaps shut on your fingers, and a drift of dust blows from its pages into your face. You get only a single line before it closes: He is in the Crown."
+      ],
+      "fx": {
+        "hp": -1,
+        "set": [
+          "knows_crown"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Shake the dust out of your eyes and go on.",
+          "to": "crypt_door"
+        }
+      ]
+    },
+    "crypt_door": {
+      "title": "The Door Under the Throne",
+      "art": "castle",
+      "text": [
+        "The stair descends a long way, past carvings of kings with their eyes scraped out. At the bottom, a cold stone chamber holds a single stone throne, and on it sits Steward Orvane, in robes the colour of old wine, with wax in his ears and a long silver knife across his knees.",
+        "\"Ah,\" he says, very quietly, because he cannot hear himself. \"The ones who woke up.\""
+      ],
+      "choices": [
+        {
+          "id": "talk",
+          "text": "Try to talk to him.",
+          "to": "orvane"
+        },
+        {
+          "id": "fight",
+          "text": "Charge him before he can speak. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 14,
+            "pass": {
+              "to": "orvane_down"
+            },
+            "fail": {
+              "to": "orvane_hurt"
+            }
+          }
+        },
+        {
+          "id": "bell",
+          "text": "Ring Pim's silent bell at him.",
+          "to": "orvane_bell",
+          "need": {
+            "item": "silent_bell"
+          }
+        }
+      ]
+    },
+    "orvane": {
+      "title": "Orvane's Offer",
+      "art": "castle",
+      "text": [
+        "\"I could have been a king,\" Orvane says. \"I was the one who kept this kingdom alive for twenty years while Aldric hunted and drank and wrote poems. I have wax in my ears because I will not hear that Crown whisper another word. But you can hear it. Take it. Put it on, and I will serve you.\"",
+        "He holds out the Crown, glowing, humming, and in its whispers you hear a king's voice saying: please. Please don't."
+      ],
+      "choices": [
+        {
+          "id": "take",
+          "text": "Take the Crown and put it on.",
+          "to": "end_crown"
+        },
+        {
+          "id": "ring",
+          "text": "Show him Aldric's ring.",
+          "to": "orvane_ring",
+          "need": {
+            "item": "aldric_ring"
+          }
+        },
+        {
+          "id": "will",
+          "text": "Read him the king's true will. (Wits)",
+          "to": "orvane_ring",
+          "need": {
+            "flag": "knows_will"
+          }
+        },
+        {
+          "id": "refuse",
+          "text": "Refuse, and try to snatch the Crown away. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 13,
+            "pass": {
+              "to": "orvane_down"
+            },
+            "fail": {
+              "to": "orvane_hurt"
+            }
+          }
+        }
+      ]
+    },
+    "orvane_bell": {
+      "title": "The Silent Bell",
+      "art": "castle",
+      "text": [
+        "You ring Pim's bell, and nothing happens, except that the wax in Orvane's ears melts, all at once, and runs down his neck. The Crown's whisper floods into his head. He screams, clutches his skull, and falls to his knees."
+      ],
+      "fx": {
+        "set": [
+          "orvane_deaf_broken"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Go to the Crown.",
+          "to": "orvane_down"
+        }
+      ]
+    },
+    "orvane_hurt": {
+      "title": "Orvane's Knife",
+      "art": "castle",
+      "text": [
+        "He is faster than a steward has any right to be. The silver knife opens your sleeve to the elbow and you stumble back against the wall. Orvane smiles, but his smile is not for you. He is looking, with something like longing, at the Crown."
+      ],
+      "fx": {
+        "hp": -2
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Fight on.",
+          "to": "orvane"
+        }
+      ]
+    },
+    "orvane_ring": {
+      "title": "Orvane Falters",
+      "art": "castle",
+      "text": [
+        "Orvane stares at the ring in your hand, and at the will, and his whole body sags. \"He told me,\" he whispers. \"On the night he gave me the keys. He said, if I ever have to choose between the crown and the kingdom, let it be the kingdom. I thought it was a joke.\"",
+        "He lowers the knife. \"Do what you must.\""
+      ],
+      "fx": {
+        "set": [
+          "orvane_yielded"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Take the Crown from the cushion.",
+          "to": "orvane_down"
+        }
+      ]
+    },
+    "orvane_down": {
+      "title": "The Crown Hums",
+      "art": "castle",
+      "text": [
+        "Orvane is on the floor, or on his knees, or gone, depending on how it went. The Crown sits on its cushion, whispering, and now you can hear every word. The king. He is old and tired and kind, and he sounds very frightened.",
+        "\"I cannot go,\" he says, \"and they cannot wake. One of you must break it, or one of you must wear it. I'm sorry. I did not think it would come to children.\""
+      ],
+      "choices": [
+        {
+          "id": "break",
+          "text": "Break the Crown on the stone floor.",
+          "to": "break_route"
+        },
+        {
+          "id": "wear",
+          "text": "Put the Crown on, and take his place.",
+          "to": "end_crown"
+        },
+        {
+          "id": "ring",
+          "text": "Place Aldric's ring inside the Crown and say his name.",
+          "to": "end_wake",
+          "need": {
+            "item": "aldric_ring"
+          }
+        }
+      ]
+    },
+    "break_route": {
+      "title": "A Heavy Silence",
+      "art": "castle",
+      "text": [
+        "You lift it above your head. It is much lighter than it ought to be."
+      ],
+      "route": [
+        {
+          "if": {
+            "flag": "knows_will"
+          },
+          "to": "end_wake"
+        },
+        {
+          "to": "end_break"
+        }
+      ]
+    },
+    "end_wake": {
+      "title": "The Court Wakes",
+      "art": "castle",
+      "text": [
+        "The ring clicks into the Crown, and Aldric's voice says his own name, and the Crown opens like a flower. A thin golden figure steps out of it, smiling, and lays a hand on each of your heads.",
+        "Upstairs, two hundred nobles lift their faces out of their soup. The queen-regent stands and says, very calmly, that she would like to know who is in charge of the kitchens. Pim is carried through the hall on the shoulders of two very large cooks. Aldric's ghost fades by morning, content. The coronation goes ahead on time."
+      ],
+      "end": {
+        "kind": "good",
+        "title": "The Court Wakes"
+      }
+    },
+    "end_crown": {
+      "title": "The Weight of the Crown",
+      "art": "castle",
+      "text": [
+        "It fits like it was made for you. The court wakes in the same moment, gasping, and the old king's voice is gone from your head, replaced by a thousand small ones: petitions, requests, whispers, all the kingdom's quiet worries.",
+        "You rule well. You rule very long. But you are never alone again, and neither is your friend, who stands at your shoulder and does not sleep. Some nights, in the long gallery, you hear a tune humming from the pie dish in the kitchens, and Pim's laughter, which you will never quite hear."
+      ],
+      "end": {
+        "kind": "bittersweet",
+        "title": "The Weight of the Crown"
+      }
+    },
+    "end_break": {
+      "title": "A Kingdom of Dust",
+      "art": "castle",
+      "text": [
+        "The Crown shatters, and the king's voice goes out of it in a long, thin cry. Orvane laughs, and then weeps, and then there is no one in the room at all. Upstairs, the court does not wake. Whatever held them, held them with the Crown, and now the spell has nothing to let go of. You walk out of Castle Veyra on a still, quiet night, and the drawbridge rises behind you."
+      ],
+      "end": {
+        "kind": "bad",
+        "title": "A Kingdom of Dust"
+      }
+    },
+    "dead": {
+      "title": "Asleep Forever",
+      "art": "castle",
+      "text": [
+        "The whisper of the Crown wraps around you like a blanket, and it is very hard to remember why you were afraid. You sit at the long table, next to the queen-regent, with a fork in your hand, and you dream, very peacefully, of nothing at all."
+      ],
+      "end": {
+        "kind": "bad",
+        "title": "Asleep Forever"
+      }
+    }
+  }
+}

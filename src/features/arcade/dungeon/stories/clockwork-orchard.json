@@ -1,0 +1,576 @@
+{
+  "key": "clockwork-orchard",
+  "title": "The Clockwork Orchard",
+  "blurb": "The orchard's keeper has stopped the night before the Harvest Fair. Someone cut out her heart, and the apples are turning to brass. You have until dawn.",
+  "minutes": 15,
+  "art": "village",
+  "start": "gate",
+  "defeat": "lost",
+  "scenes": {
+    "gate": {
+      "title": "The Brass Gate",
+      "art": "village",
+      "text": [
+        "You arrive in Applewick at dusk, two travellers with more curiosity than coin. The village is hanging lanterns for tomorrow's Harvest Fair, but nobody is smiling. The orchard gate on the hill is shut, and a thin, worried woman in a mayor's sash is pacing in front of it.",
+        "\"Mayor Pell,\" she says, too quickly. \"The orchard's keeper has stopped. Tamsin, our clockwork gardener. She has tended every tree for sixty years, and tonight she simply stood still. If the apples are not picked by dawn they turn to brass. Please. Anything you can do.\""
+      ],
+      "choices": [
+        {
+          "id": "orchard",
+          "text": "Go up into the orchard and look at the keeper.",
+          "to": "orchard"
+        },
+        {
+          "id": "work",
+          "text": "Ask where Tamsin was built, and visit that workshop first.",
+          "to": "work"
+        }
+      ]
+    },
+    "orchard": {
+      "title": "Rows of Brass",
+      "art": "night",
+      "text": [
+        "The orchard is beautiful and wrong. Half the apples are already gold-green metal, ticking faintly on their branches like tiny watches. In the middle of the rows stands Tamsin, a tall figure of copper and oak with a kind painted face, one hand lifted to a branch she will never reach.",
+        "A hum comes from under the roots. Somewhere below, something large is turning over slowly."
+      ],
+      "mode": "lead",
+      "choices": [
+        {
+          "id": "look",
+          "text": "Examine Tamsin's chest panel. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 11,
+            "pass": {
+              "to": "panel",
+              "fx": {
+                "set": [
+                  "slot_found"
+                ]
+              }
+            },
+            "fail": {
+              "to": "panel2"
+            }
+          }
+        },
+        {
+          "id": "bees",
+          "text": "Ask the orchard bees what they saw. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 12,
+            "pass": {
+              "to": "bees",
+              "fx": {
+                "give": [
+                  "honey"
+                ],
+                "set": [
+                  "saw_pell"
+                ]
+              }
+            },
+            "fail": {
+              "to": "panel2",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        },
+        {
+          "id": "climb",
+          "text": "Climb a tree and pick a gold apple for a closer look. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 11,
+            "pass": {
+              "to": "panel2",
+              "fx": {
+                "give": [
+                  "brass_apple"
+                ]
+              }
+            },
+            "fail": {
+              "to": "panel2",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "panel": {
+      "title": "The Missing Slot",
+      "art": "night",
+      "text": [
+        "Behind Tamsin's chest panel is a perfect little keyhole, empty, and fresh scratches around it, where someone cut out the winding mechanism in a hurry. Whoever did this knew exactly what they were doing, and did not want her to wake."
+      ],
+      "fx": {
+        "set": [
+          "slot_found"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Look for where the cut part went.",
+          "to": "orchard2"
+        }
+      ]
+    },
+    "panel2": {
+      "title": "Tamsin Stands Still",
+      "art": "night",
+      "text": [
+        "You find nothing more on her. But when you step back, you see boot prints in the soft earth leading away from her, down the hill to a hatch half hidden under the oldest tree."
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "text": "Follow the prints to the hatch.",
+          "to": "orchard2"
+        }
+      ]
+    },
+    "bees": {
+      "title": "What the Bees Saw",
+      "art": "night",
+      "text": [
+        "The bees gather in a gold cloud and arrange themselves, bit by bit, into a pointing arrow, then into a sash. A mayor's sash. They give you a thimble of honey as thanks, and the arrow swings down the hill toward a hatch under the oldest tree."
+      ],
+      "fx": {
+        "set": [
+          "saw_pell"
+        ],
+        "give": [
+          "honey"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Follow the arrow.",
+          "to": "orchard2"
+        }
+      ]
+    },
+    "orchard2": {
+      "title": "The Hatch Under the Oldest Tree",
+      "art": "cave",
+      "text": [
+        "Iron steps lead down into a warm, oily dark. The hum is louder here. Pipes of copper twist through the earth, every one of them feeding up into the roots of the orchard, and at the bottom of the stairs a door stands open. Inside, a vast clockwork heart is beating, slow and uneven."
+      ],
+      "choices": [
+        {
+          "id": "heart",
+          "text": "Step into the Heartroom.",
+          "to": "heart"
+        }
+      ]
+    },
+    "work": {
+      "title": "Ilse's Workshop",
+      "art": "village",
+      "text": [
+        "The clockmaker's shop at the bottom of the hill has been shut since Ilse died, but a lamp still burns in the window. Inside, there are gears on every surface, and a bench of delicate tools. A note on the lamp says: For whoever finally comes. She is expecting you, in her way."
+      ],
+      "choices": [
+        {
+          "id": "bench",
+          "text": "Search the workbench. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 11,
+            "pass": {
+              "to": "bench",
+              "fx": {
+                "give": [
+                  "winding_key"
+                ],
+                "set": [
+                  "knows_heart"
+                ]
+              }
+            },
+            "fail": {
+              "to": "bench2"
+            }
+          }
+        },
+        {
+          "id": "tools",
+          "text": "Pocket the fine tools and move on.",
+          "to": "bench2",
+          "fx": {
+            "give": [
+              "tool_roll"
+            ]
+          }
+        },
+        {
+          "id": "sing",
+          "text": "Sing to the old music box on the shelf, in case it listens.",
+          "to": "bench",
+          "need": {
+            "class": "bard"
+          },
+          "fx": {
+            "give": [
+              "winding_key"
+            ],
+            "set": [
+              "knows_heart"
+            ]
+          }
+        }
+      ]
+    },
+    "bench": {
+      "title": "Ilse's Last Letter",
+      "art": "village",
+      "text": [
+        "Under the bench is a drawer with a letter and a small brass key shaped like an apple leaf. Dear Tamsin, the letter begins, in case I am not there when you stop. The key winds you from the heart in the cellar, not from your chest. Do not let anyone cut it out.",
+        "Someone, clearly, did not listen."
+      ],
+      "fx": {
+        "give": [
+          "winding_key"
+        ],
+        "set": [
+          "knows_heart"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Take the key and head for the orchard.",
+          "to": "hill"
+        }
+      ]
+    },
+    "bench2": {
+      "title": "A Dusty Lamp",
+      "art": "village",
+      "text": [
+        "You find tools and half-finished clockwork birds, but not the thing you came for. At the back, a ledger lists every repair Ilse made on Tamsin over sixty years. The last entry is not Ilse's handwriting. It reads: Pell, for the foundry. You close the book quietly."
+      ],
+      "fx": {
+        "set": [
+          "saw_pell"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Take it and go up the hill.",
+          "to": "hill"
+        }
+      ]
+    },
+    "hill": {
+      "title": "Back Up the Hill",
+      "art": "night",
+      "text": [
+        "The orchard is darker now, and the apples tick louder. Mayor Pell is waiting at the gate with a lantern and a smile that doesn't hold.",
+        "\"Find anything?\" she asks. Her eyes go to your pockets. \"You mustn't go down into the cellar. It's dangerous.\""
+      ],
+      "choices": [
+        {
+          "id": "down",
+          "text": "Say thank you, and go down into the cellar anyway.",
+          "to": "orchard2"
+        },
+        {
+          "id": "ask",
+          "text": "Ask her straight out about the foundry. (Charm)",
+          "need": {
+            "flag": "saw_pell"
+          },
+          "check": {
+            "stat": "charm",
+            "dc": 13,
+            "pass": {
+              "to": "pell_talk"
+            },
+            "fail": {
+              "to": "pell_scene"
+            }
+          }
+        }
+      ]
+    },
+    "pell_talk": {
+      "title": "The Mayor Breaks",
+      "art": "village",
+      "text": [
+        "Pell stares at you for a long moment, and the smile finally falls off her face. \"Sixty years of brass,\" she says. \"Do you know what the foundry pays for sixty years of brass? Enough to pave the village and heat every house until I die. Tamsin was only a machine.\"",
+        "\"She asked me,\" Pell whispers. \"Last month. She said she was tired.\""
+      ],
+      "fx": {
+        "set": [
+          "pell_confessed"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Go down to the Heartroom.",
+          "to": "orchard2"
+        }
+      ]
+    },
+    "pell_scene": {
+      "title": "The Mayor Bars the Gate",
+      "art": "village",
+      "text": [
+        "\"I don't know what you mean,\" says Pell, and stands in your way, shaking. She is not a fighter, but she is blocking the hatch, and it has begun to rain."
+      ],
+      "choices": [
+        {
+          "id": "push",
+          "text": "Push past her gently. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 10,
+            "pass": {
+              "to": "orchard2"
+            },
+            "fail": {
+              "to": "orchard2",
+              "fx": {
+                "hp": -1
+              }
+            }
+          }
+        },
+        {
+          "id": "wait",
+          "text": "Wait for her to move aside.",
+          "to": "orchard2"
+        }
+      ]
+    },
+    "heart": {
+      "title": "The Clockwork Heart",
+      "art": "cave",
+      "text": [
+        "The heart is a great brass orchard in miniature: rows of tiny trees turning on a wheel, each with a golden apple that ticks. At the centre is an empty socket the size of a fist, and beside it, on the floor, a heap of cut copper and a small man in a foundry coat, asleep on a crate, snoring.",
+        "The foundry agent wakes with a start, grabbing a long hooked pole. \"Mayor said nobody comes down here!\""
+      ],
+      "choices": [
+        {
+          "id": "talk",
+          "text": "Talk him down. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 12,
+            "pass": {
+              "to": "agent_gone"
+            },
+            "fail": {
+              "to": "agent_fight"
+            }
+          }
+        },
+        {
+          "id": "fight",
+          "text": "Knock the pole out of his hand. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 12,
+            "pass": {
+              "to": "agent_gone"
+            },
+            "fail": {
+              "to": "agent_fight"
+            }
+          }
+        },
+        {
+          "id": "trick",
+          "text": "Slip behind him and snatch the pole. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 12,
+            "pass": {
+              "to": "agent_gone"
+            },
+            "fail": {
+              "to": "agent_fight"
+            }
+          }
+        }
+      ]
+    },
+    "agent_fight": {
+      "title": "A Scuffle in the Dark",
+      "art": "cave",
+      "text": [
+        "The pole whips past your ear and the agent hits the wall, hard. He scrambles for the stairs and is gone, dropping a bag of tools, but not before the pole has caught you across the arm."
+      ],
+      "fx": {
+        "hp": -2
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Check the socket.",
+          "to": "socket"
+        }
+      ]
+    },
+    "agent_gone": {
+      "title": "The Agent Runs",
+      "art": "cave",
+      "text": [
+        "He is more scared of you than you are of him. He drops the pole, mutters something about not being paid enough for this, and bolts up the stairs two at a time."
+      ],
+      "choices": [
+        {
+          "id": "on",
+          "text": "Check the socket.",
+          "to": "socket"
+        }
+      ]
+    },
+    "socket": {
+      "title": "The Empty Socket",
+      "art": "cave",
+      "text": [
+        "The socket is where Tamsin's winding mechanism sat. The cut pieces of copper on the floor are no use now. Behind the socket, a long drawer slides open to reveal the real mechanism, still whole: a golden clockwork apple, the heart of the heart. The foundry agent never found it."
+      ],
+      "choices": [
+        {
+          "id": "wind",
+          "text": "Wind the heart with Ilse's key.",
+          "to": "finale",
+          "need": {
+            "item": "winding_key"
+          }
+        },
+        {
+          "id": "honey",
+          "text": "Oil the old mechanism with the bees' honey and nudge it awake.",
+          "to": "finale",
+          "need": {
+            "item": "honey"
+          }
+        },
+        {
+          "id": "hand",
+          "text": "Wind it with your hands and hope.",
+          "to": "finale"
+        }
+      ]
+    },
+    "finale": {
+      "title": "Tamsin Wakes",
+      "art": "night",
+      "text": [
+        "The golden apple begins to tick, and for a heartbeat nothing else in the world happens. Then, above you, in the orchard, something very tall takes a step. And another.",
+        "Tamsin comes down the hatch stairs, slowly, her painted face turned to you. She stops in front of the mayor, who has followed you down, and who is crying."
+      ],
+      "choices": [
+        {
+          "id": "ask",
+          "text": "Ask Tamsin what she wants. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 11,
+            "pass": {
+              "to": "wants"
+            },
+            "fail": {
+              "to": "wants"
+            }
+          }
+        },
+        {
+          "id": "pell",
+          "text": "Beg her to spare the mayor.",
+          "to": "wants"
+        }
+      ]
+    },
+    "wants": {
+      "title": "What Tamsin Wants",
+      "art": "night",
+      "text": [
+        "\"Sixty years,\" Tamsin says, in a voice like a dry gate swinging. \"I have picked every apple. Tomorrow is the fair. I would like to pick them one more time, and then I would like to rest.\"",
+        "\"You choose how,\" she says. \"I never could decide.\""
+      ],
+      "choices": [
+        {
+          "id": "mend",
+          "text": "Mend her properly, so she can tend the trees for another sixty years.",
+          "to": "end_wake",
+          "need": {
+            "flag": "knows_heart"
+          }
+        },
+        {
+          "id": "rest",
+          "text": "Let her pick the apples, then rest under the oldest tree.",
+          "to": "end_rest"
+        },
+        {
+          "id": "sell",
+          "text": "Give Pell what she wants: let the foundry have the brass.",
+          "to": "end_sold"
+        }
+      ]
+    },
+    "end_wake": {
+      "title": "Sixty More Years",
+      "art": "village",
+      "text": [
+        "Ilse's key turns once, twice, three times, and the heart settles into an even beat. By dawn every brass apple has gone soft and red, and Tamsin is picking them, one by one, and handing them to children.",
+        "Pell pays the foundry back out of her own pocket and resigns the sash by noon. At the fair, a small clockwork bird lands on your shoulder and does not leave."
+      ],
+      "end": {
+        "kind": "good",
+        "title": "Sixty More Years"
+      }
+    },
+    "end_rest": {
+      "title": "The Last Harvest",
+      "art": "village",
+      "text": [
+        "Tamsin picks every apple in the orchard before dawn, humming, and the village eats them at the fair, and they taste like the first one ever grown. When the sun comes up she sits under the oldest tree with her hand on its trunk, and her ticking slows, and slows, and stops, peacefully.",
+        "The orchard goes on, as orchards do. Some mornings, the old tree's leaves tick faintly in the wind."
+      ],
+      "end": {
+        "kind": "bittersweet",
+        "title": "The Last Harvest"
+      }
+    },
+    "end_sold": {
+      "title": "Pavement of Brass",
+      "art": "village",
+      "text": [
+        "The foundry carts arrive at noon. By the end of the week the orchard is a field of stumps, and the village has a very fine, very cold brass road.",
+        "Pell does not look at you when you leave. In the night a small ticking follows you out of town for miles, and then, finally, it stops."
+      ],
+      "end": {
+        "kind": "bad",
+        "title": "Pavement of Brass"
+      }
+    },
+    "lost": {
+      "title": "Brass Through the Heart",
+      "art": "cave",
+      "text": [
+        "The last thing you see is the orchard arranging itself over you, branch by branch, apple by ticking apple, in a gentle gold. In the morning Applewick finds two new brass statues under the oldest tree, holding out their hands."
+      ],
+      "end": {
+        "kind": "bad",
+        "title": "Brass Through the Heart"
+      }
+    }
+  }
+}

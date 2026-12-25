@@ -1,0 +1,504 @@
+{
+  "key": "winter-hall",
+  "title": "Winter Hall",
+  "blurb": "A blizzard strands you in a mountain inn with five strangers. Something howls beneath the floor, and a hunter has a crossbow loaded with silver.",
+  "minutes": 17,
+  "art": "mountain",
+  "start": "door",
+  "defeat": "frozen",
+  "scenes": {
+    "door": {
+      "title": "A Light in the Snow",
+      "art": "mountain",
+      "text": [
+        "The blizzard started at noon and by dusk you cannot see your own hands. Then, through the white, a yellow window. Winter Hall, an old mountain inn, half buried in drifts, with smoke curling out of one crooked chimney.",
+        "The door opens before you knock. A broad woman with a lantern, Marta the innkeeper, hauls you in out of the cold. \"Sit,\" she says. \"Eat. Don't go out after dark. Whatever you hear.\""
+      ],
+      "choices": [
+        {
+          "id": "in",
+          "text": "Step in out of the storm.",
+          "to": "common"
+        }
+      ]
+    },
+    "common": {
+      "title": "The Common Room",
+      "art": "village",
+      "text": [
+        "Five guests sit by the fire, and nobody is talking: a grey-haired hunter cleaning a crossbow, a girl of about ten called Wren drawing wolves on the table, a priest with a silver bell, and a quiet traveller in a cloak, who does not take it off. Far away, over the wind, something howls.",
+        "\"It's only the wind,\" says Marta, too quickly, and puts down the soup."
+      ],
+      "mode": "lead",
+      "choices": [
+        {
+          "id": "hunter",
+          "text": "Sit with the hunter, and ask what he knows.",
+          "to": "hunter"
+        },
+        {
+          "id": "wren",
+          "text": "Sit with Wren, and look at her drawings.",
+          "to": "wren"
+        }
+      ]
+    },
+    "hunter": {
+      "title": "The Hunter",
+      "art": "village",
+      "text": [
+        "His name is Brannoch, and he has been tracking something through these mountains for a year. \"A wolf,\" he says, \"twice the size of any wolf. It took my brother. It's in this inn tonight, I'd stake my life. It follows the warm.\"",
+        "He shows you a silver-tipped bolt, and, grimly, an extra one."
+      ],
+      "choices": [
+        {
+          "id": "take",
+          "text": "Take the silver bolt.",
+          "to": "night",
+          "fx": {
+            "give": [
+              "silver_bolt"
+            ],
+            "set": [
+              "hunter_trust"
+            ]
+          }
+        },
+        {
+          "id": "doubt",
+          "text": "Ask him how he knows it's here, not outside. (Wits)",
+          "check": {
+            "stat": "wits",
+            "dc": 12,
+            "pass": {
+              "to": "hunter_doubt"
+            },
+            "fail": {
+              "to": "night"
+            }
+          }
+        }
+      ]
+    },
+    "hunter_doubt": {
+      "title": "Brannoch's Doubt",
+      "art": "village",
+      "text": [
+        "Brannoch hesitates. \"The tracks,\" he says. \"They stop at the door. Every night they stop at the door.\" He looks at the room, one face at a time. \"I've been wrong before,\" he adds quietly. You think that's the first time he has ever admitted it."
+      ],
+      "fx": {
+        "set": [
+          "hunter_doubts"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Leave him thinking.",
+          "to": "night"
+        }
+      ]
+    },
+    "wren": {
+      "title": "Wren's Wolves",
+      "art": "village",
+      "text": [
+        "Wren has drawn thirty wolves. In every one, the wolf has the same kind eyes. \"That's my mum,\" she whispers. \"Don't tell Marta I told you.\" She will not say more, but under the wolves, in tiny letters, she has written: she only comes when it's cold.",
+        "On the last page, there is a drawing of the inn, with a little door in the cellar wall."
+      ],
+      "choices": [
+        {
+          "id": "listen",
+          "text": "Gently ask her about the cellar. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 11,
+            "pass": {
+              "to": "wren_tells"
+            },
+            "fail": {
+              "to": "night"
+            }
+          }
+        },
+        {
+          "id": "sketch",
+          "text": "Copy the cellar door onto your own paper and say nothing.",
+          "to": "night",
+          "fx": {
+            "set": [
+              "knows_cellar"
+            ]
+          }
+        }
+      ]
+    },
+    "wren_tells": {
+      "title": "Wren Tells",
+      "art": "village",
+      "text": [
+        "\"Mum was bitten two winters ago,\" Wren says, so softly you have to lean in. \"On the mountain. She isn't bad. She just can't stop. Marta locks her in the cellar every night the snow comes. Marta says there's a cure, but the cure is far away.\"",
+        "She grips your sleeve. \"Please don't let him shoot her.\""
+      ],
+      "fx": {
+        "set": [
+          "knows_cellar",
+          "knows_mother",
+          "wren_trust"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Promise her.",
+          "to": "night"
+        }
+      ]
+    },
+    "night": {
+      "title": "Night in Winter Hall",
+      "art": "night",
+      "text": [
+        "Midnight. The fire is low. Marta has gone to bed, and the guests are in their rooms. The howl comes again, and this time it is not outside. It is below you, somewhere under the floor, and it is crying.",
+        "Down the corridor, the priest's door is ajar, and a thin light shows under the cellar door."
+      ],
+      "choices": [
+        {
+          "id": "priest",
+          "text": "Slip into the priest's room.",
+          "to": "priest"
+        },
+        {
+          "id": "cellar",
+          "text": "Go straight to the cellar door.",
+          "to": "cellar_door"
+        }
+      ]
+    },
+    "priest": {
+      "title": "The Priest's Room",
+      "art": "village",
+      "text": [
+        "The priest, Father Ansel, is awake on his knees, praying, with his silver bell in both hands. He starts when he sees you, then relaxes. \"You've heard it,\" he says. \"I've been trying to ring the bell for her for three nights. It only works if the one who rings it believes she can be saved. I... I'm afraid I'm not sure that I do.\"",
+        "He holds out the bell."
+      ],
+      "choices": [
+        {
+          "id": "take",
+          "text": "Take the silver bell.",
+          "to": "cellar_door",
+          "fx": {
+            "give": [
+              "silver_bell"
+            ]
+          }
+        },
+        {
+          "id": "pray",
+          "text": "Pray with him a while, and ask him to come. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 12,
+            "pass": {
+              "to": "priest_come"
+            },
+            "fail": {
+              "to": "cellar_door"
+            }
+          }
+        }
+      ]
+    },
+    "priest_come": {
+      "title": "Ansel's Courage",
+      "art": "village",
+      "text": [
+        "You kneel and pray with him, in whatever words you have, and slowly the priest's hands stop shaking. \"I will come,\" he says. \"Bring the bell. I will ring it.\" He gets to his feet, and for the first time in three nights he looks like a man who is not afraid."
+      ],
+      "fx": {
+        "give": [
+          "silver_bell"
+        ],
+        "set": [
+          "priest_ally"
+        ]
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Go to the cellar together.",
+          "to": "cellar_door"
+        }
+      ]
+    },
+    "cellar_door": {
+      "title": "The Cellar Door",
+      "art": "night",
+      "text": [
+        "The cellar door is oak, barred from the outside with three iron bolts. On the other side, a great weight shifts, and breathes. From behind you, down the hall, comes a soft click, the sound of a crossbow being drawn.",
+        "Brannoch is standing at the top of the stairs. \"Step away from the door,\" he says. \"I know what is down there.\""
+      ],
+      "choices": [
+        {
+          "id": "talk",
+          "text": "Stand in front of the door and talk him down. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 13,
+            "pass": {
+              "to": "hunter_wavers"
+            },
+            "fail": {
+              "to": "hunter_shoots"
+            }
+          }
+        },
+        {
+          "id": "truth",
+          "text": "Tell him the whole truth about Wren's mother.",
+          "to": "hunter_wavers",
+          "need": {
+            "flag": "knows_mother"
+          }
+        },
+        {
+          "id": "fight",
+          "text": "Tackle him before he can shoot. (Might)",
+          "check": {
+            "stat": "might",
+            "dc": 13,
+            "pass": {
+              "to": "hunter_wavers"
+            },
+            "fail": {
+              "to": "hunter_shoots"
+            }
+          }
+        },
+        {
+          "id": "slip",
+          "text": "Slip the bolts quietly while he talks. (Wits)",
+          "need": {
+            "class": "rogue"
+          },
+          "check": {
+            "stat": "wits",
+            "dc": 10,
+            "pass": {
+              "to": "wolf"
+            },
+            "fail": {
+              "to": "hunter_shoots"
+            }
+          }
+        }
+      ]
+    },
+    "hunter_shoots": {
+      "title": "The Bolt",
+      "art": "night",
+      "text": [
+        "The crossbow goes off in the narrow corridor. The silver bolt buries itself in the doorframe an inch from your head, and splinters spit across your cheek. Brannoch is already reloading, face white. You have one chance to say something, now."
+      ],
+      "fx": {
+        "hp": -2
+      },
+      "choices": [
+        {
+          "id": "talk",
+          "text": "Shout the truth at him.",
+          "to": "hunter_wavers"
+        }
+      ]
+    },
+    "hunter_wavers": {
+      "title": "The Hunter Lowers the Bow",
+      "art": "night",
+      "text": [
+        "Brannoch's hands shake. For a year he has hunted a monster, and tonight there is a little girl's drawing in the snow, and a priest, and two strangers who will not move out of the way.",
+        "\"If she's what you say,\" he says hoarsely, \"then I've been hunting the wrong thing.\" He sets the crossbow on the floor. \"Open it. But I'm staying right here.\""
+      ],
+      "fx": {
+        "set": [
+          "hunter_lowered"
+        ]
+      },
+      "choices": [
+        {
+          "id": "open",
+          "text": "Draw the three bolts and open the cellar.",
+          "to": "wolf"
+        }
+      ]
+    },
+    "wolf": {
+      "title": "The Wolf in the Cellar",
+      "art": "cave",
+      "text": [
+        "She fills the cellar from wall to wall, huge and silver-grey and shaking, with Wren's kind eyes in a wolf's face. When the door swings open she backs away, whimpering, as if she has done this a hundred times and is afraid, this time, of what she will do.",
+        "Wren has crept in behind you. \"Mum,\" she says. The wolf goes very, very still."
+      ],
+      "choices": [
+        {
+          "id": "bell",
+          "text": "Ring the silver bell, and believe that she can be saved.",
+          "to": "bell_route",
+          "need": {
+            "item": "silver_bell"
+          }
+        },
+        {
+          "id": "hold",
+          "text": "Take Wren's hand and walk her up to her mother. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 13,
+            "pass": {
+              "to": "bell_route"
+            },
+            "fail": {
+              "to": "wolf_lunge"
+            }
+          }
+        },
+        {
+          "id": "silver",
+          "text": "Raise the silver bolt, in case you must.",
+          "to": "wolf_lunge",
+          "need": {
+            "item": "silver_bolt"
+          }
+        }
+      ]
+    },
+    "bell_route": {
+      "title": "The Bell",
+      "art": "cave",
+      "route": [
+        {
+          "if": {
+            "flags": [
+              "knows_mother",
+              "priest_ally"
+            ]
+          },
+          "to": "end_dawn"
+        },
+        {
+          "if": {
+            "flag": "wren_trust"
+          },
+          "to": "end_dawn"
+        },
+        {
+          "if": {
+            "flag": "hunter_lowered"
+          },
+          "to": "end_pack"
+        },
+        {
+          "to": "end_pack"
+        }
+      ]
+    },
+    "wolf_lunge": {
+      "title": "Teeth in the Dark",
+      "art": "cave",
+      "text": [
+        "She is on you before you can breathe, one huge paw on your chest, and the cellar light goes red. Then Wren is screaming Mum, Mum, and the wolf flinches, as if from a slap, and leaps over you, and out into the snow."
+      ],
+      "fx": {
+        "hp": -3
+      },
+      "choices": [
+        {
+          "id": "on",
+          "text": "Run after her into the storm.",
+          "to": "storm"
+        }
+      ]
+    },
+    "storm": {
+      "title": "Into the Blizzard",
+      "art": "mountain",
+      "text": [
+        "The wind takes your breath. You can see only the grey shape ahead, loping, then still, at the edge of the cliff, a dark silhouette against the white. The priest's bell is a faint silver sound behind you. Wren is shouting her mother's name."
+      ],
+      "choices": [
+        {
+          "id": "bell",
+          "text": "Ring the bell, and follow the sound.",
+          "to": "bell_route",
+          "need": {
+            "item": "silver_bell"
+          }
+        },
+        {
+          "id": "call",
+          "text": "Call out to her, over the wind, and offer her your hand. (Charm)",
+          "check": {
+            "stat": "charm",
+            "dc": 13,
+            "pass": {
+              "to": "bell_route"
+            },
+            "fail": {
+              "to": "end_hunt"
+            }
+          }
+        },
+        {
+          "id": "shoot",
+          "text": "Let Brannoch take the shot.",
+          "to": "end_hunt"
+        }
+      ]
+    },
+    "end_dawn": {
+      "title": "The Thaw",
+      "art": "village",
+      "text": [
+        "The bell rings, clear and silver, and the wolf shudders from nose to tail. She shrinks, and shrinks, and Wren is holding her mother, a tall tired woman in a torn nightgown, in a heap on the cellar floor. Father Ansel wraps her in his cloak. Marta, in the doorway, is weeping without a sound.",
+        "By dawn the snow stops. The pass reopens. Brannoch carries the first bag of supplies up from the village himself, and leaves, without a word, the silver bolt on Wren's drawing of the inn."
+      ],
+      "end": {
+        "kind": "good",
+        "title": "The Thaw"
+      }
+    },
+    "end_pack": {
+      "title": "The Wolf Stays",
+      "art": "village",
+      "text": [
+        "She does not change back. But she lets Wren lean on her, and lets the priest sit beside her, and when the storm clears she walks out into the pale morning on four legs, with Wren on her back.",
+        "\"We'll come down in spring,\" Wren says, waving, as the pair of them vanish into the trees. Marta leaves the cellar door open, and a light burning in the window, every winter after."
+      ],
+      "end": {
+        "kind": "bittersweet",
+        "title": "The Wolf Stays"
+      }
+    },
+    "end_hunt": {
+      "title": "The Silver Bolt",
+      "art": "mountain",
+      "text": [
+        "The crossbow cracks once over the wind. The wolf drops without a sound at the edge of the cliff. When you reach her, there is only a woman, in a torn nightgown, and Wren's drawings blowing across the snow, thirty wolves with kind eyes. Nobody in Winter Hall speaks for the rest of the winter."
+      ],
+      "end": {
+        "kind": "bad",
+        "title": "The Silver Bolt"
+      }
+    },
+    "frozen": {
+      "title": "The Long White",
+      "art": "mountain",
+      "text": [
+        "The cold is gentle, in the end. The storm swallows the lights of Winter Hall behind you, one by one. You lie down in the snow, which is soft, and you can hear, far away, a bell, and a wolf, and a child singing."
+      ],
+      "end": {
+        "kind": "bad",
+        "title": "The Long White"
+      }
+    }
+  }
+}
