@@ -234,3 +234,6 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 
 ## The Long Road (0055)
 - No new tables. State in `game_matches.state`; RPCs `lr_class`, `lr_roll`, `lr_fight`, `lr_flee`, `lr_choose`, `lr_use`, `lr_give`. Internal helpers revoked from clients. Game count 33.
+
+## The Land of Oddments (0056)
+- `od_encounters` (what each encounter loves/hates, no client access), `od_votes` (secret picks, no client access), `lr_done` and `od_done` (room members select; written by trigger `game_matches_record_done`). RPC `od_pick`. Game count 34.

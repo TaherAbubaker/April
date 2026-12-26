@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -701,6 +701,28 @@ export interface LrState {
   log: string[];
   last: null | { by: string; kind: "move" | "fight" | "flee" | "event"; roll: number; win?: boolean; reroll?: boolean; n: number };
   players: Record<string, LrPlayer>;
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+  ok?: boolean;
+}
+
+/** The Land of Oddments. The story text is bundled; what each encounter loves stays on the server until it is revealed. */
+export interface OdState {
+  phase: "pick";
+  mode: "coop" | "rival";
+  round: number;
+  order: string[];
+  hearts: number;
+  trinkets: number[];
+  trinket_count: number;
+  glee: Record<string, number>;
+  tr: Record<string, number>;
+  voted: Record<string, boolean>;
+  last: null | {
+    round: number; enc: string; loves: string; hates: string; lost: number;
+    picks: Record<string, string>; rolls: Record<string, number>; tiers: Record<string, "great" | "ok" | "oops">;
+  };
+  ending?: string;
+  score?: Record<string, number>;
   xp?: Record<string, { got: number; night: number; cap: number }>;
   ok?: boolean;
 }

@@ -63,6 +63,7 @@ export const GAME_NAMES: Record<string, string> = {
   tt: "Tents and Trees",
   sd: "Sudoku",
   lr: "The Long Road",
+  od: "The Land of Oddments",
 };
 export const gameName = (g: string) => GAME_NAMES[g] ?? g;
 

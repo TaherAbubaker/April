@@ -53,6 +53,7 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
   const [mineMode, setMineMode] = useState<"duel" | "coop">("duel");
   const [poolMode, setPoolMode] = useState<"normal" | "april">("normal");
   const [osMode, setOsMode] = useState<"coop" | "rival">("coop");
+  const [odMode, setOdMode] = useState<"coop" | "rival">("coop");
   const [lrMode, setLrMode] = useState<"coop" | "rival">("coop");
   const [ttMode, setTtMode] = useState<"split" | "race">("split");
   const [ttDiff, setTtDiff] = useState<string>("easy");
@@ -658,6 +659,24 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="The Land of Oddments"
+              blurb={odMode === "coop" ? "Five odd realms, ten strange meetings. Each of you secretly picks Brave, Clever or Silly. Share six hearts and bring the pie home." : "Same odd road, secret picks. Whoever gathers the most glee and trinkets wins."}
+              bg="#2a1634"
+              art={OD_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "od" ? gamePath(activeMatchId, "od") : null}
+              invited={Boolean(invite) && inviteGame === "od"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "od")}
+              onPlay={() => void deal("od", { mode: odMode })}
+              extra={
+                <div className="mt-2 space-y-1.5">
+                  <Seg label="Oddments mode" value={odMode} onChange={(v) => setOdMode(v as "coop" | "rival")} options={[["coop", "Co-op"], ["rival", "Rival"]]} />
+                </div>
+              }
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -924,6 +943,20 @@ const TT_ART = (
     <polygon points="30,30 38,16 46,30" fill="#d9a45a" />
     <polygon points="38,22 42,30 34,30" fill="#7a4a22" />
     <rect x="22" y="6" width="3" height="3" fill="#ffd36a" />
+  </>
+);
+
+const OD_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#2a1634" />
+    <rect x="30" y="5" width="8" height="8" fill="#f4e6a0" />
+    <rect x="32" y="5" width="6" height="8" fill="#2a1634" />
+    <rect x="0" y="30" width="48" height="10" fill="#c85a8a" />
+    <rect x="6" y="22" width="12" height="8" fill="#f2c27a" />
+    <rect x="8" y="19" width="8" height="3" fill="#e0a050" />
+    <rect x="24" y="24" width="4" height="6" fill="#6ac0a0" />
+    <rect x="20" y="26" width="4" height="4" fill="#6ac0a0" />
+    <rect x="36" y="20" width="3" height="10" fill="#f4f0e8" />
   </>
 );
 

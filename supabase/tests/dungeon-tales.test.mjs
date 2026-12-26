@@ -42,7 +42,7 @@ describe("Dungeon Tales (0050)", () => {
       const st = JSON.parse(readFileSync(new URL(f, dir), "utf8"));
       assert.deepEqual(rows.find((r) => r.key === st.key).data, st);
     }
-    assert.equal((await q(`select public.arcade_game_count() as n`))[0].n, 33);
+    assert.equal((await q(`select public.arcade_game_count() as n`))[0].n, 34);
   });
 
   it("takes the story from the invite and waits for two classes", async () => {

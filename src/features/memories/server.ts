@@ -149,6 +149,20 @@ export async function getPuzzlesDone(): Promise<{ kind: string; diff: string; mo
   return (data ?? []) as { kind: string; diff: string; mode: string; secs: number }[];
 }
 
+/** Finished Long Road journeys and Land of Oddments quests. */
+export async function getRoadDone() {
+  await connection();
+  const supabase = await createClient();
+  const [roads, oddments] = await Promise.all([
+    supabase.from("lr_done").select("mode, ok, winner, turns, gates, hero_a, hero_b").order("made_at", { ascending: false }).limit(300),
+    supabase.from("od_done").select("mode, ending, trinkets, hearts, winner").order("made_at", { ascending: false }).limit(300),
+  ]);
+  return {
+    roads: (roads.data ?? []) as { mode: string; ok: boolean; winner: string | null; turns: number; gates: number; hero_a: string | null; hero_b: string | null }[],
+    oddments: (oddments.data ?? []) as { mode: string; ending: string; trinkets: number; hearts: number; winner: string | null }[],
+  };
+}
+
 /** Every Dungeon Tales ending you have found. */
 export async function getTaleEndings(): Promise<{ story: string; ending: string; kind: string; title: string }[]> {
   await connection();
