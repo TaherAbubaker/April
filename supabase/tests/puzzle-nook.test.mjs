@@ -26,7 +26,7 @@ describe("Puzzle Nook (0054)", () => {
 
   it("seeds the puzzles and counts 32 games", async () => {
     assert.equal((await q(`select count(*)::int n from public.pz_puzzles`))[0].n, 134);
-    assert.equal((await q(`select public.arcade_game_count() as n`))[0].n, 32);
+    assert.equal((await q(`select public.arcade_game_count() as n`))[0].n, 33);
   });
 
   it("takes mode and difficulty from the invite", async () => {

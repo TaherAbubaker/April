@@ -231,3 +231,6 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 
 ## Puzzle Nook (0054)
 - `pz_puzzles` (answers, no client access), `pz_seen` (no client access), `pz_done` (room members select). RPCs: `pz_setup`, `pz_set`, `pz_hint`, `pz_mine`; finishing via `coop_finish` (split) or `game_finish` (race). Game count 32.
+
+## The Long Road (0055)
+- No new tables. State in `game_matches.state`; RPCs `lr_class`, `lr_roll`, `lr_fight`, `lr_flee`, `lr_choose`, `lr_use`, `lr_give`. Internal helpers revoked from clients. Game count 33.

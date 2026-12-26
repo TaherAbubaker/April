@@ -53,6 +53,7 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
   const [mineMode, setMineMode] = useState<"duel" | "coop">("duel");
   const [poolMode, setPoolMode] = useState<"normal" | "april">("normal");
   const [osMode, setOsMode] = useState<"coop" | "rival">("coop");
+  const [lrMode, setLrMode] = useState<"coop" | "rival">("coop");
   const [ttMode, setTtMode] = useState<"split" | "race">("split");
   const [ttDiff, setTtDiff] = useState<string>("easy");
   const [sdMode, setSdMode] = useState<"split" | "race">("split");
@@ -639,6 +640,24 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="The Long Road"
+              blurb={lrMode === "coop" ? "Walk from Greenmere to the Ember Keep together. Fight, camp, share cards, and fell the Wyrm before dusk." : "Same road, one crown. Race to the Keep and be first to land two hits on the Ember Wyrm."}
+              bg="#1f2012"
+              art={LR_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "lr" ? gamePath(activeMatchId, "lr") : null}
+              invited={Boolean(invite) && inviteGame === "lr"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "lr")}
+              onPlay={() => void deal("lr", { mode: lrMode })}
+              extra={
+                <div className="mt-2 space-y-1.5">
+                  <Seg label="Road mode" value={lrMode} onChange={(v) => setLrMode(v as "coop" | "rival")} options={[["coop", "Co-op"], ["rival", "Rival"]]} />
+                </div>
+              }
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -905,6 +924,20 @@ const TT_ART = (
     <polygon points="30,30 38,16 46,30" fill="#d9a45a" />
     <polygon points="38,22 42,30 34,30" fill="#7a4a22" />
     <rect x="22" y="6" width="3" height="3" fill="#ffd36a" />
+  </>
+);
+
+const LR_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#1f2012" />
+    <rect x="0" y="28" width="48" height="12" fill="#2f3a1c" />
+    <rect x="4" y="30" width="6" height="3" fill="#c8a35a" />
+    <rect x="12" y="27" width="6" height="3" fill="#c8a35a" />
+    <rect x="20" y="24" width="6" height="3" fill="#c8a35a" />
+    <rect x="28" y="21" width="6" height="3" fill="#c8a35a" />
+    <rect x="36" y="14" width="8" height="12" fill="#6a3a3a" />
+    <rect x="38" y="10" width="4" height="4" fill="#a83a2a" />
+    <rect x="22" y="20" width="3" height="4" fill="#f4d6a0" />
   </>
 );
 

@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -500,6 +500,10 @@ export interface ClassicMatchRow<S> {
 }
 
 const ERRORS: Record<string, string> = {
+  class_taken: "Your partner already took that hero. Pick another.",
+  need_gold: "Not enough gold for that.",
+  hand_full: "Their hand is full.",
+  no_card: "You cannot use that card now.",
   wrong_parity: "That digit belongs to your partner. Odd and even are split between you.",
   locked_cell: "That square is fixed.",
   no_hints: "No hints left.",
@@ -680,4 +684,23 @@ export interface PzState {
   solved_by?: string;
   ok?: boolean;
   xp?: Record<string, { got: number; night: number; cap: number }>;
+}
+
+/** The Long Road. Everything here is public: dice, cards and the road are made on the server. */
+export interface LrPlayer {
+  cls: "knight" | "ranger" | "mage" | "rogue" | null;
+  hp: number; max: number; gold: number; pos: number; camp: number; gates: number;
+  cards: string[]; sword: number; boots: number; shield: boolean; snare: boolean; gift: number; wyrm: number;
+}
+export interface LrState {
+  phase: "class" | "roll" | "pend";
+  mode: "coop" | "rival";
+  turn_n: number;
+  boss_hp: number;
+  pending: null | { kind: "fight"; name: string; need: number; dmg: number; boss: boolean } | { kind: "event"; id: number };
+  log: string[];
+  last: null | { by: string; kind: "move" | "fight" | "flee" | "event"; roll: number; win?: boolean; reroll?: boolean; n: number };
+  players: Record<string, LrPlayer>;
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+  ok?: boolean;
 }
