@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od" | "kp";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od" | "kp" | "st";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -504,6 +504,11 @@ const ERRORS: Record<string, string> = {
   bad_options: "Give 2 to 4 different answers and mark the right one.",
   bad_photo: "That photo could not be attached.",
   too_many: "That is the most questions you can write.",
+  no_light: "No lantern light left. Discard a star to get some back.",
+  light_full: "The lanterns are already full.",
+  empty_clue: "That clue would not point at any of their stars.",
+  bad_slot: "Pick one of your stars.",
+  bad_clue: "Pick a colour or a number.",
   class_taken: "Your partner already took that hero. Pick another.",
   need_gold: "Not enough gold for that.",
   hand_full: "Their hand is full.",
@@ -741,6 +746,27 @@ export interface KpState {
   counts: Record<string, number>;
   cur: null | { round: number; subject: string; kind: "custom" | "deck"; prompt: string; options: string[]; photo: string | null; stage: "subject" | "guess" | "reveal" };
   last: null | { round: number; subject: string; guess: number; answer: number; right: boolean };
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+  ok?: boolean;
+}
+
+/** Starlight. Hands and the deck never appear here; only clue knowledge, piles and counts do. */
+export type StColor = "sun" | "moon" | "rose" | "sea" | "leaf";
+export interface StCard { c: StColor; n: number }
+export interface StKnown { c: StColor | null; n: number | null; nc: StColor[]; nn: number[] }
+export interface StState {
+  phase: "play";
+  tokens: number;
+  storms: number;
+  score: number;
+  deck_n: number;
+  final: number | null;
+  piles: Record<StColor, number>;
+  discard: StCard[];
+  known: Record<string, StKnown[]>;
+  n: number;
+  last: null | { by: string; kind: "clue" | "play" | "discard"; n: number; what?: string | number; slots?: number[]; card?: StCard; ok?: boolean };
+  ending?: "perfect" | "storms" | "deck";
   xp?: Record<string, { got: number; night: number; cap: number }>;
   ok?: boolean;
 }

@@ -690,6 +690,19 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Starlight"
+              blurb="You can see your partner's stars but not your own. Trade clues, play them in order, and light five constellations before the storms come."
+              bg="#0b1330"
+              art={ST_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "st" ? gamePath(activeMatchId, "st") : null}
+              invited={Boolean(invite) && inviteGame === "st"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "st")}
+              onPlay={() => void deal("st", {})}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -956,6 +969,20 @@ const TT_ART = (
     <polygon points="30,30 38,16 46,30" fill="#d9a45a" />
     <polygon points="38,22 42,30 34,30" fill="#7a4a22" />
     <rect x="22" y="6" width="3" height="3" fill="#ffd36a" />
+  </>
+);
+
+const ST_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#0b1330" />
+    <rect x="8" y="10" width="3" height="3" fill="#f4c542" />
+    <rect x="20" y="6" width="3" height="3" fill="#c9d4e8" />
+    <rect x="30" y="16" width="3" height="3" fill="#f06292" />
+    <rect x="16" y="22" width="3" height="3" fill="#4fc3f7" />
+    <rect x="36" y="28" width="3" height="3" fill="#81c784" />
+    <rect x="10" y="11" width="10" height="1" fill="#3a4a8a" />
+    <rect x="22" y="9" width="1" height="8" fill="#3a4a8a" />
+    <rect x="17" y="24" width="1" height="2" fill="#3a4a8a" />
   </>
 );
 

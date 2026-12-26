@@ -240,3 +240,6 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 
 ## Know Your Person (0057)
 - `kp_deck` (public prompts, no client access), `kp_questions` (authors answers, no client access), `kp_secret` (deck answers until guessed), `kp_done` (room members select). Bucket `kyp-photos` private, path `<room>/<match>/<file>.jpg`, policies via `kyp_path_ok`. RPCs `kp_add`, `kp_remove`, `kp_mine`, `kp_ready`, `kp_pick`, `kp_next`. Game count 35.
+
+## Starlight (0058)
+- `st_secret` (deck + both hands, no client access), `st_done` (room members select, filled by trigger). RPCs `st_view` (partner hand only), `st_clue`, `st_play`, `st_discard`. Game count 36.

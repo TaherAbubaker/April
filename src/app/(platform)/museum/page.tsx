@@ -51,7 +51,7 @@ async function MuseumContent() {
       <BraidShelf rows={braids} names={names} />
       <TalesShelf rows={tales} />
       <PuzzleShelf rows={puzzles} />
-      <RoadShelf roads={road.roads} oddments={road.oddments} know={road.know} names={names} />
+      <RoadShelf roads={road.roads} oddments={road.oddments} know={road.know} stars={road.stars} names={names} />
     </>
   );
 }
