@@ -6,7 +6,7 @@ type OdRow = { mode: string; ending: string; trinkets: number; hearts: number; w
 const cap = (t: string | null) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : "?");
 
 /** The Long Road and the Land of Oddments: what you two have finished together. */
-export function RoadShelf({ roads, oddments, names }: { roads: LrRow[]; oddments: OdRow[]; names: Record<string, string> }) {
+export function RoadShelf({ roads, oddments, know, names }: { roads: LrRow[]; oddments: OdRow[]; know: { score: number; total: number }[]; names: Record<string, string> }) {
   const coop = roads.filter((r) => r.mode === "coop" && r.ok);
   const fastest = coop.length ? Math.min(...coop.map((r) => r.turns)) : null;
   const rival = roads.filter((r) => r.mode === "rival" && r.winner);
@@ -14,9 +14,9 @@ export function RoadShelf({ roads, oddments, names }: { roads: LrRow[]; oddments
   const seen = [...new Set(oddments.map((o) => o.ending))].filter((e) => OD_ENDINGS[e]);
   return (
     <section aria-labelledby="road-shelf" className="mt-6 max-w-[40rem] rounded-xl bg-paper p-4 shadow-soft ring-1 ring-linen">
-      <h2 id="road-shelf" className="font-display text-xl font-semibold">Long Road and Oddments</h2>
+      <h2 id="road-shelf" className="font-display text-xl font-semibold">Long Road, Oddments and Know Your Person</h2>
       <p className="text-sm text-ink-soft">The journeys and odd little quests you finished together.</p>
-      {roads.length === 0 && oddments.length === 0 ? (
+      {roads.length === 0 && oddments.length === 0 && know.length === 0 ? (
         <p className="mt-3 rounded-lg bg-linen/60 p-3 text-sm text-ink-soft">Nothing here yet. Walk The Long Road or visit the Land of Oddments in the Arcade.</p>
       ) : (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -37,6 +37,13 @@ export function RoadShelf({ roads, oddments, names }: { roads: LrRow[]; oddments
               <li className="flex justify-between"><span>Most trinkets</span><span className="tabular-nums text-ink-soft">{oddments.length ? `${Math.max(...oddments.map((o) => o.trinkets))} of 5` : "-"}</span></li>
             </ul>
             {seen.length ? <p className="mt-1 text-xs text-ink-soft">Endings found: {seen.map((e) => OD_ENDINGS[e].title).join(", ")}</p> : null}
+          </div>
+          <div className="rounded-lg bg-linen/50 p-3 sm:col-span-2">
+            <p className="font-bold">Know Your Person <span className="font-normal text-ink-soft">· {know.length} games</span></p>
+            <ul className="mt-1 space-y-0.5 text-sm">
+              <li className="flex justify-between"><span>Best score</span><span className="tabular-nums text-ink-soft">{know.length ? `${Math.max(...know.map((k) => k.score))} of ${know[0].total}` : "-"}</span></li>
+              <li className="flex justify-between"><span>Latest score</span><span className="tabular-nums text-ink-soft">{know[0] ? `${know[0].score} of ${know[0].total}` : "-"}</span></li>
+            </ul>
           </div>
         </div>
       )}

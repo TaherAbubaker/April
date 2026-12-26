@@ -101,7 +101,7 @@ export interface MatchRow {
   finished_at: string | null;
 }
 
-export const MATCH_COLUMNS = "id, game, player_a, player_b, status, turn, winner, seq, state, created_at, finished_at";
+export const MATCH_COLUMNS = "id, room_id, game, player_a, player_b, status, turn, winner, seq, state, created_at, finished_at";
 
 export interface Scoreboard {
   wins: Record<string, number>;

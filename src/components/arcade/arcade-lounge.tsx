@@ -677,6 +677,19 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Know Your Person"
+              blurb="Twelve rounds of how well do you really know me. Write your own questions, even with a photo, and guess each other's answers."
+              bg="#2a1a14"
+              art={KP_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "kp" ? gamePath(activeMatchId, "kp") : null}
+              invited={Boolean(invite) && inviteGame === "kp"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "kp")}
+              onPlay={() => void deal("kp", {})}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -943,6 +956,18 @@ const TT_ART = (
     <polygon points="30,30 38,16 46,30" fill="#d9a45a" />
     <polygon points="38,22 42,30 34,30" fill="#7a4a22" />
     <rect x="22" y="6" width="3" height="3" fill="#ffd36a" />
+  </>
+);
+
+const KP_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#2a1a14" />
+    <rect x="8" y="8" width="14" height="14" fill="#f2c27a" />
+    <rect x="10" y="10" width="10" height="10" fill="#8a5a3a" />
+    <rect x="26" y="14" width="14" height="14" fill="#e8a0b8" />
+    <rect x="28" y="16" width="10" height="10" fill="#7a3a5a" />
+    <rect x="21" y="29" width="6" height="3" fill="#f4e6a0" />
+    <rect x="22" y="26" width="4" height="3" fill="#f4e6a0" />
   </>
 );
 

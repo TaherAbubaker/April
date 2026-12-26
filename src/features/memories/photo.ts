@@ -54,3 +54,22 @@ export async function preparePhoto(file: File): Promise<PreparedPhoto> {
     bitmap.close();
   }
 }
+
+/** One resized JPEG for a game photo (smaller than a memory photo; it is deleted after its round). */
+export async function prepareQuestionPhoto(file: File, edge = 1280): Promise<Blob> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  try {
+    const { width, height } = fitWithin(bitmap.width, bitmap.height, edge);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("canvas");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    return await toJpeg(canvas, 0.8);
+  } finally {
+    bitmap.close();
+  }
+}

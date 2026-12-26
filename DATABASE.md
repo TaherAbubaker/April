@@ -237,3 +237,6 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 
 ## The Land of Oddments (0056)
 - `od_encounters` (what each encounter loves/hates, no client access), `od_votes` (secret picks, no client access), `lr_done` and `od_done` (room members select; written by trigger `game_matches_record_done`). RPC `od_pick`. Game count 34.
+
+## Know Your Person (0057)
+- `kp_deck` (public prompts, no client access), `kp_questions` (authors answers, no client access), `kp_secret` (deck answers until guessed), `kp_done` (room members select). Bucket `kyp-photos` private, path `<room>/<match>/<file>.jpg`, policies via `kyp_path_ok`. RPCs `kp_add`, `kp_remove`, `kp_mine`, `kp_ready`, `kp_pick`, `kp_next`. Game count 35.

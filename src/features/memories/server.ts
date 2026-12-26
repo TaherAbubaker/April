@@ -153,13 +153,15 @@ export async function getPuzzlesDone(): Promise<{ kind: string; diff: string; mo
 export async function getRoadDone() {
   await connection();
   const supabase = await createClient();
-  const [roads, oddments] = await Promise.all([
+  const [roads, oddments, know] = await Promise.all([
     supabase.from("lr_done").select("mode, ok, winner, turns, gates, hero_a, hero_b").order("made_at", { ascending: false }).limit(300),
     supabase.from("od_done").select("mode, ending, trinkets, hearts, winner").order("made_at", { ascending: false }).limit(300),
+    supabase.from("kp_done").select("score, total").order("made_at", { ascending: false }).limit(300),
   ]);
   return {
     roads: (roads.data ?? []) as { mode: string; ok: boolean; winner: string | null; turns: number; gates: number; hero_a: string | null; hero_b: string | null }[],
     oddments: (oddments.data ?? []) as { mode: string; ending: string; trinkets: number; hearts: number; winner: string | null }[],
+    know: (know.data ?? []) as { score: number; total: number }[],
   };
 }
 

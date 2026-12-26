@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od" | "kp";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -487,6 +487,7 @@ export interface HlCode {
 
 export interface ClassicMatchRow<S> {
   id: string;
+  room_id?: string;
   game: ClassicGame;
   player_a: string;
   player_b: string;
@@ -500,6 +501,9 @@ export interface ClassicMatchRow<S> {
 }
 
 const ERRORS: Record<string, string> = {
+  bad_options: "Give 2 to 4 different answers and mark the right one.",
+  bad_photo: "That photo could not be attached.",
+  too_many: "That is the most questions you can write.",
   class_taken: "Your partner already took that hero. Pick another.",
   need_gold: "Not enough gold for that.",
   hand_full: "Their hand is full.",
@@ -723,6 +727,20 @@ export interface OdState {
   };
   ending?: string;
   score?: Record<string, number>;
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+  ok?: boolean;
+}
+
+/** Know Your Person. Answers never appear here until a round is revealed. */
+export interface KpState {
+  phase: "write" | "play" | "done";
+  round: number;
+  total: number;
+  score: number;
+  ready: Record<string, boolean>;
+  counts: Record<string, number>;
+  cur: null | { round: number; subject: string; kind: "custom" | "deck"; prompt: string; options: string[]; photo: string | null; stage: "subject" | "guess" | "reveal" };
+  last: null | { round: number; subject: string; guess: number; answer: number; right: boolean };
   xp?: Record<string, { got: number; night: number; cap: number }>;
   ok?: boolean;
 }
