@@ -1,4 +1,4 @@
-import { BookHeart, CalendarHeart, Gamepad2, House, Landmark, MessageCircle, Palette, Trophy, type LucideIcon } from "lucide-react";
+import { BookHeart, CalendarHeart, Gamepad2, Gift, House, Landmark, MessageCircle, Palette, Trophy, type LucideIcon } from "lucide-react";
 
 export interface Destination {
   href: string;
@@ -18,4 +18,6 @@ export const DESTINATIONS: readonly Destination[] = [
   { href: "/progress", label: "Progress", icon: Trophy, more: true },
   { href: "/memories", label: "Memories", icon: BookHeart },
   { href: "/museum", label: "Museum", icon: Landmark },
+  // Reachable only from here: Home never links to it, and the room asks for its password on every visit.
+  { href: "/birthday", label: "Birthday Room", icon: Gift, more: true },
 ];

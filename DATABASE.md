@@ -243,3 +243,6 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 
 ## Starlight (0058)
 - `st_secret` (deck + both hands, no client access), `st_done` (room members select, filled by trigger). RPCs `st_view` (partner hand only), `st_clue`, `st_play`, `st_discard`. Game count 36.
+
+## Birthday Room lock (0059)
+- `birthday_secret` (bcrypt hash), `birthday_attempts`, `birthday_sessions` (no client access). RPCs `birthday_unlock(password)`, `birthday_ping(token)`, `birthday_lock(token)`; `birthday_session_ok(token)` is internal for later phases. The password is not in the repo; tests swap in their own hash. To change it, update the hash with `extensions.crypt(new, extensions.gen_salt('bf', 10))` in the SQL editor.
