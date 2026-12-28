@@ -67,7 +67,7 @@ export interface RoomLife {
   xp: number;
 }
 
-export type RoomArea = "home" | "arcade" | "museum";
+export type RoomArea = "home" | "arcade" | "museum" | "birthday";
 
 export interface RoomState {
   id: string;

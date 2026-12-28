@@ -1,12 +1,18 @@
 "use client";
 
-import { Gift, Lock, LockOpen } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Gift, Lock } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/client";
+
+const PassContext = createContext<string | null>(null);
+/** The live pass, available only inside an unlocked gate. */
+export function useBirthdayPass(): string | null {
+  return useContext(PassContext);
+}
 
 interface UnlockResult { ok: boolean; token?: string; ttl?: number; locked?: boolean; wait?: number; left?: number }
 
@@ -15,7 +21,7 @@ interface UnlockResult { ok: boolean; token?: string; ttl?: number; locked?: boo
  * The pass it returns lives only in this component's memory: leaving the page, refreshing, or coming back from the
  * browser's back button all lose it, so the room is locked again every time.
  */
-export function BirthdayGate() {
+export function BirthdayGate({ children }: { children: ReactNode }) {
   const supabase = useMemo(() => createClient(), []);
   const [token, setToken] = useState<string | null>(null);
   const [password, setPassword] = useState("");
@@ -97,18 +103,13 @@ export function BirthdayGate() {
     return (
       <>
         <PageHeader
-          title="Birthday Room"
-          subtitle="You are in."
+          title="The Birthday Room"
+          subtitle="Locked again the moment you leave, refresh or close this page."
           actions={<Button variant="soft" onClick={() => lock("Locked again.")}><Lock size={16} /> Leave and lock</Button>}
         />
-        <div className="max-w-2xl space-y-4">
-          <p className="flex items-center gap-2 font-bold text-rose-deep"><LockOpen size={18} /> Unlocked until you leave, refresh or close this page.</p>
-          <Card>
-            <p className="font-pixel text-sm uppercase tracking-widest text-rose">Phase 1 of 4</p>
-            <CardTitle className="mt-1 text-xl">The lock works. The room is next.</CardTitle>
-            <p className="mt-2 text-ink-soft">Still to come: the room and its furniture, the jukebox, the HAPPY banner and the test lab.</p>
-          </Card>
-        </div>
+        <PassContext.Provider value={token}>
+          <div className="max-w-[40rem]">{children}</div>
+        </PassContext.Provider>
       </>
     );
   }

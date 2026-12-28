@@ -246,3 +246,6 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 
 ## Birthday Room lock (0059)
 - `birthday_secret` (bcrypt hash), `birthday_attempts`, `birthday_sessions` (no client access). RPCs `birthday_unlock(password)`, `birthday_ping(token)`, `birthday_lock(token)`; `birthday_session_ok(token)` is internal for later phases. The password is not in the repo; tests swap in their own hash. To change it, update the hash with `extensions.crypt(new, extensions.gen_salt('bf', 10))` in the SQL editor.
+
+## Birthday Room world (0060)
+- Area `'birthday'` in `room_actors.area` / `room_furniture.area`. Items are `bd_*` in `furniture_catalog`. Enter only with `birthday_enter(token)` (needs a live pass of your own); `world_enter('birthday')` raises `unknown_area`. `birthday_lock(token)` ends the pass and moves your avatar Home. Layout is visible to room members through RLS (it holds no secrets); anything secret later must live behind `birthday_session_ok`.

@@ -23,6 +23,7 @@ import { C, ellipse, hexToInt, rect } from "./palette";
 import { levelForXp } from "@/features/progression/room-level";
 import { fernStage, sofaTier } from "../growth";
 import { SPRITES, WINDOW_PANE, fallbackSprite } from "./sprites";
+import { BD_WINDOW_PANE } from "./sprites-birthday";
 import { FERN_STAGES, SOFA_TIERS } from "./sprites-growth";
 import { BUBBLE_SIZE, paintBubble } from "./sprites-emotes";
 import { BUBBLE_MS, EMOTE_KEYS, isEmoteKey } from "../emotes";
@@ -234,6 +235,9 @@ export class RoomScene extends Phaser.Scene {
   private catAccessory = "none";
   private weatherCtx: CanvasRenderingContext2D | null = null;
   private weatherTexture: Phaser.Textures.CanvasTexture | null = null;
+  /** The Birthday Room's wide window has its own, bigger sky and weather pictures. */
+  private wideSky: { ctx: CanvasRenderingContext2D; tex: Phaser.Textures.CanvasTexture } | null = null;
+  private wideWeather: { ctx: CanvasRenderingContext2D; tex: Phaser.Textures.CanvasTexture } | null = null;
   private lampLevel = 1;
   private lampGlows: Array<{ image: Phaser.GameObjects.Image; strength: number }> = [];
   private moonbeam: Phaser.GameObjects.Image | null = null;
@@ -367,6 +371,12 @@ export class RoomScene extends Phaser.Scene {
     this.skyCtx = this.skyTexture.getContext();
     this.weatherTexture = canvasTex("weather", WINDOW_PANE.width, WINDOW_PANE.height, () => {});
     this.weatherCtx = this.weatherTexture.getContext();
+    if (this.cfg.area === "birthday") {
+      const ws = canvasTex("sky-wide", BD_WINDOW_PANE.width, BD_WINDOW_PANE.height, () => {});
+      this.wideSky = { ctx: ws.getContext(), tex: ws };
+      const ww = canvasTex("weather-wide", BD_WINDOW_PANE.width, BD_WINDOW_PANE.height, () => {});
+      this.wideWeather = { ctx: ww.getContext(), tex: ww };
+    }
 
     canvasTex("drop", 3, 4, (ctx) => {
       ctx.fillStyle = "#8fc4ee";
@@ -439,6 +449,13 @@ export class RoomScene extends Phaser.Scene {
       this.windowSpot = { x: item.x, y: item.y - 3 };
     }
 
+    if (item.key === "bd_window") {
+      const x = item.x - item.width / 2 + BD_WINDOW_PANE.x;
+      const y = item.y - item.height + BD_WINDOW_PANE.y;
+      this.skyImages.push(this.add.image(x, y, "sky-wide").setOrigin(0, 0).setDepth(depth - 0.5));
+      this.add.image(x, y, "weather-wide").setOrigin(0, 0).setDepth(depth - 0.4);
+    }
+
     const level = levelForXp(this.cfg.life().xp);
     const textureKey =
       item.key === "sofa" ? `item:sofa:${sofaTier(level)}` : item.key === "plant_fern" ? `item:plant_fern:${fernStage(level)}` : `item:${item.key}`;
@@ -470,6 +487,8 @@ export class RoomScene extends Phaser.Scene {
       glow.setTint(0xf0a3b5);
       this.jukebox = { item, glow };
     }
+    if (item.key === "bd_cake") this.addGlow(item.x, item.y - 42, 1.3, 0.65);
+    if (item.key === "bd_jukebox") this.addGlow(item.x, item.y - 16, 0.7, 0.8);
     if (item.key === "arcade") this.addGlow(item.x, item.y - 28, 0.5, 0.5);
     if (item.key === "arc_cabinet") this.addGlow(item.x, item.y - 26, 0.9, 0.9);
     if (item.key === "arc_neon") this.addGlow(item.x, item.y - 8, 1.2, 0.8);
@@ -605,6 +624,23 @@ export class RoomScene extends Phaser.Scene {
       paintSky(this.skyCtx, WINDOW_PANE.width, WINDOW_PANE.height, sky, this.cfg.reducedMotion ? 0 : Math.floor(this.clock / 700));
       this.skyTexture.refresh();
     }
+    if (this.wideSky) {
+      const drift = this.cfg.reducedMotion ? 0 : Math.floor(this.clock / 700);
+      paintSky(this.wideSky.ctx, BD_WINDOW_PANE.width, BD_WINDOW_PANE.height, sky, drift);
+      if (sky.stars > 0.05) {
+        // the shared star field only covers the narrow window; scatter more across the wide one
+        this.wideSky.ctx.globalAlpha = Math.min(1, sky.stars);
+        for (let i = 0; i < 26; i++) {
+          const h = Math.imul(i + 7, 2654435761) >>> 0;
+          const sx = 38 + (h % (BD_WINDOW_PANE.width - 38));
+          const sy = (h >>> 8) % Math.floor(BD_WINDOW_PANE.height * 0.6);
+          this.wideSky.ctx.fillStyle = "#fff3dc";
+          this.wideSky.ctx.fillRect(sx, sy, 1, 1);
+        }
+        this.wideSky.ctx.globalAlpha = 1;
+      }
+      this.wideSky.tex.refresh();
+    }
     for (const image of this.skyImages) image.setVisible(true);
     this.paintWeatherLayer(true);
     this.applyLighting();
@@ -617,6 +653,10 @@ export class RoomScene extends Phaser.Scene {
     this.weatherTick = tick;
     paintWeather(this.weatherCtx, WINDOW_PANE.width, WINDOW_PANE.height, this.ambience, tick, this.darkness > 0.3);
     this.weatherTexture.refresh();
+    if (this.wideWeather) {
+      paintWeather(this.wideWeather.ctx, BD_WINDOW_PANE.width, BD_WINDOW_PANE.height, this.ambience, tick, this.darkness > 0.3);
+      this.wideWeather.tex.refresh();
+    }
   }
 
   /** Tint, lamp glow and moonlight: depends on the time, the weather and whether the lamp is on. */
@@ -625,7 +665,11 @@ export class RoomScene extends Phaser.Scene {
     const base = roomTint({ darkness: this.darkness, lamp: this.lampLevel, season: this.ambience.season, weather: this.ambience.weather });
     // Arcade: a deep violet-blue gloom whatever the hour, so the neon and screens are the light.
     const dim: [number, number, number] = [92, 84, 138];
-    const tint = rgbToInt(arcade ? (base.map((v, i) => Math.round((Math.min(v, 255) * dim[i]) / 255)) as [number, number, number]) : base);
+    // The Birthday Room is always a little warmer and brighter than the night outside: party lights are on.
+    const party = this.cfg.area === "birthday";
+    const warm: [number, number, number] = [255, 236, 214];
+    const baseTint = party ? (base.map((v, i) => Math.round(v * 0.6 + warm[i] * 0.4)) as [number, number, number]) : base;
+    const tint = rgbToInt(arcade ? (base.map((v, i) => Math.round((Math.min(v, 255) * dim[i]) / 255)) as [number, number, number]) : baseTint);
     this.currentTint = tint;
     for (const image of this.tintables) image.setTint(tint);
     for (const view of this.views.values()) view.setTint(tint);

@@ -43,6 +43,8 @@ interface Props {
   reduceMotion: boolean;
   /** Which room this is. The Arcade is a second room in the same world. */
   area?: RoomArea;
+  /** Birthday Room only: the live pass from the password check. */
+  pass?: string;
   /** Museum: a frame or the cabinet was used. */
   onExhibit?: (item: PlacedItem) => void;
   /** Museum: what hangs in the frames, drawn over the room (positioned in room percentages). */
@@ -72,7 +74,7 @@ type PanelId = "window" | "jukebox" | "lucky" | "scores";
 const BUTTON =
   "inline-flex items-center gap-1.5 rounded-full border border-linen-deep bg-paper px-3.5 py-1.5 text-sm font-bold text-ink-soft shadow-soft transition-colors hover:border-blossom hover:bg-petal hover:text-rose-deep disabled:opacity-50";
 
-export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onExhibit, overlay, onUno, cabinetHint, scores, board }: Props) {
+export function SharedRoom({ room, me, partner, reduceMotion, area = "home", pass, onExhibit, overlay, onUno, cabinetHint, scores, board }: Props) {
   const arcade = area !== "home"; // away from Home: no Lucky, and the partner label names the room
   const otherRoom = "another room";
   const router = useRouter();
@@ -226,14 +228,14 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", onE
     // Arrive through the door before drawing anything, so you never flash up in the wrong room.
     void client
       .start()
-      .then(() => client.enter(area).catch(() => undefined))
+      .then(() => client.enter(area, pass).catch(() => undefined))
       .then(() => setWorld(client));
     return () => {
       client.stop();
       worldRef.current = null;
       setWorld(null);
     };
-  }, [room.id, me.id, area]);
+  }, [room.id, me.id, area, pass]);
 
   // The Phaser game renders whatever the world says.
   useEffect(() => {

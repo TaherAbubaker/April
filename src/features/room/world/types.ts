@@ -83,7 +83,7 @@ export function parseActor(row: ActorRow): Actor {
     activity: row.activity,
     activityUntil: row.activity_until ? toMs(row.activity_until) : null,
     seatId: row.seat_id,
-    area: row.area === "arcade" || row.area === "museum" ? row.area : "home",
+    area: row.area === "arcade" || row.area === "museum" || row.area === "birthday" ? row.area : "home",
     bubble: row.bubble ?? null,
     bubbleUntil: row.bubble_until ? toMs(row.bubble_until) : null,
     seq: Number(row.seq),
@@ -107,7 +107,8 @@ export type WorldRpc =
   | "world_cat_play"
   | "world_cat_step"
   | "world_now"
-  | "world_enter";
+  | "world_enter"
+  | "birthday_enter";
 
 export type ConnectionStatus = "connecting" | "live" | "reconnecting";
 

@@ -47,9 +47,9 @@ export const getRoomState = cache(async (roomId: string, area: RoomArea = "home"
   return {
     id: roomRes.data.id,
     area,
-    name: area === "arcade" ? "The Arcade" : area === "museum" ? "The Museum" : roomRes.data.name,
-    wallKey: area === "arcade" ? "arcade_wall" : area === "museum" ? "museum_wall" : roomRes.data.wall_key,
-    floorKey: area === "arcade" ? "arcade_floor" : area === "museum" ? "museum_floor" : roomRes.data.floor_key,
+    name: area === "arcade" ? "The Arcade" : area === "museum" ? "The Museum" : area === "birthday" ? "The Birthday Room" : roomRes.data.name,
+    wallKey: area === "arcade" ? "arcade_wall" : area === "museum" ? "museum_wall" : area === "birthday" ? "birthday_wall" : roomRes.data.wall_key,
+    floorKey: area === "arcade" ? "arcade_floor" : area === "museum" ? "museum_floor" : area === "birthday" ? "birthday_floor" : roomRes.data.floor_key,
     xp: progressRes.data.xp,
     life: {
       lampOn: roomRes.data.lamp_on,

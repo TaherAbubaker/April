@@ -302,7 +302,13 @@ export class WorldClient implements WorldView {
   }
 
   /** Walk through a door: the database puts me in that room (and leaves me alone if I'm already there). */
-  async enter(area: RoomArea): Promise<void> {
+  async enter(area: RoomArea, pass?: string): Promise<void> {
+    // The Birthday Room only opens with a live pass from the password check.
+    if (area === "birthday") {
+      if (!pass) throw toActionError(new Error("birthday_locked"));
+      await this.call("birthday_enter", { p_token: pass });
+      return;
+    }
     await this.call("world_enter", { p_area: area });
   }
 
