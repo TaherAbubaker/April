@@ -58,12 +58,19 @@ export function BirthdayGate({ children }: { children: ReactNode }) {
     };
   }, [lock, supabase]);
 
-  // The pass is good for 30 minutes; after that the room locks itself.
+  // The pass is good for 30 minutes of use: while the room is open it is topped up every minute (at most 3 hours in
+  // all). If the database says it has run out, the room locks itself.
   useEffect(() => {
     if (!token) return;
-    const t = setTimeout(() => lock("The room locked itself after a while. Enter the password again."), 29 * 60 * 1000);
-    return () => clearTimeout(t);
-  }, [token, lock]);
+    const ping = () => {
+      void supabase.rpc("birthday_ping", { p_token: token }).then(({ data, error }) => {
+        if (error) return; // a network blip: try again next minute
+        if (data === null) lock("The room locked itself after a while. Enter the password again.");
+      });
+    };
+    const t = setInterval(ping, 60 * 1000);
+    return () => clearInterval(t);
+  }, [token, lock, supabase]);
 
   // Lockout countdown.
   useEffect(() => {

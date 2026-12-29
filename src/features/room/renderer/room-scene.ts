@@ -51,6 +51,16 @@ export interface RoomHooks {
   onError(error: unknown): void;
 }
 
+/** What is happening at the party right now, as the room should show it (read every frame; Birthday Room only). */
+export interface PartyVisual {
+  candles: boolean;
+  /** The most recent banner-flag tap (0-4) and when it happened (ms since epoch, server time). */
+  flag: { idx: number; at: number } | null;
+  /** When the candles were last blown out (ms since epoch, server time). */
+  blownAt: number | null;
+  playing: boolean;
+}
+
 export interface RoomSceneInit {
   room: RoomState;
   /** My own user id: only my character reacts to clicks. */
@@ -64,6 +74,8 @@ export interface RoomSceneInit {
   life(): RoomLife;
   /** Whether the jukebox is playing for you, and whether your person is listening too (optional). */
   music?(): { playing: boolean; together: boolean };
+  /** Birthday Room: candles, banner flags and music, shared by both of you. */
+  party?(): PartyVisual;
   reducedMotion: boolean;
   /** Integer pixel multiplier for crisp rendering (canvas = 320*zoom x 180*zoom). */
   zoom: number;
@@ -236,6 +248,17 @@ export class RoomScene extends Phaser.Scene {
   private weatherCtx: CanvasRenderingContext2D | null = null;
   private weatherTexture: Phaser.Textures.CanvasTexture | null = null;
   /** The Birthday Room's wide window has its own, bigger sky and weather pictures. */
+  private flagImages = new Map<string, Phaser.GameObjects.Image>();
+  private cakeItem: PlacedItem | null = null;
+  private cakeGlow: Phaser.GameObjects.Image | null = null;
+  private flames: Phaser.GameObjects.Graphics | null = null;
+  private jukeboxParty: PlacedItem | null = null;
+  private partyPane: { x: number; y: number; w: number; h: number; depth: number } | null = null;
+  private paneMask: Phaser.Display.Masks.GeometryMask | null = null;
+  private seenFlagAt: number | null | undefined = undefined;
+  private seenBlownAt: number | null | undefined = undefined;
+  private fireworkClock = 3000;
+  private partyNoteClock = 0;
   private wideSky: { ctx: CanvasRenderingContext2D; tex: Phaser.Textures.CanvasTexture } | null = null;
   private wideWeather: { ctx: CanvasRenderingContext2D; tex: Phaser.Textures.CanvasTexture } | null = null;
   private lampLevel = 1;
@@ -454,6 +477,10 @@ export class RoomScene extends Phaser.Scene {
       const y = item.y - item.height + BD_WINDOW_PANE.y;
       this.skyImages.push(this.add.image(x, y, "sky-wide").setOrigin(0, 0).setDepth(depth - 0.5));
       this.add.image(x, y, "weather-wide").setOrigin(0, 0).setDepth(depth - 0.4);
+      this.partyPane = { x, y, w: BD_WINDOW_PANE.width, h: BD_WINDOW_PANE.height, depth: depth - 0.3 };
+      const maskShape = this.make.graphics({}, false);
+      maskShape.fillStyle(0xffffff).fillRect(x, y, BD_WINDOW_PANE.width, BD_WINDOW_PANE.height);
+      this.paneMask = maskShape.createGeometryMask();
     }
 
     const level = levelForXp(this.cfg.life().xp);
@@ -487,8 +514,20 @@ export class RoomScene extends Phaser.Scene {
       glow.setTint(0xf0a3b5);
       this.jukebox = { item, glow };
     }
-    if (item.key === "bd_cake") this.addGlow(item.x, item.y - 42, 1.3, 0.65);
-    if (item.key === "bd_jukebox") this.addGlow(item.x, item.y - 16, 0.7, 0.8);
+    if (item.key === "bd_cake") {
+      this.cakeItem = item;
+      this.cakeGlow = this.add.image(item.x, item.y - 38, "glow").setScale(1.3).setDepth(8000).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      this.flames = this.add.graphics().setDepth(depth + 0.1);
+    }
+    if (item.key === "bd_jukebox") {
+      this.jukeboxParty = item;
+      this.addGlow(item.x, item.y - 16, 0.7, 0.8);
+    }
+    if (item.key.startsWith("bd_flag_")) {
+      // flags hang from their peg, so they swing from the top
+      image.setOrigin(0.5, 0).setY(item.y - item.height);
+      this.flagImages.set(item.key, image);
+    }
     if (item.key === "arcade") this.addGlow(item.x, item.y - 28, 0.5, 0.5);
     if (item.key === "arc_cabinet") this.addGlow(item.x, item.y - 26, 0.9, 0.9);
     if (item.key === "arc_neon") this.addGlow(item.x, item.y - 8, 1.2, 0.8);
@@ -794,6 +833,125 @@ export class RoomScene extends Phaser.Scene {
     }
   }
 
+  // ------------------------------------------------------------------ party
+
+  private confetti(x: number, y: number, count = 26, spread = 34) {
+    if (this.cfg.reducedMotion) return;
+    const colors = [0xf0a3b5, 0xf8dc7c, 0x7fd1c7, 0xc2aae0, 0xf08a6c, 0xffffff];
+    for (let i = 0; i < count; i++) {
+      const piece = this.add.rectangle(x, y, Math.random() < 0.5 ? 2 : 1, Math.random() < 0.5 ? 1 : 2, colors[i % colors.length]).setDepth(9450);
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+      const dist = 10 + Math.random() * spread;
+      this.tweens.add({
+        targets: piece,
+        x: x + Math.cos(angle) * dist,
+        y: y + Math.sin(angle) * dist * 0.8 + 18 + Math.random() * 14,
+        angle: Math.round(Math.random() * 360),
+        alpha: 0,
+        duration: 900 + Math.random() * 700,
+        ease: "Quad.easeOut",
+        onComplete: () => piece.destroy(),
+      });
+    }
+  }
+
+  /** A small firework inside the window pane. */
+  private firework(cx: number, cy: number, color: number) {
+    const pane = this.partyPane;
+    if (!pane || this.cfg.reducedMotion) return;
+    const n = 14;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const dot = this.add.rectangle(pane.x + cx, pane.y + cy, 1, 1, i % 3 === 0 ? 0xffffff : color).setDepth(pane.depth);
+      if (this.paneMask) dot.setMask(this.paneMask);
+      this.tweens.add({
+        targets: dot,
+        x: pane.x + cx + Math.cos(a) * 11,
+        y: pane.y + cy + Math.sin(a) * 9 + 3,
+        alpha: 0,
+        duration: 900,
+        ease: "Cubic.easeOut",
+        onComplete: () => dot.destroy(),
+      });
+    }
+    const flash = this.add.rectangle(pane.x + cx, pane.y + cy, 3, 3, 0xffffff).setDepth(pane.depth);
+    if (this.paneMask) flash.setMask(this.paneMask);
+    this.tweens.add({ targets: flash, alpha: 0, scale: 0.3, duration: 260, onComplete: () => flash.destroy() });
+  }
+
+  private celebrate() {
+    this.firework(24, 12, 0xf0a3b5);
+    this.time.delayedCall(260, () => this.firework(70, 10, 0xf8dc7c));
+    this.time.delayedCall(520, () => this.firework(48, 15, 0x7fd1c7));
+  }
+
+  private updateParty(delta: number) {
+    const party = this.cfg.party?.();
+    if (!party) return;
+
+    // candles: little flickering flames and a warm glow while they are lit
+    const cake = this.cakeItem;
+    if (cake && this.flames && this.cakeGlow) {
+      this.flames.clear();
+      if (party.candles) {
+        const flick = this.cfg.reducedMotion ? 0 : Math.floor(this.clock / 130) % 3;
+        const topY = cake.y - cake.height;
+        [-3, 1, 5].forEach((dx, i) => {
+          const f = (flick + i) % 3;
+          this.flames!.fillStyle(0xff9a3c).fillRect(cake.x + dx, topY + 1 + (f === 0 ? 0 : 1), 2, 2);
+          this.flames!.fillStyle(0xfff0a8).fillRect(cake.x + dx, topY + (f === 2 ? 1 : 0), 1, 2);
+        });
+      }
+      const pulse = this.cfg.reducedMotion ? 1 : 0.85 + 0.15 * Math.sin(this.clock / 210);
+      const glowTarget = party.candles ? 0.75 * pulse * (0.45 + 0.55 * Math.max(0.35, this.darkness)) : 0;
+      this.cakeGlow.setAlpha(this.cakeGlow.alpha + (glowTarget - this.cakeGlow.alpha) * Math.min(1, delta / 200));
+    }
+
+    // a flag was tapped (by either of you): it swings and throws confetti. Skip whatever happened before we arrived.
+    const flagAt = party.flag?.at ?? null;
+    if (this.seenFlagAt === undefined) this.seenFlagAt = flagAt;
+    else if (flagAt !== this.seenFlagAt) {
+      this.seenFlagAt = flagAt;
+      const key = ["bd_flag_h", "bd_flag_a", "bd_flag_p", "bd_flag_p2", "bd_flag_y"][party.flag?.idx ?? 0];
+      const img = this.flagImages.get(key);
+      if (img) {
+        if (!this.cfg.reducedMotion) {
+          this.tweens.add({ targets: img, angle: { from: -14, to: 0 }, duration: 900, ease: "Elastic.easeOut" });
+        }
+        this.confetti(img.x, img.y + img.height * 0.7);
+      }
+    }
+
+    // candles blown out: confetti over the cake and fireworks in the window
+    const blown = party.blownAt;
+    if (this.seenBlownAt === undefined) this.seenBlownAt = blown;
+    else if (blown !== this.seenBlownAt) {
+      this.seenBlownAt = blown;
+      if (cake) this.confetti(cake.x, cake.y - cake.height + 6, 40, 46);
+      this.celebrate();
+    }
+
+    // after dark, now and then, a firework over the rooftops
+    if (this.darkness > 0.4 && !this.cfg.reducedMotion) {
+      this.fireworkClock -= delta;
+      if (this.fireworkClock <= 0) {
+        this.fireworkClock = 6000 + Math.random() * 7000;
+        this.firework(14 + Math.random() * 68, 8 + Math.random() * 8, [0xf0a3b5, 0xf8dc7c, 0x7fd1c7, 0xc2aae0][Math.floor(Math.random() * 4)]);
+      }
+    }
+
+    // music notes drift up from the jukebox while it plays
+    const box = this.jukeboxParty;
+    if (box && party.playing && !this.cfg.reducedMotion) {
+      this.partyNoteClock += delta;
+      if (this.partyNoteClock > 800) {
+        this.partyNoteClock = 0;
+        const fx = this.add.image(box.x + Math.round(Math.random() * 10 - 5), box.y - box.height, Math.random() < 0.3 ? "heart" : "note").setDepth(9500);
+        this.tweens.add({ targets: fx, x: fx.x + Math.round(Math.random() * 14 - 7), y: fx.y - 22, alpha: 0, duration: 1800, ease: "Sine.easeOut", onComplete: () => fx.destroy() });
+      }
+    }
+  }
+
   // ------------------------------------------------------------------ update
 
   update(_time: number, delta: number) {
@@ -829,6 +987,7 @@ export class RoomScene extends Phaser.Scene {
 
     this.updateLife(delta, now);
     this.updateMusic(delta);
+    this.updateParty(delta);
     if (!this.cfg.reducedMotion) this.paintWeatherLayer(false);
 
     if (this.skyClock > 1000) {

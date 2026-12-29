@@ -330,12 +330,10 @@ const cake: SpriteDef = {
     }
     // sprinkles
     for (let i = 0; i < 22; i++) rect(ctx, PARTY_COLORS[i % 5], 7 + ((i * 11) % 32), 22 + (i % 5), 1, 1);
-    // candles with little flames
+    // candles (the flames are drawn by the scene while they are lit)
     for (const [x, color] of [[19, TEAL], [23, BUTTER], [27, PINK]] as const) {
       rect(ctx, color, x, 3, 2, 3);
       rect(ctx, C.white, x, 3, 1, 1);
-      rect(ctx, "#ff9a3c", x, 1, 2, 2);
-      rect(ctx, "#fff0a8", x, 0, 1, 2);
     }
   },
 };

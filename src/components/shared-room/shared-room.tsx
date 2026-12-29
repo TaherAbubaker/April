@@ -17,7 +17,7 @@ import { useRequests } from "@/components/requests/requests-provider";
 import { PanelFrame } from "./panels/panel-frame";
 import { EmoteWheel } from "./emote-wheel";
 import { INTERACTIONS } from "@/features/room/interactions";
-import type { HoverInfo } from "@/features/room/renderer/room-scene";
+import type { HoverInfo, PartyVisual } from "@/features/room/renderer/room-scene";
 import {
   ROOM_HEIGHT,
   ROOM_WIDTH,
@@ -47,6 +47,10 @@ interface Props {
   pass?: string;
   /** Museum: a frame or the cabinet was used. */
   onExhibit?: (item: PlacedItem) => void;
+  /** Birthday Room: the door, jukebox, cake or a banner flag was used. */
+  onParty?: (item: PlacedItem, target: "door" | "music" | "cake" | "flag") => void;
+  /** Birthday Room: what the party looks like right now (read every frame). */
+  party?: () => PartyVisual;
   /** Museum: what hangs in the frames, drawn over the room (positioned in room percentages). */
   overlay?: ReactNode;
   /** The UNO cabinet: deal the other player in. */
@@ -74,7 +78,7 @@ type PanelId = "window" | "jukebox" | "lucky" | "scores";
 const BUTTON =
   "inline-flex items-center gap-1.5 rounded-full border border-linen-deep bg-paper px-3.5 py-1.5 text-sm font-bold text-ink-soft shadow-soft transition-colors hover:border-blossom hover:bg-petal hover:text-rose-deep disabled:opacity-50";
 
-export function SharedRoom({ room, me, partner, reduceMotion, area = "home", pass, onExhibit, overlay, onUno, cabinetHint, scores, board }: Props) {
+export function SharedRoom({ room, me, partner, reduceMotion, area = "home", pass, onExhibit, onParty, party, overlay, onUno, cabinetHint, scores, board }: Props) {
   const arcade = area !== "home"; // away from Home: no Lucky, and the partner label names the room
   const otherRoom = "another room";
   const router = useRouter();
@@ -84,6 +88,10 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", pas
     room.life,
   );
   const music = useMusic();
+  const partyRef = useRef(party);
+  useEffect(() => {
+    partyRef.current = party;
+  }, [party]);
   const musicRef = useRef({
     playing: music.playing,
     together: music.partnerListening && music.hearing,
@@ -193,6 +201,15 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", pas
           const nearX = Math.min(308, Math.max(12, item.x + (item.x > 160 ? -16 : 16)));
           const nearY = Math.min(172, Math.max(138, item.y));
           void run(() => w.moveThen(nearX, nearY, () => router.push(action.href)));
+        } else if (action.kind === "birthday") {
+          if (action.target === "flag") {
+            onParty?.(item, action.target);
+          } else {
+            // walk over first, so you see yourself go there
+            const nearX = Math.min(308, Math.max(12, item.x + (item.x > 160 ? -18 : 18)));
+            const nearY = Math.min(172, Math.max(138, item.y));
+            void run(() => w.moveThen(nearX, nearY, () => onParty?.(item, action.target)));
+          }
         } else if (action.kind === "exhibit") {
           onExhibit?.(item);
         } else if (action.kind === "uno") {
@@ -215,7 +232,7 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", pas
         });
       },
     };
-  }, [router, run, showToast, setLamp, waterFern, lifeRef, onUno, onExhibit]);
+  }, [router, run, showToast, setLamp, waterFern, lifeRef, onUno, onExhibit, onParty]);
 
   // The shared world: one WorldClient per open room, fed by Supabase Realtime.
   useEffect(() => {
@@ -287,6 +304,7 @@ export function SharedRoom({ room, me, partner, reduceMotion, area = "home", pas
             world: world!,
             life: () => lifeRef.current,
             music: () => musicRef.current,
+            party: () => partyRef.current?.() ?? { candles: false, flag: null, blownAt: null, playing: false },
             reducedMotion: reduced,
             hourOverride,
             ambienceOverride,

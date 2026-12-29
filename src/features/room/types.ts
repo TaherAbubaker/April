@@ -30,6 +30,10 @@ export const ROOM_INTERACTIONS = [
   "frame",
   "cabinet",
   "capsules",
+  "bd_door",
+  "bd_music",
+  "bd_cake",
+  "bd_flag",
 ] as const;
 export type RoomInteraction = (typeof ROOM_INTERACTIONS)[number];
 

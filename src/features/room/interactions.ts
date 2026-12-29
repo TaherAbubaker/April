@@ -15,6 +15,7 @@ export type InteractionAction =
   | { kind: "exhibit" }
   | { kind: "lamp" }
   | { kind: "water" }
+  | { kind: "birthday"; target: "door" | "music" | "cake" | "flag" }
   | { kind: "route"; href: string }
   | { kind: "soon"; arrives: string };
 
@@ -64,6 +65,10 @@ export const INTERACTIONS: Record<RoomInteraction, InteractionDef> = {
   frame: { label: "Picture frame", hint: "Hang a memory here", action: { kind: "exhibit" }, ready: true },
   cabinet: { label: "Trophy cabinet", hint: "Show off your favourites", action: { kind: "exhibit" }, ready: true },
   capsules: { label: "Capsule shelf", hint: "Write to your future selves", action: { kind: "exhibit" }, ready: true },
+  bd_door: { label: "Door", hint: "Leave and lock the room", action: { kind: "birthday", target: "door" }, ready: true },
+  bd_music: { label: "Jukebox", hint: "Pick a song", action: { kind: "birthday", target: "music" }, ready: true },
+  bd_cake: { label: "Birthday cake", hint: "Candles and a wish", action: { kind: "birthday", target: "cake" }, ready: true },
+  bd_flag: { label: "Flag", hint: "Give it a tug", action: { kind: "birthday", target: "flag" }, ready: true },
   games: {
     label: "Computer",
     hint: "Games and Studio",

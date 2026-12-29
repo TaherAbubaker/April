@@ -249,3 +249,6 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 
 ## Birthday Room world (0060)
 - Area `'birthday'` in `room_actors.area` / `room_furniture.area`. Items are `bd_*` in `furniture_catalog`. Enter only with `birthday_enter(token)` (needs a live pass of your own); `world_enter('birthday')` raises `unknown_area`. `birthday_lock(token)` ends the pass and moves your avatar Home. Layout is visible to room members through RLS (it holds no secrets); anything secret later must live behind `birthday_session_ok`.
+
+## Birthday party (0061)
+- `birthday_state` (one row per room, no client access): song, started_at, playing, candles, flag_idx/flag_at, blown_at. Read with `birthday_party(token)`; write with `birthday_music`, `birthday_candles`, `birthday_flag`. All need a live pass (`birthday_room(token)` checks it and finds your room). `birthday_ping(token)` extends the pass by 30 minutes each call, never past 3 hours from creation.
