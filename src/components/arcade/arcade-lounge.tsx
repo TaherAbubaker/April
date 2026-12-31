@@ -729,6 +729,19 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Moonlit Market"
+              blurb="A night market for two. Collect sets of goods, swap with the stalls and sell at the right moment. Greed pays more, until the prices fall. Best of three nights."
+              bg="#150f2e"
+              art={MM_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "mm" ? gamePath(activeMatchId, "mm") : null}
+              invited={Boolean(invite) && inviteGame === "mm"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "mm")}
+              onPlay={() => void deal("mm", {})}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -1009,6 +1022,20 @@ const ST_ART = (
     <rect x="10" y="11" width="10" height="1" fill="#3a4a8a" />
     <rect x="22" y="9" width="1" height="8" fill="#3a4a8a" />
     <rect x="17" y="24" width="1" height="2" fill="#3a4a8a" />
+  </>
+);
+
+const MM_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#150f2e" />
+    <rect x="32" y="5" width="8" height="8" fill="#f4efd0" />
+    <rect x="35" y="5" width="5" height="8" fill="#150f2e" />
+    <rect x="4" y="22" width="40" height="3" fill="#7a4a22" />
+    <rect x="6" y="14" width="10" height="8" fill="#c9a0ff" />
+    <rect x="19" y="16" width="9" height="6" fill="#f2a93b" />
+    <rect x="31" y="17" width="10" height="5" fill="#8fe0d0" />
+    <rect x="6" y="25" width="3" height="10" fill="#4a2a12" />
+    <rect x="39" y="25" width="3" height="10" fill="#4a2a12" />
   </>
 );
 

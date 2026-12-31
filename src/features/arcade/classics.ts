@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od" | "kp" | "st" | "bw" | "cb";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od" | "kp" | "st" | "bw" | "cb" | "mm";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -508,6 +508,11 @@ const ERRORS: Record<string, string> = {
   light_full: "The lanterns are already full.",
   empty_clue: "That clue would not point at any of their stars.",
   bad_slot: "Pick one of the cards on the table.",
+  take_moths: "Moths cannot be taken one at a time. Use Take all moths.",
+  no_moths: "There are no moths in the market.",
+  bad_swap: "That swap is not allowed. Same number each way, at least two, no goods you are taking.",
+  bad_sale: "You do not have those goods to sell.",
+  sell_two: "Moonstone, pearls and amber must be sold at least two at a time.",
   not_burglar: "Only the Burglar can try the lock. Tell them what the Manual says.",
   bad_answer: "That is not a valid answer for this lock.",
   cant_afford: "You do not have enough coins for that.",
@@ -516,7 +521,7 @@ const ERRORS: Record<string, string> = {
   bad_clue: "Pick a colour or a number.",
   class_taken: "Your partner already took that hero. Pick another.",
   need_gold: "Not enough gold for that.",
-  hand_full: "Their hand is full.",
+  hand_full: "That hand is full (7 cards max).",
   no_card: "You cannot use that card now.",
   wrong_parity: "That digit belongs to your partner. Odd and even are split between you.",
   locked_cell: "That square is fixed.",
@@ -824,3 +829,23 @@ export interface CbState {
 export type CbView =
   | { role: "burglar"; data: { symbols?: string[]; wires?: string[]; seq?: number[]; lamps?: number[]; n?: number; sym?: string } }
   | { role: "manual"; data: { table?: Record<string, number | string>; a?: string; b?: string; map?: number[]; masks?: number[] } };
+
+/** Moonlit Market. The deck and both hands never appear here; mm_view returns only your own hand. */
+export type MmGood = "moonstone" | "pearl" | "amber" | "silk" | "tea" | "herbs";
+export type MmCard = MmGood | "moth";
+export interface MmState {
+  phase: "play" | "done";
+  round: number;
+  seals: Record<string, number>;
+  results: { winner: string; pts: Record<string, number>; herd: Record<string, number> }[];
+  market: (MmCard | null)[];
+  deck_n: number;
+  tokens: Record<MmGood, number[]>;
+  herd: Record<string, number>;
+  hand_n: Record<string, number>;
+  bonus_n: Record<string, number>;
+  n: number;
+  first: string;
+  last: null | { kind: "take" | "moths" | "swap" | "sell" | "night"; by: string; good?: MmGood; n?: number; bonus?: boolean };
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+}

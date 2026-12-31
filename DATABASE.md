@@ -258,3 +258,6 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 
 ## Cat Burglar (0063)
 - `cb_secret` (no client access): five locks with vault, manual and answer. `cb_view(match)` returns only your own page, `cb_try(match, answer[])` (Burglar only), `cb_check(match)` applies the guard's clock. `arcade_game_count()` = 38.
+
+## Moonlit Market (0064)
+- `mm_secret` (no client access): deck, hands, per-night scores (pts, bonus, goods) and face-down bonus stacks. `mm_view(match)` returns your own hand. Moves `mm_take`, `mm_moths`, `mm_swap`, `mm_sell`. `arcade_game_count()` = 39.
