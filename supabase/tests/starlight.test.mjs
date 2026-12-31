@@ -35,7 +35,7 @@ describe("Starlight (0058)", () => {
     assert.equal(m.state.deck_n, 40);
     assert.equal(m.state.tokens, 8);
     assert.equal(m.turn, a);
-    assert.equal((await q(`select public.arcade_game_count() as n`))[0].n, 36);
+    assert.ok((await q(`select public.arcade_game_count() as n`))[0].n >= 36);
     const all = [...sec.deck, ...sec.hands[a], ...sec.hands[b]];
     for (const c of COLORS) assert.equal(all.filter((x) => x.c === c).length, 10);
     assert.equal(all.filter((x) => x.n === 5).length, 5);

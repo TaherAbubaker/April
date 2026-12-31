@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od" | "kp" | "st";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od" | "kp" | "st" | "bw";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -507,7 +507,10 @@ const ERRORS: Record<string, string> = {
   no_light: "No lantern light left. Discard a star to get some back.",
   light_full: "The lanterns are already full.",
   empty_clue: "That clue would not point at any of their stars.",
-  bad_slot: "Pick one of your stars.",
+  bad_slot: "Pick one of the cards on the table.",
+  cant_afford: "You do not have enough coins for that.",
+  bad_recipe: "Those cards are not exactly the recipe.",
+  need_coins: "Baking that would use up coins you already spent.",
   bad_clue: "Pick a colour or a number.",
   class_taken: "Your partner already took that hero. Pick another.",
   need_gold: "Not enough gold for that.",
@@ -769,4 +772,31 @@ export interface StState {
   ending?: "perfect" | "storms" | "deck";
   xp?: Record<string, { got: number; night: number; cap: number }>;
   ok?: boolean;
+}
+
+/** Bakery Wars. Hands and decks never appear here; only counts, the market, the counter and the score do. */
+export type BwIng = "flour" | "sugar" | "butter" | "egg" | "cocoa" | "berries" | "almond" | "cream" | "honey" | "vanilla";
+export interface BwOrder { k: string; pts: number; need: BwIng[] }
+export interface BwState {
+  phase: "play" | "done";
+  target: number;
+  n: number;
+  round: number;
+  first: string;
+  closing: boolean;
+  spent: number;
+  left: Record<string, number>;
+  score: Record<string, number>;
+  baked: Record<string, number>;
+  market: (BwIng | null)[];
+  market_n: number;
+  orders: (BwOrder | null)[];
+  orders_n: number;
+  rush: number | null;
+  ing: Record<BwIng, { coin: number; cost: number }>;
+  deck_n: Record<string, number>;
+  hand_n: Record<string, number>;
+  disc_n: Record<string, number>;
+  last: null | { by: string; kind: "buy" | "bake" | "end"; n: number; card?: BwIng; order?: string; pts?: number; rush?: boolean };
+  xp?: Record<string, { got: number; night: number; cap: number }>;
 }

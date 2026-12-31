@@ -703,6 +703,19 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Bakery Wars"
+              blurb="Two rival bakeries, one counter. Build a deck of ingredients, buy from the market and race to bake the customers' orders first. First to 25 points wins."
+              bg="#2a1a0c"
+              art={BW_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "bw" ? gamePath(activeMatchId, "bw") : null}
+              invited={Boolean(invite) && inviteGame === "bw"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "bw")}
+              onPlay={() => void deal("bw", {})}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -983,6 +996,18 @@ const ST_ART = (
     <rect x="10" y="11" width="10" height="1" fill="#3a4a8a" />
     <rect x="22" y="9" width="1" height="8" fill="#3a4a8a" />
     <rect x="17" y="24" width="1" height="2" fill="#3a4a8a" />
+  </>
+);
+
+const BW_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#2a1a0c" />
+    <rect x="6" y="22" width="36" height="12" fill="#7a4a22" />
+    <rect x="8" y="14" width="14" height="10" fill="#e8b36a" />
+    <rect x="10" y="12" width="10" height="3" fill="#f6d9a0" />
+    <rect x="26" y="16" width="12" height="8" fill="#a5522a" />
+    <rect x="28" y="14" width="8" height="3" fill="#f06292" />
+    <rect x="6" y="34" width="36" height="2" fill="#4a2a12" />
   </>
 );
 

@@ -252,3 +252,6 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 
 ## Birthday party (0061)
 - `birthday_state` (one row per room, no client access): song, started_at, playing, candles, flag_idx/flag_at, blown_at. Read with `birthday_party(token)`; write with `birthday_music`, `birthday_candles`, `birthday_flag`. All need a live pass (`birthday_room(token)` checks it and finds your room). `birthday_ping(token)` extends the pass by 30 minutes each call, never past 3 hours from creation.
+
+## Bakery Wars (0062)
+- `bw_secret` (no client access): per player deck/hand/discard, plus `mdeck` (market deck) and `odeck` (order deck). Public state in `game_matches.state` carries only counts, market, orders, scores. `bw_view(match)` returns your own hand. `bw_buy(match, slot)`, `bw_bake(match, order_slot, card_indexes[])` (exact recipe, baked cards leave the deck), `bw_end(match)`. `arcade_game_count()` = 37.

@@ -27,7 +27,7 @@ describe("Know Your Person (0057)", () => {
 
   it("has a 36 question deck and counts 36 games", async () => {
     assert.equal((await q(`select count(*)::int n from public.kp_deck`))[0].n, 36);
-    assert.equal((await q(`select public.arcade_game_count() as n`))[0].n, 36);
+    assert.ok((await q(`select public.arcade_game_count() as n`))[0].n >= 36);
   });
 
   it("validates the questions you write and keeps answers private", async () => {
