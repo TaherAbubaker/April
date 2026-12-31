@@ -67,6 +67,7 @@ export const GAME_NAMES: Record<string, string> = {
   kp: "Know Your Person",
   st: "Starlight",
   bw: "Bakery Wars",
+  cb: "Cat Burglar",
 };
 export const gameName = (g: string) => GAME_NAMES[g] ?? g;
 

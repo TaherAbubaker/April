@@ -255,3 +255,6 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 
 ## Bakery Wars (0062)
 - `bw_secret` (no client access): per player deck/hand/discard, plus `mdeck` (market deck) and `odeck` (order deck). Public state in `game_matches.state` carries only counts, market, orders, scores. `bw_view(match)` returns your own hand. `bw_buy(match, slot)`, `bw_bake(match, order_slot, card_indexes[])` (exact recipe, baked cards leave the deck), `bw_end(match)`. `arcade_game_count()` = 37.
+
+## Cat Burglar (0063)
+- `cb_secret` (no client access): five locks with vault, manual and answer. `cb_view(match)` returns only your own page, `cb_try(match, answer[])` (Burglar only), `cb_check(match)` applies the guard's clock. `arcade_game_count()` = 38.

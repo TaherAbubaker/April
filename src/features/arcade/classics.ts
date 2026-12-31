@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od" | "kp" | "st" | "bw";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od" | "kp" | "st" | "bw" | "cb";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -508,6 +508,8 @@ const ERRORS: Record<string, string> = {
   light_full: "The lanterns are already full.",
   empty_clue: "That clue would not point at any of their stars.",
   bad_slot: "Pick one of the cards on the table.",
+  not_burglar: "Only the Burglar can try the lock. Tell them what the Manual says.",
+  bad_answer: "That is not a valid answer for this lock.",
   cant_afford: "You do not have enough coins for that.",
   bad_recipe: "Those cards are not exactly the recipe.",
   need_coins: "Baking that would use up coins you already spent.",
@@ -800,3 +802,25 @@ export interface BwState {
   last: null | { by: string; kind: "buy" | "bake" | "end"; n: number; card?: BwIng; order?: string; pts?: number; rush?: boolean };
   xp?: Record<string, { got: number; night: number; cap: number }>;
 }
+
+/** Cat Burglar. The vault and the manual never appear here; cb_view hands each player only their own page. */
+export type CbKind = "symbols" | "wires" | "colors" | "switches" | "math";
+export interface CbState {
+  phase: "play" | "done";
+  lock: number;
+  cracked: number;
+  alert: number;
+  max: number;
+  tick: number;
+  kinds: CbKind[];
+  names: string[];
+  burglar: string;
+  n: number;
+  last: null | { kind: "ok" | "bad"; lock: number; by: string };
+  ending?: "clean" | "caught";
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+  ok?: boolean;
+}
+export type CbView =
+  | { role: "burglar"; data: { symbols?: string[]; wires?: string[]; seq?: number[]; lamps?: number[]; n?: number; sym?: string } }
+  | { role: "manual"; data: { table?: Record<string, number | string>; a?: string; b?: string; map?: number[]; masks?: number[] } };

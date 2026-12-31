@@ -716,6 +716,19 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
             />
           </li>
           <li>
+            <GameCard
+              title="Cat Burglar"
+              blurb="A heist for two. One of you sees the vault, the other holds Lucky's Manual. Talk each lock open before the guard gets home."
+              bg="#0b0e1c"
+              art={CB_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "cb" ? gamePath(activeMatchId, "cb") : null}
+              invited={Boolean(invite) && inviteGame === "cb"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "cb")}
+              onPlay={() => void deal("cb", {})}
+            />
+          </li>
+          <li>
             <LampCard meId={me.id} partnerName={partnerName} canPlay={Boolean(partner)} />
           </li>
           {partner ? <MiniCards meId={me.id} partnerName={partnerName} /> : null}
@@ -996,6 +1009,19 @@ const ST_ART = (
     <rect x="10" y="11" width="10" height="1" fill="#3a4a8a" />
     <rect x="22" y="9" width="1" height="8" fill="#3a4a8a" />
     <rect x="17" y="24" width="1" height="2" fill="#3a4a8a" />
+  </>
+);
+
+const CB_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#0b0e1c" />
+    <rect x="9" y="8" width="30" height="26" fill="#4a5470" />
+    <rect x="12" y="11" width="24" height="20" fill="#2c334a" />
+    <rect x="21" y="17" width="6" height="6" fill="#ffd36a" />
+    <rect x="23" y="23" width="2" height="4" fill="#ffd36a" />
+    <rect x="4" y="4" width="4" height="4" fill="#e8e0c8" />
+    <rect x="38" y="30" width="6" height="4" fill="#d98a3a" />
+    <rect x="41" y="28" width="2" height="2" fill="#d98a3a" />
   </>
 );
 
