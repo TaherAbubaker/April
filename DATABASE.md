@@ -261,3 +261,7 @@ Three gardens (round 1 meadow or fireflies, round 2 hedge/rain/wind, round 3 cav
 
 ## Moonlit Market (0064)
 - `mm_secret` (no client access): deck, hands, per-night scores (pts, bonus, goods) and face-down bonus stacks. `mm_view(match)` returns your own hand. Moves `mm_take`, `mm_moths`, `mm_swap`, `mm_sell`. `arcade_game_count()` = 39.
+
+
+## Emoji Riddles (0066)
+Tables: `em_bank` (built-in puzzles, no client access), `em_seen`, `em_puzzles` (authors read their own via RLS; writes through `em_puzzle_add`/`em_puzzle_del`), `em_secret` (no client access). Client RPCs: `em_guess`, `em_hint`, `em_check`, `em_view`, `em_own_counts`. `arcade_game_count()` = 40.

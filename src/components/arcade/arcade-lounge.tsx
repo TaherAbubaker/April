@@ -59,6 +59,17 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
   const [ttDiff, setTtDiff] = useState<string>("easy");
   const [sdMode, setSdMode] = useState<"split" | "race">("split");
   const [sdDiff, setSdDiff] = useState<string>("easy");
+  const [emMode, setEmMode] = useState<"race" | "turns">("race");
+  const [emSrc, setEmSrc] = useState<"built" | "own" | "mix">("built");
+  const [emCounts, setEmCounts] = useState<{ mine: number; theirs: number } | null>(null);
+  const emSupabase = useMemo(() => createClient(), []);
+  useEffect(() => {
+    let on = true;
+    void emSupabase.rpc("em_own_counts").then(({ data }) => {
+      if (on && data) setEmCounts(data as { mine: number; theirs: number });
+    });
+    return () => { on = false; };
+  }, [emSupabase, activeMatchId]);
   const [dgStory, setDgStory] = useState<string>(STORIES[0].key);
 
   const partnerName = partner?.displayName ?? "Your person";
@@ -730,6 +741,29 @@ export function ArcadeLounge({ me, partner, room, initialScoreboard, reduceMotio
           </li>
           <li>
             <GameCard
+              title="Emoji Riddles"
+              blurb="Read a row of emojis and name what it means. Use our built-in puzzles, write puzzles for each other, or both. Best score wins."
+              bg="#2a1740"
+              art={EM_ART}
+              record={partner ? `${me.displayName} ${board.wins[me.id] ?? 0} · ${board.wins[partner.id] ?? 0} ${partnerName} (all games)` : null}
+              activeHref={activeMatchId && activeGame === "em" ? gamePath(activeMatchId, "em") : null}
+              invited={Boolean(invite) && inviteGame === "em"}
+              canPlay={Boolean(partner) && !(activeMatchId && activeGame !== "em") && !(emSrc === "own" && (!emCounts || emCounts.mine < 3 || emCounts.theirs < 3))}
+              onPlay={() => void deal("em", { mode: emMode, diff: emSrc })}
+              extra={
+                <div className="mt-2 space-y-1.5">
+                  <Seg label="Format" value={emMode} onChange={(v) => setEmMode(v as "race" | "turns")} options={[["race", "Race"], ["turns", "Turns"]]} />
+                  <Seg label="Puzzles" value={emSrc} onChange={(v) => setEmSrc(v as "built" | "own" | "mix")} options={[["built", "Built-in"], ["own", "Our own"], ["mix", "Mixed"]]} />
+                  <p className="text-xs text-ink-soft">
+                    {emSrc !== "built" && emCounts ? `You wrote ${emCounts.mine}, ${partnerName} wrote ${emCounts.theirs}. ${emSrc === "own" && (emCounts.mine < 3 || emCounts.theirs < 3) ? "Each of you needs 3 for Our own." : ""} ` : ""}
+                    <Link href="/play/emoji" className="font-bold text-rose-deep underline">Write puzzles</Link>
+                  </p>
+                </div>
+              }
+            />
+          </li>
+          <li>
+            <GameCard
               title="Moonlit Market"
               blurb="A night market for two. Collect sets of goods, swap with the stalls and sell at the right moment. Greed pays more, until the prices fall. Best of three nights."
               bg="#150f2e"
@@ -1022,6 +1056,25 @@ const ST_ART = (
     <rect x="10" y="11" width="10" height="1" fill="#3a4a8a" />
     <rect x="22" y="9" width="1" height="8" fill="#3a4a8a" />
     <rect x="17" y="24" width="1" height="2" fill="#3a4a8a" />
+  </>
+);
+
+const EM_ART = (
+  <>
+    <rect x="0" y="0" width="48" height="40" fill="#2a1740" />
+    <rect x="5" y="9" width="11" height="11" fill="#fff1d6" />
+    <rect x="18" y="9" width="11" height="11" fill="#f5c46b" />
+    <rect x="31" y="9" width="11" height="11" fill="#f0a3b5" />
+    <rect x="8" y="12" width="2" height="2" fill="#3b2c30" />
+    <rect x="12" y="12" width="2" height="2" fill="#3b2c30" />
+    <rect x="9" y="16" width="4" height="1" fill="#3b2c30" />
+    <rect x="22" y="12" width="3" height="5" fill="#3b2c30" />
+    <rect x="35" y="11" width="4" height="3" fill="#b84568" />
+    <rect x="5" y="27" width="6" height="2" fill="#fff" />
+    <rect x="13" y="27" width="6" height="2" fill="#fff" />
+    <rect x="21" y="27" width="6" height="2" fill="#f5c46b" />
+    <rect x="29" y="27" width="6" height="2" fill="#fff" />
+    <rect x="37" y="27" width="5" height="2" fill="#fff" />
   </>
 );
 

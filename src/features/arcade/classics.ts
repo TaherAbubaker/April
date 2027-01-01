@@ -1,4 +1,4 @@
-export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od" | "kp" | "st" | "bw" | "cb" | "mm";
+export type ClassicGame = "rps" | "c4" | "dab" | "sb" | "gp" | "dom" | "bb" | "lf" | "dt" | "ff" | "lm" | "sl" | "ld" | "bg" | "fs" | "sn" | "uc" | "rn" | "du" | "pl" | "ms" | "hl" | "os" | "lt" | "ib" | "mp" | "hu" | "dg" | "tt" | "sd" | "lr" | "od" | "kp" | "st" | "bw" | "cb" | "mm" | "em";
 
 type Xp = Record<string, { got: number; night: number; cap: number }>;
 
@@ -514,7 +514,15 @@ const ERRORS: Record<string, string> = {
   bad_sale: "You do not have those goods to sell.",
   sell_two: "Moonstone, pearls and amber must be sold at least two at a time.",
   not_burglar: "Only the Burglar can try the lock. Tell them what the Manual says.",
-  bad_answer: "That is not a valid answer for this lock.",
+  bad_answer: "That answer does not work.",
+  need_puzzles: "Each of you needs at least 3 puzzles written for Our puzzles.",
+  not_started: "Wait for the countdown.",
+  empty_guess: "Type a guess first.",
+  not_guessing: "You are not guessing this one.",
+  no_more_hints: "No more hints for this puzzle.",
+  bad_emojis: "Use at least one emoji (up to 40 characters).",
+  bad_hint: "Keep the hint under 60 characters.",
+  duplicate: "You already wrote that one.",
   cant_afford: "You do not have enough coins for that.",
   bad_recipe: "Those cards are not exactly the recipe.",
   need_coins: "Baking that would use up coins you already spent.",
@@ -849,3 +857,31 @@ export interface MmState {
   last: null | { kind: "take" | "moths" | "swap" | "sell" | "night"; by: string; good?: MmGood; n?: number; bonus?: boolean };
   xp?: Record<string, { got: number; night: number; cap: number }>;
 }
+
+/** Emoji Riddles. Answers never appear here; em_view gives you your own hints and guesses. */
+export interface EmPlayer { st: "guess" | "watch" | "solved" | "failed"; tries: number; hints: number; pts: number }
+export interface EmRound {
+  i: number;
+  emojis: string;
+  category: string;
+  kind: "built" | "own";
+  author: string | null;
+  words: number[];
+  begins: number;
+  limit: number;
+  guessers: string[];
+  players: Record<string, EmPlayer>;
+}
+export interface EmHistory { emojis: string; answer: string; author: string | null; kind: "built" | "own"; pts: Record<string, number>; got: Record<string, boolean> }
+export interface EmState {
+  phase: "play" | "done";
+  mode: "race" | "turns";
+  source: "built" | "own" | "mix";
+  n: number;
+  score: Record<string, number>;
+  cur: EmRound;
+  last: EmHistory | null;
+  hist: EmHistory[];
+  xp?: Record<string, { got: number; night: number; cap: number }>;
+}
+export interface EmView { hints: string[]; mine: string[]; theirs: string[]; answer: string | null }
