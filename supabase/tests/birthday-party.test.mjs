@@ -22,7 +22,7 @@ describe("Birthday party state (0061)", () => {
 
   it("the state table is closed to clients and every function needs a live pass", async () => {
     await rejects(h.as(a, () => db.query(`select * from public.birthday_state`)), /permission/);
-    for (const [fn, args] of [["birthday_party", [NIL]], ["birthday_music", [NIL, "happy", true]], ["birthday_candles", [NIL, true]], ["birthday_flag", [NIL, 1]]]) {
+    for (const [fn, args] of [["birthday_party", [NIL]], ["birthday_music", [NIL, "ours", true]], ["birthday_candles", [NIL, true]], ["birthday_flag", [NIL, 1]]]) {
       await rejects(h.rpc(a, fn, ...args), /birthday_locked/);
     }
     await rejects(h.rpc(b, "birthday_party", pa), /birthday_locked/); // someone else's pass
@@ -38,22 +38,23 @@ describe("Birthday party state (0061)", () => {
   });
 
   it("music is shared: one starts a song, the other sees it, and the same song does not restart", async () => {
-    await h.rpc(a, "birthday_music", pa, "waltz", true);
+    await h.rpc(a, "birthday_music", pa, "ours", true);
     const s1 = await h.rpc(b, "birthday_party", pb);
-    assert.equal(s1.song, "waltz");
+    assert.equal(s1.song, "ours");
     assert.equal(s1.playing, true);
     assert.ok(s1.started > 0);
-    await h.rpc(b, "birthday_music", pb, "waltz", true);
+    await h.rpc(b, "birthday_music", pb, "ours", true);
     assert.equal((await h.rpc(a, "birthday_party", pa)).started, s1.started);
-    await h.rpc(b, "birthday_music", pb, "happy", true);
+    await h.rpc(b, "birthday_music", pb, "ours", true);
     const s2 = await h.rpc(a, "birthday_party", pa);
-    assert.equal(s2.song, "happy");
-    assert.ok(s2.started >= s1.started);
-    await h.rpc(a, "birthday_music", pa, "happy", false);
+    assert.equal(s2.song, "ours");
+    assert.equal(s2.started, s1.started);
+    await h.rpc(a, "birthday_music", pa, "ours", false);
     assert.equal((await h.rpc(b, "birthday_party", pb)).playing, false);
   });
 
-  it("only the four built-in songs are accepted", async () => {
+  it("only the one birthday song is accepted", async () => {
+    await rejects(h.rpc(a, "birthday_music", pa, "happy", true), /unknown_song/);
     await rejects(h.rpc(a, "birthday_music", pa, "evil", true), /unknown_song/);
     await rejects(h.rpc(a, "birthday_music", pa, null, true), /unknown_song/);
   });

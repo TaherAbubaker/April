@@ -7,7 +7,7 @@ import { SharedRoom } from "@/components/shared-room/shared-room";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PartyPlayer } from "@/features/birthday/player";
-import { SONGS, SONG_ORDER, isSongKey, type SongKey } from "@/features/birthday/songs";
+import { SONG_BLURB, SONG_KEY, SONG_TITLE } from "@/features/birthday/song";
 import type { PartyVisual } from "@/features/room/renderer/room-scene";
 import type { PlacedItem, Person, RoomState } from "@/features/room/types";
 import { createClient } from "@/lib/supabase/client";
@@ -52,8 +52,10 @@ export function BirthdayRoom({ room, me, partner, reduceMotion }: Props) {
 
   const refresh = useCallback(async () => {
     if (!pass) return;
+    const sentAt = Date.now();
     const { data, error } = await supabase.rpc("birthday_party", { p_token: pass });
     if (error || !data) return;
+    const rtt = Date.now() - sentAt;
     const d = data as Record<string, unknown>;
     const next: PartyState = {
       now: Number(d.now),
@@ -67,7 +69,7 @@ export function BirthdayRoom({ room, me, partner, reduceMotion }: Props) {
     };
     stateRef.current = next;
     setState(next);
-    player.update({ song: next.song, started: next.started, playing: next.playing }, next.now);
+    player.update({ song: next.song, started: next.started, playing: next.playing }, next.now, rtt);
   }, [pass, supabase, player]);
 
   // Keep both of you in step: poll the shared party state.
@@ -124,16 +126,15 @@ export function BirthdayRoom({ room, me, partner, reduceMotion }: Props) {
     setSoundOn(await player.unlock());
   }
 
-  async function pick(song: SongKey) {
+  async function play() {
     await player.unlock().then(setSoundOn);
-    await call("birthday_music", { p_song: song, p_playing: true });
+    await call("birthday_music", { p_song: SONG_KEY, p_playing: true });
   }
 
   async function stopMusic() {
-    await call("birthday_music", { p_song: state?.song && isSongKey(state.song) ? state.song : "happy", p_playing: false });
+    await call("birthday_music", { p_song: SONG_KEY, p_playing: false });
   }
 
-  const currentKey = state?.song && isSongKey(state.song) ? state.song : null;
   const playing = state?.playing === true;
   const silentButShared = playing && !soundOn && !player.running;
 
@@ -154,7 +155,7 @@ export function BirthdayRoom({ room, me, partner, reduceMotion }: Props) {
       {silentButShared ? (
         <Card className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-bold text-ink-soft">
-            {SONGS[currentKey ?? "happy"].title} is playing. Tap to hear it with {partner?.displayName ?? "your person"}.
+            {SONG_TITLE} is playing. Tap to hear it with {partner?.displayName ?? "your person"}.
           </p>
           <Button variant="soft" onClick={() => void turnSoundOn()}>
             <Volume2 size={16} /> Turn the sound on
@@ -169,29 +170,21 @@ export function BirthdayRoom({ room, me, partner, reduceMotion }: Props) {
               <Music size={18} /> Jukebox
             </span>
           </CardTitle>
-          <ul className="mt-3 grid gap-2">
-            {SONG_ORDER.map((key) => {
-              const s = SONGS[key];
-              const active = playing && currentKey === key;
-              return (
-                <li key={key} className="flex items-center justify-between gap-3 rounded-2xl border border-linen-deep bg-paper px-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-bold text-ink">{s.title}</p>
-                    <p className="truncate text-xs text-ink-soft">{s.blurb}</p>
-                  </div>
-                  {active ? (
-                    <Button variant="soft" disabled={busy} onClick={() => void stopMusic()} aria-label={`Pause ${s.title}`}>
-                      <Pause size={16} /> Pause
-                    </Button>
-                  ) : (
-                    <Button variant="soft" disabled={busy} onClick={() => void pick(key)} aria-label={`Play ${s.title}`}>
-                      <Play size={16} /> Play
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-linen-deep bg-paper px-3 py-2">
+            <div className="min-w-0">
+              <p className="truncate font-bold text-ink">{SONG_TITLE}</p>
+              <p className="truncate text-xs text-ink-soft">{SONG_BLURB}</p>
+            </div>
+            {playing ? (
+              <Button variant="soft" disabled={busy} onClick={() => void stopMusic()} aria-label={`Pause ${SONG_TITLE}`}>
+                <Pause size={16} /> Pause
+              </Button>
+            ) : (
+              <Button variant="soft" disabled={busy} onClick={() => void play()} aria-label={`Play ${SONG_TITLE}`}>
+                <Play size={16} /> Play
+              </Button>
+            )}
+          </div>
           <label className="mt-3 flex items-center gap-3 text-sm font-bold text-ink-soft">
             <Volume2 size={16} />
             <span className="sr-only">Volume</span>

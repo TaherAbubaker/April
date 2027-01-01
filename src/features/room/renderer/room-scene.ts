@@ -108,6 +108,13 @@ class ActorView {
     this.image = scene.add.image(0, 0, textureKey("idle0")).setOrigin(0.5, 1);
   }
 
+  private big = 1;
+  setBig(k: number) {
+    this.big = k;
+    this.image.setScale(k);
+    this.shadow.setScale(0.8 * k, k);
+  }
+
   setTint(color: number) {
     this.image.setTint(color);
     this.shadow.setTint(color);
@@ -142,7 +149,7 @@ class ActorView {
     this.shadow.setVisible(!hideShadow).setPosition(Math.round(pos.x), Math.round(pos.y)).setDepth(pos.y - 0.1);
 
     if (!ctx.reduced) this.effects(act, actor, pos, timeMs, deltaMs);
-    this.updateBubble(actor, pos, now, frame === "sit" ? 18 : 22, ctx.reduced);
+    this.updateBubble(actor, pos, now, (frame === "sit" ? 18 : 22) * this.big, ctx.reduced);
   }
 
   /** A pixel speech bubble that pops in, bobs a little and fades out; plain and still when motion is reduced. */
@@ -521,7 +528,7 @@ export class RoomScene extends Phaser.Scene {
     }
     if (item.key === "bd_jukebox") {
       this.jukeboxParty = item;
-      this.addGlow(item.x, item.y - 16, 0.7, 0.8);
+      this.addGlow(item.x, item.y - 26, 0.7, 0.8);
     }
     if (item.key.startsWith("bd_flag_")) {
       // flags hang from their peg, so they swing from the top
@@ -608,6 +615,8 @@ export class RoomScene extends Phaser.Scene {
     if (!key) return null;
     const view = new ActorView(this, actor, key);
     view.setTint(this.currentTint);
+    // in the Birthday Room the two of you stand a little bigger
+    if (this.cfg.area === "birthday" && actor.kind === "person") view.setBig(1.25);
     if (actor.kind === "cat") {
       view.image.setInteractive({
         hitArea: new Phaser.Geom.Rectangle(-5, -7, CAT_SIZE.width + 10, CAT_SIZE.height + 12),

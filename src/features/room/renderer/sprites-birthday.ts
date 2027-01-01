@@ -1,6 +1,6 @@
 /**
  * Furniture and backdrop for the Birthday Room: a warm, cosy party room in blush, lilac and gold.
- * Layout follows Taher's sketch: door at the left of the back wall, a wide two-pane window with the HAPPY banner
+ * Layout follows Taher's sketch: door at the left of the back wall, a wide two-pane window with the DUA<3 banner
  * draped above it, the couch in the middle with the cake table in front, the jukebox on the left, a beanbag on the right.
  */
 import { C, ellipse, rect, type Ctx } from "./palette";
@@ -113,6 +113,10 @@ const FONT: Record<string, string[]> = {
   A: [".XXX.", "X...X", "X...X", "XXXXX", "X...X", "X...X", "X...X"],
   P: ["XXXX.", "X...X", "X...X", "XXXX.", "X....", "X....", "X...."],
   Y: ["X...X", "X...X", ".X.X.", "..X..", "..X..", "..X..", "..X.."],
+  D: ["XXXX.", "X...X", "X...X", "X...X", "X...X", "X...X", "XXXX."],
+  U: ["X...X", "X...X", "X...X", "X...X", "X...X", "X...X", ".XXX."],
+  "<": ["...X.", "..X..", ".X...", "X....", ".X...", "..X..", "...X."],
+  "3": ["XXXX.", "....X", "....X", ".XXX.", "....X", "....X", "XXXX."],
 };
 
 function letter(ctx: Ctx, ch: string, x: number, y: number, color: string, shadow: string): void {
@@ -340,35 +344,40 @@ const cake: SpriteDef = {
 
 const jukeboxParty: SpriteDef = {
   width: 28,
-  height: 30,
+  height: 46,
   paint(ctx) {
-    rect(ctx, C.woodDark, 3, 28, 22, 2);
+    rect(ctx, C.woodDark, 3, 44, 22, 2);
     // cabinet with a rounded top
-    rect(ctx, C.plumDeep, 7, 0, 14, 1);
-    rect(ctx, C.plumDeep, 4, 1, 20, 1);
-    rect(ctx, C.plumDeep, 2, 2, 24, 2);
-    rect(ctx, C.plumDeep, 1, 4, 26, 24);
-    rect(ctx, C.plum, 7, 1, 14, 1);
-    rect(ctx, C.plum, 4, 2, 20, 2);
-    rect(ctx, C.plum, 3, 4, 22, 23);
+    rect(ctx, C.plumDeep, 8, 0, 12, 1);
+    rect(ctx, C.plumDeep, 5, 1, 18, 1);
+    rect(ctx, C.plumDeep, 3, 2, 22, 2);
+    rect(ctx, C.plumDeep, 1, 4, 26, 40);
+    rect(ctx, C.plum, 8, 1, 12, 1);
+    rect(ctx, C.plum, 5, 2, 18, 2);
+    rect(ctx, C.plum, 3, 4, 22, 39);
     // rainbow arch
     const arch = [PINK, BUTTER, TEAL, LILAC_MID];
     arch.forEach((c, i) => {
       rect(ctx, c, 8 - i, 2 + i, 12 + i * 2, 1);
-      rect(ctx, c, 3 + i, 4 + i, 1, 5);
-      rect(ctx, c, 24 - i, 4 + i, 1, 5);
+      rect(ctx, c, 3 + i, 4 + i, 1, 8);
+      rect(ctx, c, 24 - i, 4 + i, 1, 8);
     });
     // record window
-    rect(ctx, C.plumDeep, 7, 9, 14, 10);
-    ellipse(ctx, "#1a1226", 14, 14, 6, 4);
-    ellipse(ctx, C.rose, 14, 14, 2, 1);
-    rect(ctx, C.white, 9, 11, 2, 1);
-    // speaker grille and buttons
-    rect(ctx, C.plumLight, 6, 21, 16, 4);
-    for (let x = 7; x < 21; x += 2) rect(ctx, C.plumDeep, x, 22, 1, 2);
-    rect(ctx, BUTTER, 4, 26, 2, 1);
-    rect(ctx, TEAL, 22, 26, 2, 1);
-    rect(ctx, "rgba(255,255,255,0.12)", 3, 5, 1, 20);
+    rect(ctx, C.plumDeep, 7, 10, 14, 14);
+    ellipse(ctx, "#1a1226", 14, 17, 6, 6);
+    ellipse(ctx, C.rose, 14, 17, 2, 2);
+    rect(ctx, C.white, 9, 12, 2, 1);
+    // song selector strip
+    rect(ctx, C.plumDeep, 7, 26, 14, 4);
+    rect(ctx, BUTTER, 9, 27, 3, 2);
+    rect(ctx, TEAL, 13, 27, 3, 2);
+    rect(ctx, PINK, 17, 27, 3, 2);
+    // speaker grille
+    rect(ctx, C.plumLight, 6, 32, 16, 8);
+    for (let x = 7; x < 21; x += 2) rect(ctx, C.plumDeep, x, 33, 1, 6);
+    rect(ctx, BUTTER, 4, 42, 2, 1);
+    rect(ctx, TEAL, 22, 42, 2, 1);
+    rect(ctx, "rgba(255,255,255,0.12)", 3, 5, 1, 36);
     // party hat on top
     rect(ctx, BUTTER, 12, -1, 4, 1);
   },
@@ -556,11 +565,11 @@ export const BIRTHDAY_SPRITES: Record<string, SpriteDef> = {
   bd_door: door,
   bd_window: windowWide,
   bd_banner: bannerString,
-  bd_flag_h: flag("H", PINK, PINK_DARK, "#f7bccb"),
-  bd_flag_a: flag("A", BUTTER, "#d8b440", "#fceaa6"),
-  bd_flag_p: flag("P", TEAL, TEAL_DARK, "#a6e8df"),
-  bd_flag_p2: flag("P", LILAC_MID, LILAC_DARK, "#e6d9f4"),
-  bd_flag_y: flag("Y", CORAL, "#c96a4e", "#f7b09b"),
+  bd_flag_h: flag("D", PINK, PINK_DARK, "#f7bccb"),
+  bd_flag_a: flag("U", BUTTER, "#d8b440", "#fceaa6"),
+  bd_flag_p: flag("A", TEAL, TEAL_DARK, "#a6e8df"),
+  bd_flag_p2: flag("<", LILAC_MID, LILAC_DARK, "#e6d9f4"),
+  bd_flag_y: flag("3", CORAL, "#c96a4e", "#f7b09b"),
   bd_couch: couch,
   bd_table: table,
   bd_cake: cake,

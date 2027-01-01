@@ -1,4 +1,4 @@
-import { eventsBetween, isSongKey, SONGS, songClock, type SongKey } from "./songs";
+import { isSongKey, loopDrift, loopPosition, SONG_URL } from "./song";
 
 export interface PartyMusicState {
   song: string | null;
@@ -7,24 +7,27 @@ export interface PartyMusicState {
   playing: boolean;
 }
 
-const LOOKAHEAD = 1.2; // seconds of notes scheduled ahead of the clock
-const TICK_MS = 250;
-
-const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+const CHECK_MS = 1000;
+const DRIFT_LIMIT = 0.06; // seconds; more than this and the song is nudged back into step
 
 /**
- * A tiny music-box synthesiser. Both of you play the same song from the same server clock, so you hear it together.
- * Everything is generated here: no audio files.
+ * Plays the birthday recording. Both of you hear the same moment of it: the position is worked out from the server's
+ * clock (corrected for the round trip of each poll), and checked every second.
  */
 export class PartyPlayer {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private buffer: AudioBuffer | null = null;
+  private loading: Promise<void> | null = null;
+  private source: AudioBufferSourceNode | null = null;
+  private sourceStartCtx = 0; // ctx.currentTime when the source was started
+  private sourceStartPos = 0; // song position (s) it was started at
   private timer: ReturnType<typeof setInterval> | null = null;
   private state: PartyMusicState = { song: null, started: null, playing: false };
+  private samples: { rtt: number; offset: number }[] = [];
+  private offsetSet = false;
   private offset = 0; // server clock minus this device's clock, in ms
-  private scheduledUntil = 0; // song-time (s) up to which notes are already scheduled
-  private volume = 0.6;
-  private song: SongKey | null = null;
+  private volume = 0.7;
 
   /** Call from a click or key press. Returns whether sound is allowed. */
   async unlock(): Promise<boolean> {
@@ -35,14 +38,14 @@ export class PartyPlayer {
       this.ctx = new Ctor();
       this.master = this.ctx.createGain();
       this.master.gain.value = this.volume;
-      const comp = this.ctx.createDynamicsCompressor();
-      this.master.connect(comp).connect(this.ctx.destination);
+      this.master.connect(this.ctx.destination);
     }
     try {
       await this.ctx.resume();
     } catch {
       /* stays suspended until the next click */
     }
+    this.load();
     this.sync();
     return this.ctx.state === "running";
   }
@@ -57,85 +60,97 @@ export class PartyPlayer {
   }
 
   /** Feed the latest shared state (and the server clock) from each poll. */
-  update(state: PartyMusicState, serverNowMs: number) {
-    this.offset = serverNowMs - Date.now();
+  update(state: PartyMusicState, serverNowMs: number, rttMs = 0) {
+    // The server stamped "now" about half a round trip ago. Keep the samples with the shortest trips, which are the
+    // most accurate, and only move the clock offset when it is clearly off.
+    const sample = serverNowMs + rttMs / 2 - Date.now();
+    this.samples.push({ rtt: rttMs, offset: sample });
+    if (this.samples.length > 12) this.samples.shift();
+    const best = [...this.samples].sort((a, b) => a.rtt - b.rtt).slice(0, 3);
+    const target = best.reduce((n, s) => n + s.offset, 0) / best.length;
+    if (!this.offsetSet || Math.abs(target - this.offset) > 35) {
+      this.offset = target;
+      this.offsetSet = true;
+    }
     const changed = state.song !== this.state.song || state.started !== this.state.started || state.playing !== this.state.playing;
     this.state = state;
     if (changed) {
-      this.song = isSongKey(state.song) ? state.song : null;
-      this.scheduledUntil = 0;
+      this.stopSource();
       this.sync();
     }
   }
 
-  private sync() {
-    const live = this.state.playing && this.song !== null && this.state.started !== null && this.ctx?.state === "running";
-    if (live && !this.timer) this.timer = setInterval(() => this.tick(), TICK_MS);
-    if (!live && this.timer) {
-      clearInterval(this.timer);
-      this.timer = null;
-    }
-    if (live) this.tick();
-  }
-
-  private tick() {
+  private load() {
+    if (this.loading || !this.ctx) return;
     const ctx = this.ctx;
-    const song = this.song ? SONGS[this.song] : null;
-    if (!ctx || !this.master || !song || this.state.started === null || !this.state.playing) return;
-    const now = songClock(this.state.started, Date.now() + this.offset);
-    const from = Math.max(now, this.scheduledUntil);
-    const to = now + LOOKAHEAD;
-    if (to <= from) return;
-    for (const e of eventsBetween(song, from, to)) {
-      const when = ctx.currentTime + (e.at - now);
-      for (const n of e.notes) this.note(hz(n), when, e.dur, e.voice);
-    }
-    this.scheduledUntil = to;
+    this.loading = fetch(SONG_URL)
+      .then((r) => r.arrayBuffer())
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buf) => {
+        this.buffer = buf;
+        this.sync();
+      })
+      .catch(() => {
+        this.loading = null;
+      });
   }
 
-  private note(freq: number, when: number, dur: number, voice: "lead" | "bass") {
-    const ctx = this.ctx!;
-    const out = ctx.createGain();
-    out.connect(this.master!);
-    if (voice === "lead") {
-      // music-box: a sine with a bright, quick-fading octave above
-      const len = Math.max(0.5, Math.min(dur * 1.4, 1.6));
-      out.gain.setValueAtTime(0.0001, when);
-      out.gain.exponentialRampToValueAtTime(0.26, when + 0.006);
-      out.gain.exponentialRampToValueAtTime(0.0001, when + len);
-      this.osc("sine", freq, when, len, out, 1);
-      const bell = ctx.createGain();
-      bell.gain.setValueAtTime(0.0001, when);
-      bell.gain.exponentialRampToValueAtTime(0.5, when + 0.004);
-      bell.gain.exponentialRampToValueAtTime(0.0001, when + 0.28);
-      bell.connect(out);
-      this.osc("sine", freq * 2, when, 0.3, bell, 1);
+  private live(): boolean {
+    return this.state.playing && isSongKey(this.state.song) && this.state.started !== null && this.ctx?.state === "running" && this.buffer !== null;
+  }
+
+  private sync() {
+    if (this.live()) {
+      if (!this.timer) this.timer = setInterval(() => this.check(), CHECK_MS);
+      this.check();
     } else {
-      const len = Math.max(0.35, dur * 0.95);
-      out.gain.setValueAtTime(0.0001, when);
-      out.gain.exponentialRampToValueAtTime(0.13, when + 0.02);
-      out.gain.exponentialRampToValueAtTime(0.0001, when + len);
-      this.osc("triangle", freq, when, len, out, 1);
+      if (this.timer) clearInterval(this.timer);
+      this.timer = null;
+      this.stopSource();
     }
   }
 
-  private osc(type: OscillatorType, freq: number, when: number, len: number, dest: AudioNode, gain: number) {
-    const ctx = this.ctx!;
-    const o = ctx.createOscillator();
-    o.type = type;
-    o.frequency.value = freq;
-    const g = ctx.createGain();
-    g.gain.value = gain;
-    o.connect(g).connect(dest);
-    o.start(when);
-    o.stop(when + len + 0.05);
+  private wanted(): number {
+    return loopPosition(this.state.started!, Date.now() + this.offset, this.buffer!.duration);
+  }
+
+  private check() {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || !this.buffer || !this.live()) return;
+    const want = this.wanted();
+    if (this.source) {
+      const have = (this.sourceStartPos + (ctx.currentTime - this.sourceStartCtx)) % this.buffer.duration;
+      if (loopDrift(have, want, this.buffer.duration) <= DRIFT_LIMIT) return;
+      this.stopSource();
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = this.buffer;
+    src.loop = true;
+    src.connect(this.master);
+    src.start(0, want);
+    this.source = src;
+    this.sourceStartCtx = ctx.currentTime;
+    this.sourceStartPos = want;
+  }
+
+  private stopSource() {
+    try {
+      this.source?.stop();
+    } catch {
+      /* already stopped */
+    }
+    this.source?.disconnect();
+    this.source = null;
   }
 
   stop() {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    this.stopSource();
     void this.ctx?.close();
     this.ctx = null;
     this.master = null;
+    this.buffer = null;
+    this.loading = null;
   }
 }
